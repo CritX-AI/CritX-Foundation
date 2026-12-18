@@ -1,0 +1,31 @@
+kind	cases	disagreements	enumerated_domain	inputs_sha256
+chg	1323	0	All pairs of tables of length 0..2 from four occurrences (IDs 0,1; verified bit; other fields fixed) × query ID 0,1,2.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+cit	51984	0	Both sides: lists of length 0..2 from seven chosen bindings × two parameters × two levels; record and catalog fixed.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+clo	1371552	0	Occurrence lists and edge lists of length 0..2 (16 occurrences, 12 edges), eight chosen root lists, four chosen limit triples; digest fixed to 0. Compare membership and refusal class.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+clu	910	0	Pair lists of length 0..2 over nine pairs on IDs 0,1,2 × all eight changed subsets and two chosen repeated-ID lists.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+cus	1020	0	Three selected profiles × manifest 0..3 × every artifact list of length 0..3 with sizes 0..3.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+dec	1570	0	All strings of length 0..4 over 0,1,9,.,e plus four selected long boundary strings, at maxima 100 and u64::MAX.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+dis	156	0	All region lists of length 0..3 from five selected regions.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+edg	123969	0	All declaration lists of length 0..2 over five rows × edge lists of length 0..2 over 36 edges × three chosen signature masks.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+ext	88064	0	Eight selected signature masks on each side × all 16 maps of two relations and two kinds × two chosen declaration tables × edge lists of length 0..2 from six edges.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+fnc	2340	0	Edge lists of length 0..3 over eight edges with carrier 0, endpoints and relation 0,1 × four functionality masks.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+ids	4369	0	All occurrence lists of length 0..3 from the 16 clo occurrences.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+inc	11466	0	Same table pairs as chg × lists of length 0..2 from three selected edges × roots 0,1; fixed limits 8,8,8. Compare before, carry and after (including errors).	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+inf	4368	0	Edge lists of length 0..2 over 16 edges × all 16 two-relation direction assignments.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+ins	600	0	Same finite product as may; instance rather than intersection.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+int	225	0	All pairs of paths of length 0..3 over tokens 0,1.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+ipt	24600	0	Same nine pairs, lengths 0..3 × same ten changed lists × fuel 0,1,3; compare returned set or budget refusal.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+kad	259	0	All lists of length 0..3 of six selected keys; limits 8,3.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+kcf	116281	0	All ordered pairs of the key strings.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+key	341	0	All byte strings of length 0..4 over a,A,.,/; limits 8,3.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+may	600	0	All patterns of length 0..3 over 0,1,* × all paths of length 0..3 over 0,1.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+nar	9	0	All nine ordered pairs of the three cus profiles; not arbitrary u64 ceilings or packet budgets.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+opn	108	0	Two chosen arithmetic commitment functions × commitments 0..5 × salts and digest codes 0..2; not cryptographic binding.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+pbo	11315	0	Every pol input × all five evaluated outcomes.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+pcl	113004	0	Lists of length 0..2 from eight occurrences and six edges × three chosen root lists × three chosen limits × four withheld sets; one role/digest, no interpreted ref.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+pol	2263	0	Lists of length 0..2 from eight selected reads × length 0..2 from five selected regions.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+pub	24	0	IDs and digest codes 0,1 × all three classes × two selected commitment functions; numeric digest projection.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+rcp	11110	0	sat lists × both dispositions × no stated result or all four stated verdicts. Result-field comparison is in the driver.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+rnk	37044	0	Edge lists of length 0..2 over 18 edges × four strict masks × all 27 rank vectors over 0,1,2.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+sat	1111	0	All obligation lists of length 0..3 over both required flags and five outcomes (model ID fixed to 0).	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff
+wip	465	0	All permitted lists of length 0..2 from five regions × all 0,1 paths of length 0..3.	ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff

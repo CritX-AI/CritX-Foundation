@@ -1,0 +1,10 @@
+name = "wire-revision"
+version = "0.4.0"
+defaultTargets = ["WireRevision"]
+
+[[lean_lib]]
+name = "WireRevision"
+
+[[lean_exe]]
+name = "conformance"
+root = "Conformance"

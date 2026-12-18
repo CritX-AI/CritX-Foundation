@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx-wire.assurance-plan/1",
+  "$defs": {
+    "value": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "work_id",
+    "classes",
+    "rules",
+    "disclosure",
+    "experimental"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx-wire.assurance-plan/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "maxLength": 128
+    },
+    "work_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "maxLength": 128
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "class",
+          "kinds",
+          "reviewed"
+        ],
+        "properties": {
+          "class": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "maxLength": 128
+            },
+            "maxItems": 80,
+            "minItems": 1
+          },
+          "reviewed": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "maxLength": 128
+            },
+            "maxItems": 64,
+            "minItems": 1
+          },
+          "floor": {
+            "type": "boolean"
+          },
+          "admits": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "carried",
+                "verified",
+                "proved",
+                "sampled",
+                "excluded"
+              ]
+            },
+            "maxItems": 5
+          }
+        },
+        "if": {
+          "properties": {
+            "reviewed": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "floor",
+            "admits"
+          ]
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "floor"
+                ]
+              },
+              {
+                "required": [
+                  "admits"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 64,
+      "minItems": 1
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "statement",
+          "subject",
+          "role",
+          "min_signers",
+          "verified",
+          "person",
+          "apart"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "statement": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "subject": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kinds"
+            ],
+            "properties": {
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$",
+                  "maxLength": 128
+                },
+                "maxItems": 80,
+                "minItems": 1
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$",
+                  "maxLength": 128
+                },
+                "maxItems": 64,
+                "minItems": 1
+              },
+              "elements": {
+                "type": "boolean"
+              }
+            }
+          },
+          "role": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "min_signers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9223372036854775807
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "person": {
+            "type": "boolean"
+          },
+          "apart": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "maxLength": 128
+            },
+            "maxItems": 64
+          },
+          "result": {
+            "enum": [
+              "approve",
+              "revise",
+              "escalate",
+              "accepted",
+              "concern",
+              "rejected",
+              "satisfied",
+              "unsatisfied"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          }
+        }
+      },
+      "maxItems": 64
+    },
+    "disclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default",
+        "minimum"
+      ],
+      "properties": {
+        "default": {
+          "enum": [
+            "public",
+            "restricted",
+            "internal"
+          ]
+        },
+        "minimum": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "kinds"
+            ],
+            "properties": {
+              "class": {
+                "enum": [
+                  "public",
+                  "restricted",
+                  "internal"
+                ]
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$",
+                  "maxLength": 128
+                },
+                "maxItems": 80,
+                "minItems": 1
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$",
+                  "maxLength": 128
+                },
+                "maxItems": 64,
+                "minItems": 1
+              }
+            }
+          },
+          "maxItems": 64
+        }
+      }
+    },
+    "experimental": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sampled",
+        "units"
+      ],
+      "properties": {
+        "sampled": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "family",
+              "min"
+            ],
+            "properties": {
+              "family": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "maxLength": 128
+              },
+              "min": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9223372036854775807
+              }
+            }
+          },
+          "maxItems": 64
+        },
+        "units": {
+          "type": "boolean"
+        },
+        "queue": {
+          "const": "support_weight"
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "credits": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "accepted",
+              "visited"
+            ]
+          },
+          "maxItems": 2,
+          "minItems": 1
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "person",
+              "tool"
+            ]
+          },
+          "maxItems": 2,
+          "minItems": 1
+        }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+$",
+        "maxLength": 128
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/value"
+      }
+    }
+  }
+}

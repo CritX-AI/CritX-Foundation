@@ -1,0 +1,200 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+{%- set tasks = ["home", "wire", "lifecycle", "review", "proof"] -%}
+{%- set reference = ["catalog", "gaps", "limits", "assurance"] -%}
+{%- set group_clusters = [tasks, reference] -%}
+{%- set group_keys = ["tasks", "reference"] -%}
+{%- set group_labels = ["Reading records", "Reference"] -%}
+{%- set artifact = translation_id is starting_with("file-") -%}
+{%- set_global active_group_label = "Original files" -%}
+{%- if translation_id is starting_with("footer-notice-") %}{% set_global active_group_label = "Text file" %}{% endif -%}
+{%- for cluster in group_clusters %}{% set idx = loop.index0 %}{% if translation_id in cluster %}{% set_global active_group_label = group_labels[idx] %}{% endif %}{% endfor -%}
+<html lang="{{ language.code }}" dir="{{ language.direction }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  {% if page.description is defined and page.description %}<meta name="description" content="{{ page.description }}">{% endif %}
+  <title>{% if translation_id == "home" or page.title | trim | lower == project.title | trim | lower %}{{ project.title }}{% else %}{{ page.title }}: {{ project.title }}{% endif %}</title>
+  {% set shell_assets = libraries['foundation'].assets %}
+  <link rel="icon" href="{{ shell_assets['favicon.ico'] }}" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{{ shell_assets['r1-tile.svg'] }}">
+  {% for name in ["regen-viewport.css", "regen-explorer.css", "regen-showcase.css", "regen-diagram.css", "regen-exploration.css", "regen-terms.css"] %}{% if assets is defined and assets[name] is defined and assets[name] %}<link rel="stylesheet" href="{{ assets[name] }}">
+  {% endif %}{% endfor %}{% if libraries is defined and libraries %}{% if library_stylesheets is defined %}{% for href in library_stylesheets %}<link rel="stylesheet" href="{{ href }}">
+  {% endfor %}{% endif %}{% if library_scripts is defined %}{% for script in library_scripts %}<script {% if script.kind is defined and script.kind == "module" %}type="module"{% else %}defer{% endif %} src="{{ script.src }}"></script>
+  {% endfor %}{% endif %}{% endif %}{% for name in ["regen-viewport.js", "regen-explorer.js", "regen-showcase.js", "regen-diagram.js", "regen-exploration.js", "regen-terms-data.js", "regen-terms.js"] %}{% if assets is defined and assets[name] is defined and assets[name] %}<script defer src="{{ assets[name] }}"></script>
+  {% endif %}{% endfor %}
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand-link" href="{{ site_root }}index.html" aria-label="{{ project.title }} home">
+        <img class="brand-mark" src="{{ shell_assets['bytes.svg'] }}" width="44" height="44" alt="">
+        <span class="brand-text">
+          <span class="brand-title">{{ project.title }}</span>
+          <span class="brand-subtitle">Wire and protocol guide</span>
+        </span>
+      </a>
+
+      <form class="guide-search" data-guide-search role="search" hidden>
+        <label class="sr-only" for="guide-filter">Find a chapter or file</label>
+        <input class="guide-search-input" id="guide-filter" type="search" autocomplete="off" placeholder="Find a chapter or file">
+        <p class="guide-search-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="header-controls">
+        <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch color theme" hidden>
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="4.2" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M10 2.2V4.2M10 15.8V17.8M2.2 10H4.2M15.8 10H17.8M4.5 4.5L5.9 5.9M14.1 14.1L15.5 15.5M15.5 4.5L14.1 5.9M5.9 14.1L4.5 15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="icon-btn-label" data-theme-label>Theme</span>
+        </button>
+
+        <details class="reading-options" data-reading-options hidden>
+          <summary class="icon-btn" aria-label="Reading options">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <circle cx="7" cy="5.5" r="1.8" fill="var(--void)" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="13" cy="10" r="1.8" fill="var(--void)" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="8.5" cy="14.5" r="1.8" fill="var(--void)" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            <span class="icon-btn-label">Options</span>
+          </summary>
+          <form class="reading-sheet">
+            <label class="reading-field">
+              Appearance
+              <select name="theme">
+                <option value="system">System default</option>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
+            </label>
+            <label class="reading-field">
+              Text spacing
+              <select name="spacing">
+                <option value="standard">Standard</option>
+                <option value="relaxed">Relaxed</option>
+              </select>
+            </label>
+            <label class="reading-choice">
+              <input type="checkbox" name="focus">
+              Hide chapter navigation
+            </label>
+            <button class="icon-btn reading-reset" type="reset">Reset options</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <div class="guide-shell">
+    <aside class="guide-sidebar">
+      <details class="docs-navigation" data-guide-navigation open>
+        <summary>
+          <span>Chapters</span>
+          <span class="pager-label">{{ active_group_label }}</span>
+        </summary>
+        <nav aria-label="Foundation chapters">
+          {%- set_global pager_previous = false %}{% set_global pager_next = false %}{% set_global pager_found = false -%}
+          {%- for key in group_keys %}{% set gidx = loop.index0 %}
+          <p class="nav-group" id="nav-group-{{ key }}" data-nav-group="{{ key }}">{{ group_labels[gidx] }}</p>
+          <ul aria-labelledby="nav-group-{{ key }}" data-nav-list="{{ key }}">
+            {%- for id in group_clusters[gidx] %}{% for item in navigation | filter(attribute="id", value=id) %}
+            {%- if pager_found and not pager_next %}{% set_global pager_next = item %}{% endif -%}
+            {%- if item.id == translation_id %}{% set_global pager_found = true %}{% endif -%}
+            {%- if not pager_found %}{% set_global pager_previous = item %}{% endif %}
+            <li><a href="{{ item.path }}"{% if item.id == translation_id %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+            {%- endfor %}{% endfor %}
+          </ul>
+          {%- endfor %}
+
+          <details class="file-list" data-file-list>
+            <summary data-nav-group="files">Original files</summary>
+            <ul data-nav-list="files">
+              {% for item in navigation %}{% if item.id is starting_with("file-") %}
+              <li><a data-record="{{ item.id }}" href="{{ item.path }}"{% if item.id == translation_id %} aria-current="page"{% endif %}>{{ item.title }}{% if item.id == "file-wire-profile" %} (wire){% elif item.id == "file-profile" %} (work){% endif %}</a></li>
+              {% endif %}{% endfor %}
+            </ul>
+          </details>
+          <hr class="nav-divider">
+          <a class="nav-agent-link" href="{{ site_root }}agents/all.txt">
+            <span>Text inventory</span>
+            <code>all.txt</code>
+          </a>
+        </nav>
+      </details>
+    </aside>
+
+    {% if page.data.contents is defined and page.data.contents %}
+    <details class="page-contents" data-page-contents open>
+      <summary>On this page</summary>
+      <nav aria-label="On this page">
+        <ul>
+          {% for heading in page.data.contents %}
+          <li><a href="#{{ heading.id }}">{{ heading.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </details>
+    {% endif %}
+
+    <main id="content" class="guide-main" tabindex="-1">
+      {% if artifact %}
+      <nav class="record-tools" aria-label="File actions">
+        <a href="{{ site_root }}catalog/index.html">All files</a>
+        <a href="{{ site_root }}gaps/index.html">Evidence gaps</a>
+        <a class="download" href="{{ site_root }}assets/source/originals/{{ translation_id }}.txt" download>Download original</a>
+      </nav>
+      {% endif %}
+
+      <article class="guide-article" data-chapter="{{ translation_id }}">
+        {{ page.data.body | safe }}
+      </article>
+
+      {% if not artifact and pager_found and (pager_previous or pager_next) %}
+      <nav class="page-pager" aria-label="Chapter navigation">
+        {% if pager_previous %}
+        <a class="page-pager-previous" rel="prev" href="{{ pager_previous.path }}">
+          <span class="pager-label">Previous</span>
+          <span>{{ pager_previous.title }}</span>
+        </a>
+        {% endif %}
+        {% if pager_next %}
+        <a class="page-pager-next" rel="next" href="{{ pager_next.path }}">
+          <span class="pager-label">Next</span>
+          <span>{{ pager_next.title }}</span>
+        </a>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+      <details class="source-note">
+        <summary>Page source and route</summary>
+        <dl>
+          <dt>Source file</dt>
+          <dd><a href="{{ page.data.source_url }}">{{ page.data.source }}</a> ({{ page.data.source_bytes }} bytes)</dd>
+          <dt>Source SHA-256</dt>
+          <dd><code>{{ page.data.source_sha256 }}</code></dd>
+          <dt>Planned route</dt>
+          <dd><code>{{ page.data.planned_route }}</code></dd>
+        </dl>
+      </details>
+    </main>
+
+    <footer class="guide-footer">
+      {% set lic = navigation | filter(attribute="id", value="footer-notice-license") | first %}
+      {% set shn = navigation | filter(attribute="id", value="footer-notice-shell") | first %}
+      <p>CritX Foundation uses the <a href="{{ lic.path }}">Sustainable Use License 1.0</a>. Reading shell code uses the MIT License; CritX R1 browser icons follow the shell notice.</p>
+      <div class="footer-links">
+        <a href="{{ site_root }}index.html">Guide home</a>
+        <a href="{{ site_root }}agents/all.txt">Text inventory</a>
+        <a href="{{ page.data.source_url }}">Source Markdown</a>
+        <a href="{{ shn.path }}"{% if translation_id == "footer-notice-shell" %} aria-current="page"{% endif %}>Shell notice</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

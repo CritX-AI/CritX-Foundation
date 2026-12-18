@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "bytes": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_len": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "byte_len",
+        "key",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*$",
+      "type": "string"
+    },
+    "ref": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_len": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "format": {
+          "minLength": 1,
+          "pattern": "^(?!.*[\\s\\u0000-\\u001f\\u007f-\\u009f])(?:critx\\.(?:native-test\\.lab-enrollment/1|[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[1-9][0-9]*)|(?!critx\\.).+)$",
+          "type": "string"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "byte_len",
+        "key",
+        "sha256",
+        "format"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "critx.release-authorization/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "answer": {
+      "enum": [
+        "allow",
+        "deny"
+      ]
+    },
+    "argument": {
+      "$ref": "#/$defs/ref"
+    },
+    "candidate": {
+      "$ref": "#/$defs/ref"
+    },
+    "decision": {
+      "$ref": "#/$defs/ref"
+    },
+    "effect": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "audience": {
+          "type": "string"
+        },
+        "bypass": {
+          "type": "string"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "expires": {
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,6})?Z$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "destination",
+        "audience"
+      ],
+      "type": "object"
+    },
+    "format": {
+      "const": "critx.release-authorization/1"
+    },
+    "id": {
+      "type": "string"
+    },
+    "instruction": {
+      "$ref": "#/$defs/bytes"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "revision": {
+      "maximum": 18446744073709551615,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "train": {
+      "$ref": "#/$defs/ref"
+    },
+    "work_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "work_id",
+    "id",
+    "revision",
+    "decision",
+    "candidate",
+    "argument",
+    "owner",
+    "instruction",
+    "answer",
+    "effect",
+    "format"
+  ],
+  "type": "object"
+}

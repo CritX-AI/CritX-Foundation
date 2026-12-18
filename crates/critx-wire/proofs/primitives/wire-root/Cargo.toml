@@ -1,0 +1,46 @@
+# The unmodified production `critx-wire` library, built as the root of a
+# standalone package for Kani 0.68.0. No source file of this package lives
+# here: `[lib] path` names the production `lib.rs`, which loads its own modules
+# (`artifacts`, `error`, `bounded`, `digest`, `format`, `inventory`, `json`, `kernel`, `native`,
+# `packet`, `time`) from the production directory. This standalone harness
+# uses the versions below.
+[package]
+name = "critx-wire-production-proofs"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+license = "SUL-1.0"
+
+[workspace]
+
+[lib]
+name = "critx_wire"
+path = "../../../src/lib.rs"
+
+# As in production: no default feature.
+[features]
+default = []
+
+# The shipped dependency features, with versions pinned to the foundation lock.
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["raw_value", "float_roundtrip"] }
+sha2 = "=0.10.9"
+thiserror = "=2.0.21"
+semver = "=1.0.28"
+unicase = "=2.10.0"
+unicode-normalization = "=0.1.26"
+
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[profile.dev]
+incremental = false
+
+[profile.test]
+incremental = false
+
+[profile.release]
+incremental = false

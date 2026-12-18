@@ -1,0 +1,59 @@
+CritX Foundation reading shell
+
+Based on the CritX development guidelines HTML Guide Shell 1.0.0,
+regen/shell-library in CritX-AI/critx-guidelines. The template, styles
+and reading controls are adapted for Foundation. The byte icon is new.
+This copy omits the upstream platform icons. The header uses bytes.svg.
+The browser uses the unmodified CritX R1 tile (r1-tile.svg) and its
+favicon.ico fallback under LicenseRef-CritX-Artwork.
+
+SHA-256 of upstream inputs:
+cd34446c7b2b2e3b231c570ca93ee756f226a7b163c3f2f520a47e7a3f817713  templates/page.html
+450127740b4a182c9ab389952095212b12105ec924e827cae1c21f5114d013a8  scss/_tokens.scss
+467fab57281d58a49dbbef2c0d4e5c8bd88400806a6164cd3ce9fd28aa9dd861  scss/guide.scss
+c3599683cfd814063b737276ffd23f8a01613bb41825d7ad1867a1366bd31673  scripts/guide.js
+
+MIT License
+
+Copyright (c) 2026 Jan Toennemann <jt@critx.ai>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+LicenseRef-CritX-Artwork
+Jan Toennemann holds the rights to the CritX R1 artwork. Neither the MIT
+License nor ReGen's Apache-2.0 license covers this artwork or grants
+trademark rights. Modified distributions must remove or replace all forms
+of the CritX symbol and must not imply affiliation with or endorsement by
+the rights holder. Reusing or modifying the marks outside their authorized
+use requires the holder's written permission.
+
+Foundation copies both browser icons from libraries/regen-docs/newbrand
+in ReGen without modification.
+
+SHA-256 | packaged file
+0c8e7c1fd34c30081d792bca7cbb6f92e52d6cfde067b2985926411ef4a7a14d | r1-tile.svg
+6deecac654b4c799d640606f877c500d45ea465c57244ed6dad4639592e3078f | favicon.ico
+
+The upstream guidelines shell stores r1-tile.svg as assets/favicon.svg.
+Its artwork inventory also lists two home link symbols that Foundation omits.
+
+SHA-256 | source
+bb3343f6ed1421e337c1817ff0c3b5a89f374e4847e39578a6bac590290ee207 | assets/r1.svg
+7c5e866e8d030c2cf98c42a9d4ef9a2264335418bff5ebcc1fcb42d588261df5 | assets/r1-paper.svg
+0c8e7c1fd34c30081d792bca7cbb6f92e52d6cfde067b2985926411ef4a7a14d | assets/favicon.svg

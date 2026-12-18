@@ -1,0 +1,31 @@
+# ASCII text checks against the public API of the production library.
+[package]
+name = "critx-wire-production-ascii-harnesses"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+license = "SUL-1.0"
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+critx_wire = { package = "critx-wire-production-proofs", path = "../wire-root" }
+
+# One function here is unsafe: it turns bytes the harness has constrained to
+# ASCII into a `&str` without the standard library's validation loop.
+[lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[profile.dev]
+incremental = false
+
+[profile.test]
+incremental = false
+
+[profile.release]
+incremental = false

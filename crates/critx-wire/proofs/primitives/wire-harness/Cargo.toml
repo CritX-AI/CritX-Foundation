@@ -1,0 +1,35 @@
+# Kani 0.68.0 harnesses over the unmodified production `critx-wire` source.
+# `critx_wire` is the production `lib.rs` built as its own package
+# (`../wire-root`); `src/lib.rs` here also includes the production `digest.rs`
+# as text, so that harnesses can call its private `valid_hex` and `encode_hex`.
+[package]
+name = "critx-wire-production-harnesses"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+license = "SUL-1.0"
+
+[workspace]
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+critx_wire = { package = "critx-wire-production-proofs", path = "../wire-root" }
+# Named by the included production `digest.rs`; versions match the production lock.
+serde = { version = "=1.0.230", features = ["derive"] }
+sha2 = "=0.10.9"
+
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[profile.dev]
+incremental = false
+
+[profile.test]
+incremental = false
+
+[profile.release]
+incremental = false

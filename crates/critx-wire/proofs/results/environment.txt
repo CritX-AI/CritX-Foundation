@@ -1,0 +1,34 @@
+Proof target: x86_64-unknown-linux-gnu (64-bit usize), Linux x86_64, glibc 2.44.
+Kani 0.68.0, nightly-2026-08-21, rustc 1.100.0-nightly (8925ea358 2026-08-20)
+CBMC / goto tools 6.11.0; built-in CaDiCaL or bundled Kissat 4.0.1 (see kani.tsv).
+Lean 4.33.0, d8b18978322de05a8f3dba51ef03cf5461676c17 (Release)
+Rust for the agreement driver and workspace tests: rustc 1.100.1 (20ddd0171 2026-11-25).
+Kani: cfg(kani), debug profile, default checks, no unwinding-check suppression.
+Wire has no default features. Standalone locks pin registry sources and checksums.
+wire-root enables serde/derive and serde_json/{raw_value,float_roundtrip}, as does shipped Wire.
+The method column in kani.tsv identifies substitutions. An unannotated harness uses the real functions even when its workspace enables -Z stubbing.
+Cargo: offline with local path dependencies. Kani uses a dedicated build directory.
+Each Kani invocation selects one exact harness in a separate guarded Linux service.
+jobs.tsv records the memory and wall limits. MemoryHigh is 3/4 of MemoryMax, with swap disabled.
+Service wall time, CPU time and peak memory include compilation and all children.
+Kani verification time excludes compilation. CARGO_BUILD_JOBS=8, RUST_TEST_THREADS=4, RAYON_NUM_THREADS=8,
+CARGO_PROFILE_DEV_DEBUG=0, CARGO_PROFILE_TEST_DEBUG=0.
+Lean: guarded on Linux, one thread, -M 8192, 1800 s per invocation, fresh module outputs.
+Elab.async=false for synchronous declaration timings. The guarded agreement driver runs in release mode.
+
+Executable SHA-256, bytes, name (host paths are not part of the claim):
+36182599d016b09a18115e887cc3be47d86eb5361c196cb416df0f3ad8f18a5a     767456  cargo-kani
+a0f84272664e45a6b9f1ad7671c2e20aa4523676fb57f5310c18b0a359278a6d    8485320  kani-driver
+d627c15f3e46f2ffd95a08a2e16e0c1d7dbbe1cb7ee9c05d69a8bd14a4336b71   11415008  kani-compiler
+01ae2ae74a9dc5673631e42256f780393081650f4a22d6f4220566c0deb1643a   18555912  cbmc
+8e58405a2a1c7ec56db52d955cdd0f54a5cca1be09dfdd4f754ea72d111b8215    7271256  goto-cc
+3b4ac9c5d41f72db7c455d45f9f7de5dc7240d3b020a1c68a6b210ad435d4c0c   15559744  goto-instrument
+53e430eed32027184b787e1450672e6ac40b3b806c13e1c3ea272232098fecab     529600  kissat
+d28cb0e099f1c7fe85910e03eaea7b04cdcb0ce88b393acd17cfa9e849fda820     645928  kani-rustc
+1a250b85e3f34609580bbfe63144bf5da20af95202c0d6c62a386c967887ad89   36078984  kani-cargo
+4b5fa0c9e8728ad557ac46724cfeee63b8e5849dd3c3e93f9f21ff32967730df     647384  rustc
+f5feea24962b670205ff7e8d9d465e4a2444f8e5b741beb063d3060d09c40f7f   36097152  cargo
+968fcc31a8b74d7305ef2414830a57a3741405631c8db99f40f9aadcfcf6b4b6    5415536  rustfmt
+050b67c09dccb6bb793c4d1ff2c147c46a7756513c1fa8e7edc3fec06fb8b10d   30779256  cargo-nextest
+e8baaa71855a616dc351028f3ad2200051b0671f423a1696a100e809302d5550       9024  lean
+4e6d1e0f780261627a6a9098da456414be5098a1c7fff637d923f87c37a6cab5      52502  guarded-validation.py

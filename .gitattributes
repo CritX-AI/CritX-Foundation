@@ -1,0 +1,3 @@
+fixtures/golden/** -text
+crates/*/tests/golden/** -text
+crates/*/schemas/*.json text eol=lf
