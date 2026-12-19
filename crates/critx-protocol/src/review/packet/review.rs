@@ -1,0 +1,982 @@
+//! Review-set reduction for a bound packet. No reader is selected by payload bytes.
+use super::entries;
+use crate::review::{
+    Actor, ActorKind, ArtifactSet, Code, Coverage, Error, Judgement, Limits, RecordRef,
+    Requirement, Requirements, Review, Target, Verdict, Waiver, WaiverClass,
+    check::check_published_remaining, decode_remaining, reduction as kernel,
+};
+use critx_wire::{
+    kernel::incremental::Change,
+    packet::{
+        self, AssurancePlan as Plan, ClosureFact, Conclusion, ContentFact, Kind, Level, MAX_ITEMS,
+        PrincipalClass, Readers, RelationName, ReviewBasis, TrustPins,
+    },
+};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// The current judgement that covers an item (not a waiver or carried credit).
+#[derive(Debug, PartialEq, Eq)]
+pub struct CoveringReview {
+    pub review: RecordRef,
+    pub user: String,
+    pub unit: String,
+    pub revision: crate::review::Bytes,
+}
+impl CoveringReview {
+    fn order(&self) -> (&crate::review::Key, &crate::review::Sha256Hex, &str, &str) {
+        (
+            &self.review.key,
+            &self.review.sha256,
+            &self.unit,
+            &self.user,
+        )
+    }
+}
+/// The exact selected review and the statement used to leave this item out.
+#[derive(Debug)]
+pub struct WaiverSource {
+    pub review: RecordRef,
+    pub user: String,
+    pub statement: Statement,
+}
+#[derive(Debug)]
+pub enum Statement {
+    Waiver(Waiver),
+    Carried(Judgement),
+}
+#[derive(Debug, Default)]
+pub struct ReviewInputs<'a> {
+    pub readers: Readers<'a>,
+    pub pins: Option<&'a TrustPins>,
+    /// May lower the aggregate allowance for all selected reviews.
+    pub review_budget: Option<usize>,
+    /// Explicitly selected review occurrences. No other member is decoded as a review.
+    pub reviews: &'a [&'a str],
+}
+#[derive(Debug)]
+pub struct PacketReview {
+    pub head: RecordRef,
+    pub base: Option<RecordRef>,
+    /// Nonpassing byte, element, reader, closure or relation fact sites (including unchanged failures).
+    pub limiting: BTreeSet<String>,
+    pub classification: BTreeMap<String, Change>,
+    pub decisions: BTreeMap<String, kernel::Decision>,
+    pub waived: BTreeMap<String, WaiverSource>,
+    pub pending: BTreeMap<String, kernel::Basis>,
+    pub queue: Vec<String>,
+    pub complete: bool,
+    pub advisory: BTreeSet<String>,
+}
+/// Exact full result remains available by reference; unchanged passing rows are omitted.
+#[derive(Debug)]
+pub struct ReviewDelta<'a> {
+    pub head: &'a PacketReview,
+    pub decisions: BTreeMap<&'a str, kernel::Decision>,
+    pub omitted_waived: usize,
+}
+#[must_use]
+pub fn delta<'a>(base: &PacketReview, head: &'a PacketReview) -> ReviewDelta<'a> {
+    let decisions: BTreeMap<_, _> = head
+        .decisions
+        .iter()
+        .filter(|(id, d)| {
+            kernel::is_review(**d)
+                || base.decisions.get(*id) != Some(*d)
+                || head.classification.get(*id) != Some(&Change::Unchanged)
+        })
+        .map(|(id, d)| (id.as_str(), *d))
+        .collect();
+    ReviewDelta {
+        omitted_waived: head.decisions.len() - decisions.len(),
+        head,
+        decisions,
+    }
+}
+/// What the review kernel asks about the plan.
+struct PlanView<'a> {
+    plan: &'a Plan,
+}
+
+const UNCLASSIFIED: u32 = u32::MAX;
+
+fn basis_of(kind: u8) -> Option<ReviewBasis> {
+    match kind {
+        kernel::CARRIED => Some(ReviewBasis::Carried),
+        kernel::VERIFIED => Some(ReviewBasis::Verified),
+        kernel::PROVED => Some(ReviewBasis::Proved),
+        kernel::SAMPLED => Some(ReviewBasis::Sampled),
+        kernel::EXCLUDED => Some(ReviewBasis::Excluded),
+        _ => None,
+    }
+}
+
+impl kernel::Plan for PlanView<'_> {
+    fn admits(&self, class: u32, kind: u8) -> bool {
+        let Some(basis) = basis_of(kind) else {
+            return false;
+        };
+        match usize::try_from(class)
+            .ok()
+            .and_then(|index| self.plan.classes.get(index))
+        {
+            Some(class) => class.admits.contains(&basis),
+            // An occurrence no class matches admits `carried` only.
+            None => basis == ReviewBasis::Carried,
+        }
+    }
+
+    fn floor(&self, class: u32) -> bool {
+        usize::try_from(class)
+            .ok()
+            .and_then(|index| self.plan.classes.get(index))
+            .is_none_or(|class| class.floor)
+    }
+
+    fn sample_min(&self, family: u32) -> usize {
+        usize::try_from(family)
+            .ok()
+            .and_then(|index| self.plan.experimental.sampled.get(index))
+            .map_or(0, |sampled| {
+                usize::try_from(sampled.min).unwrap_or(usize::MAX)
+            })
+    }
+}
+
+/// What the review kernel asks about the current examination, by item
+/// number. Every table is filled before the kernel is called.
+#[derive(Default)]
+struct FactsView {
+    credit: BTreeSet<u32>,
+    /// The checks that passed; a check has the number of the item it is
+    /// cited for, plus an offset per basis.
+    passed: BTreeSet<u32>,
+    justified: BTreeSet<(u32, u8)>,
+    /// When set, every justification counts as accepted: what would be
+    /// left out once one is.
+    assume_justified: bool,
+    origin: BTreeMap<u32, kernel::Link>,
+    statement: BTreeMap<u32, kernel::Link>,
+    family: BTreeMap<u32, u32>,
+    in_sample: BTreeSet<u32>,
+    reviewed_ok: BTreeSet<u32>,
+}
+
+impl kernel::Facts for FactsView {
+    fn credit(&self, id: u32) -> bool {
+        self.credit.contains(&id)
+    }
+    fn passed(&self, check: u32) -> bool {
+        self.passed.contains(&check)
+    }
+    fn justified(&self, id: u32, kind: u8) -> bool {
+        self.assume_justified || self.justified.contains(&(id, kind))
+    }
+    fn origin(&self, id: u32) -> Option<kernel::Link> {
+        self.origin.get(&id).copied()
+    }
+    fn statement(&self, id: u32) -> Option<kernel::Link> {
+        self.statement.get(&id).copied()
+    }
+    fn family(&self, id: u32) -> Option<u32> {
+        self.family.get(&id).copied()
+    }
+    fn in_sample(&self, id: u32) -> bool {
+        self.in_sample.contains(&id)
+    }
+    fn reviewed_ok(&self, id: u32) -> bool {
+        self.reviewed_ok.contains(&id)
+    }
+}
+
+/// The check an item's `verified` basis cites has the item's number; the
+/// check its `proved` basis cites has that number above the items.
+const PROOF_CHECKS: u32 = 1 << 20;
+
+/// Reduce the head in its citing view. The base contributes declarations, never byte credit.
+/// # Errors
+/// Refuses invalid packets, unsupported plans, invalid selections, and budget exhaustion.
+pub fn review_set(
+    head: &RecordRef,
+    set: &ArtifactSet<'_>,
+    base: Option<(&RecordRef, &ArtifactSet<'_>)>,
+    inputs: &ReviewInputs<'_>,
+    limits: &Limits,
+) -> Result<PacketReview, Error> {
+    reduce(head, set, base, inputs, limits, None)
+}
+
+impl PacketReview {
+    /// Reduce once and also return the witness for each directly reviewed item.
+    /// # Errors
+    /// Returns the same refusals as [`review_set`].
+    pub fn with_coverage(
+        head: &RecordRef,
+        set: &ArtifactSet<'_>,
+        base: Option<(&RecordRef, &ArtifactSet<'_>)>,
+        inputs: &ReviewInputs<'_>,
+        limits: &Limits,
+    ) -> Result<(Self, BTreeMap<String, CoveringReview>), Error> {
+        let mut covered = BTreeMap::new();
+        let partition = reduce(head, set, base, inputs, limits, Some(&mut covered))?;
+        Ok((partition, covered))
+    }
+}
+
+type Covered = BTreeMap<String, CoveringReview>;
+
+struct PacketIndex<'a> {
+    head: &'a RecordRef,
+    packet: &'a packet::Packet,
+    prior: Option<&'a packet::Packet>,
+    plan: &'a Plan,
+    examined: &'a packet::PacketFacts<'a>,
+    table: packet::Table<'a>,
+    classification: BTreeMap<String, Change>,
+    members: Members<'a>,
+    paths: BTreeMap<&'a str, &'a str>,
+    items: Vec<kernel::Item>,
+    touched: Vec<u32>,
+}
+#[derive(Default)]
+struct Credit {
+    facts: FactsView,
+    sources: BTreeMap<(u32, u8), WaiverSource>,
+    concerns: BTreeSet<u32>,
+    advisory: BTreeSet<String>,
+}
+struct ReviewUnits<'a> {
+    req: Requirements,
+    targets: BTreeMap<&'a str, u32>,
+    waiver_targets: BTreeMap<&'a str, u32>,
+}
+fn reduce(
+    head: &RecordRef,
+    set: &ArtifactSet<'_>,
+    base: Option<(&RecordRef, &ArtifactSet<'_>)>,
+    inputs: &ReviewInputs<'_>,
+    limits: &Limits,
+    mut covered: Option<&mut Covered>,
+) -> Result<PacketReview, Error> {
+    let examined = packet::examine(head, set, Level::Content, &inputs.readers, limits)?;
+    let profile = examined.profile.as_ref();
+    let packet = packet::read_bound_packet(head, set, profile, limits)?;
+    // Untailored declarations need only the base manifest. A tailored base is interpreted
+    // with its own bound vocabulary, never the head's vocabulary.
+    let mut prior_profile = None;
+    let mut prior = None;
+    if let Some((r, s)) = base {
+        prior = Some(match packet::read_bound_packet(r, s, None, limits) {
+            Ok(p) if p.profile.is_none() => p,
+            _ => {
+                prior_profile =
+                    packet::examine(r, s, Level::Declared, &Readers::new(), limits)?.profile;
+                packet::read_bound_packet(r, s, prior_profile.as_ref(), limits)?
+            }
+        });
+    }
+    let empty = Plan::empty();
+    let plan = examined.plan.as_ref().unwrap_or(&empty);
+    if plan.experimental.units {
+        let key = packet
+            .plan
+            .as_deref()
+            .and_then(|id| packet.occurrence(id))
+            .map(|o| crate::review::Key::parse(&o.path))
+            .transpose()?;
+        return Err(Error::new(
+            Code::UnsupportedFormat,
+            key,
+            "/experimental/units",
+        ));
+    }
+
+    let classification = classify(&packet, &examined, prior.as_ref())?;
+    let table = packet::Table::of(&packet, profile);
+    let touched = impact(
+        head,
+        base.map(|(r, _)| r),
+        &classification,
+        &table,
+        prior.as_ref(),
+        prior_profile.as_ref(),
+    )?;
+    let mut credit = Credit::default();
+    let (items, members) = review_items(head, &packet, &table, plan, &mut credit.facts)?;
+    let paths: BTreeMap<_, _> = packet
+        .occurrences
+        .iter()
+        .map(|o| (o.path.as_str(), o.id.as_str()))
+        .collect();
+
+    let index = PacketIndex {
+        head,
+        packet: &packet,
+        prior: prior.as_ref(),
+        plan,
+        examined: &examined,
+        table,
+        classification,
+        members,
+        paths,
+        items,
+        touched,
+    };
+    index.read_reviews(inputs, set, limits, &mut credit, covered.as_deref_mut())?;
+    index.check_evidence(&mut credit.facts);
+    index.finish(base.map(|(r, _)| r), credit, covered)
+}
+
+#[expect(
+    clippy::indexing_slicing,
+    reason = "J-INTERFACE: File states follow the occurrence order of the examined packet."
+)]
+fn valid(examined: &packet::PacketFacts<'_>, i: usize) -> bool {
+    examined.files[i].bytes().is_some() && examined.elements.get(&i).is_none_or(Result::is_ok)
+}
+fn classify(
+    packet: &packet::Packet,
+    examined: &packet::PacketFacts<'_>,
+    prior: Option<&packet::Packet>,
+) -> Result<BTreeMap<String, Change>, Error> {
+    let before = prior
+        .map(|p| entries(p, &|_| true))
+        .transpose()?
+        .unwrap_or_default();
+    let after = entries(packet, &|i| valid(examined, i))?;
+    let classification: BTreeMap<_, _> = before
+        .keys()
+        .chain(after.keys())
+        .map(|k| {
+            (
+                k.clone(),
+                match (before.get(k), after.get(k)) {
+                    (Some(a), Some(b)) if a == b => Change::Unchanged,
+                    (Some(_), Some(_)) => Change::Modified,
+                    (_, None) => Change::Removed,
+                    _ => Change::Added,
+                },
+            )
+        })
+        .collect();
+
+    Ok(classification)
+}
+fn impact(
+    head: &RecordRef,
+    base: Option<&RecordRef>,
+    classification: &BTreeMap<String, Change>,
+    table: &packet::Table<'_>,
+    prior: Option<&packet::Packet>,
+    prior_profile: Option<&packet::VocabularyProfile>,
+) -> Result<Vec<u32>, Error> {
+    let mut changed: BTreeSet<_> = classification
+        .iter()
+        .filter(|(_, v)| **v != Change::Unchanged)
+        .map(|(k, _)| k.as_str())
+        .collect();
+    let limit = || Error::new(Code::Limit, Some(head.key.clone()), "/relations");
+    if let Some(p) = prior {
+        let t = packet::Table::of(p, prior_profile);
+        t.admit(p).map_err(|e| {
+            Error::new(
+                Code::InvalidRelationship,
+                base.map(|r| r.key.clone()),
+                format!("/relations/{}", e.row),
+            )
+        })?;
+        let ids = changed.iter().filter_map(|s| t.id(s)).collect::<Vec<_>>();
+        changed.extend(
+            t.impact(&ids)
+                .map_err(|_overflow| limit())?
+                .into_iter()
+                .filter_map(|id| t.name(id)),
+        );
+    }
+    let ids = changed
+        .iter()
+        .filter_map(|s| table.id(s))
+        .collect::<Vec<_>>();
+
+    table.impact(&ids).map_err(|_overflow| limit())
+}
+type Members<'a> = BTreeMap<&'a str, (usize, u32)>;
+#[expect(
+    clippy::indexing_slicing,
+    reason = "J-INTERFACE: The table supplies both item IDs and the rank vector."
+)]
+fn review_items<'a>(
+    head: &RecordRef,
+    packet: &'a packet::Packet,
+    table: &packet::Table<'_>,
+    plan: &Plan,
+    facts: &mut FactsView,
+) -> Result<(Vec<kernel::Item>, Members<'a>), Error> {
+    let limit = || Error::new(Code::Limit, Some(head.key.clone()), "/relations");
+    let ranks = table.ranks(|r| matches!(r, RelationName::DerivesFrom | RelationName::Verifies));
+    let mut items = Vec::new();
+
+    let mut members = BTreeMap::new();
+    for (i, o) in packet.occurrences.iter().enumerate() {
+        for (name, (kind_name, kind, role)) in std::iter::once((
+            o.id.as_str(),
+            (o.kind_name.as_deref(), o.kind, o.role.as_str()),
+        ))
+        .chain(
+            o.elements
+                .iter()
+                .map(|e| (e.id.as_str(), o.element_class(e))),
+        ) {
+            let Some(id) = table.id(name) else { continue };
+            members.insert(name, (i, id));
+            let class = plan.class_of_written(kind_name, kind, role);
+            if !class.reviewed {
+                continue;
+            }
+            items.push(kernel::Item {
+                id,
+                class: class
+                    .index
+                    .map(u32::try_from)
+                    .transpose()
+                    .map_err(|_overflow| limit())?
+                    .unwrap_or(UNCLASSIFIED),
+                rank: ranks[id as usize],
+            });
+            if let Some(f) = plan
+                .experimental
+                .sampled
+                .iter()
+                .position(|s| s.family == role)
+            {
+                facts
+                    .family
+                    .insert(id, u32::try_from(f).map_err(|_overflow| limit())?);
+            }
+        }
+    }
+
+    Ok((items, members))
+}
+impl Credit {
+    fn record_waivers(
+        &mut self,
+        inputs: &ReviewInputs<'_>,
+        name: &str,
+        binding: &RecordRef,
+        actors: &BTreeMap<&str, &Actor>,
+        waiver_targets: &BTreeMap<&str, u32>,
+        waived: BTreeMap<&str, &Waiver>,
+    ) {
+        for (unit, w) in waived {
+            let Some(&id) = waiver_targets.get(unit) else {
+                continue;
+            };
+            let actor = actors[w.actor.as_str()];
+            if !inputs
+                .pins
+                .is_some_and(|p| p.holds(&actor.user, PrincipalClass::Person))
+            {
+                self.advisory.insert(name.to_owned());
+                continue;
+            }
+            let kinds: &[u8] = match w.class {
+                WaiverClass::Mechanical => &[kernel::VERIFIED, kernel::PROVED],
+                WaiverClass::Sampled => &[kernel::SAMPLED],
+                WaiverClass::Excluded => &[kernel::EXCLUDED],
+            };
+            for &kind in kinds {
+                self.facts.justified.insert((id, kind));
+                self.sources
+                    .entry((id, kind))
+                    .or_insert_with(|| WaiverSource {
+                        review: binding.clone(),
+                        user: actor.user.clone(),
+                        statement: Statement::Waiver(w.clone()),
+                    });
+            }
+        }
+    }
+}
+
+impl PacketIndex<'_> {
+    fn invalid(&self) -> Error {
+        Error::new(
+            Code::InvalidRelationship,
+            Some(self.head.key.clone()),
+            "/occurrences",
+        )
+    }
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "J-INTERFACE: Member indexes identify occurrences and files in the same bound packet."
+    )]
+    fn read_reviews(
+        &self,
+        inputs: &ReviewInputs<'_>,
+        set: &ArtifactSet<'_>,
+        limits: &Limits,
+        credit: &mut Credit,
+        mut covered: Option<&mut Covered>,
+    ) -> Result<(), Error> {
+        let head = self.head;
+        let mut left = inputs
+            .review_budget
+            .unwrap_or(crate::review::LOCATION_BUDGET)
+            .min(crate::review::LOCATION_BUDGET);
+        let mut nodes = limits.json.max_nodes;
+        let mut selected = BTreeSet::new();
+        for &name in inputs.reviews {
+            if !selected.insert(name) {
+                continue;
+            }
+            let Some(&(i, _)) = self.members.get(name) else {
+                return Err(self.invalid());
+            };
+            let rec = &self.packet.occurrences[i];
+            if rec.id != name || rec.format.as_deref() != Some(crate::review::FORMAT) {
+                return Err(Error::new(
+                    Code::UnsupportedFormat,
+                    Some(head.key.clone()),
+                    format!("/occurrences/{i}/format"),
+                ));
+            }
+            let Some(body) = self.examined.files[i].bytes() else {
+                credit.advisory.insert(name.to_owned());
+                continue;
+            };
+            // A failed member supplies no facts; it does not hide unrelated items.
+            let key = crate::review::Key::parse(&rec.path)?;
+            let at_review = |mut e: Error| {
+                if e.key.is_none() {
+                    e.key = Some(key.clone());
+                }
+                e
+            };
+            crate::review::locate::charge(&mut left, body.len()).map_err(at_review)?;
+            let r = match decode_remaining(body, limits, &mut nodes) {
+                Ok(r) => r,
+                Err(e) if e.code == Code::Limit => return Err(at_review(e)),
+                Err(_) => {
+                    credit.advisory.insert(name.to_owned());
+                    continue;
+                }
+            };
+
+            let binding = RecordRef {
+                key: key.clone(),
+                format: crate::review::FORMAT.into(),
+                byte_len: body.len() as u64,
+                sha256: crate::review::Sha256Hex::parse(
+                    rec.sha256
+                        .as_ref()
+                        .and_then(|d| d.as_str().strip_prefix("sha256:"))
+                        .ok_or_else(|| self.invalid())?,
+                )?,
+            };
+
+            let units = self.review_units(&r, name);
+            let c =
+                match check_published_remaining(&r, set, &units.req, limits, &mut left, &mut nodes)
+                {
+                    Ok(c) => c,
+                    Err(e) if e.code == Code::Limit => return Err(at_review(e)),
+                    Err(_) => {
+                        credit.advisory.insert(name.to_owned());
+                        continue;
+                    }
+                };
+
+            self.record_credit(
+                inputs,
+                name,
+                &binding,
+                (&r, c, units),
+                credit,
+                covered.as_deref_mut(),
+            )?;
+        }
+        let Credit {
+            facts, concerns, ..
+        } = credit;
+        facts.justified.retain(|(id, _)| !concerns.contains(id));
+        for id in concerns.iter() {
+            facts.reviewed_ok.remove(id);
+            facts.credit.remove(id);
+        }
+
+        Ok(())
+    }
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "J-INTERFACE: The member index and classification use IDs from this packet."
+    )]
+    fn review_units<'r>(&self, r: &'r Review, name: &str) -> ReviewUnits<'r> {
+        let mut req = Requirements::default();
+        let mut targets = BTreeMap::new();
+        let mut waiver_targets = BTreeMap::new();
+        for u in &r.units {
+            let item = if let Target::Element { id, .. } = &u.anchor.target {
+                id.as_str()
+            } else if let Some(&name) = self.paths.get(u.subject.as_str()) {
+                name
+            } else {
+                continue;
+            };
+            let Some(&(holder, id)) = self.members.get(item) else {
+                continue;
+            };
+            let o = &self.packet.occurrences[holder];
+            if !valid(self.examined, holder) || o.path != u.subject.as_str() {
+                continue;
+            }
+            // Carry tests an earlier judgement on its own bytes; a current sample
+            // must instead bind the head. The kernel separately tests impact.
+            let previous = self
+                .prior
+                .filter(|_| self.classification[name] == Change::Unchanged);
+            let matches = |p: &packet::Packet| {
+                p.occurrence(&o.id).is_some_and(|source| {
+                    source.path == o.path
+                        && source.bytes == Some(u.anchor.revision.byte_len)
+                        && source.sha256.as_ref()
+                            == Some(&u.anchor.revision.sha256.to_artifact_digest())
+                        && p.digest_of(item).flatten() == Some(&u.item_sha256.to_artifact_digest())
+                })
+            };
+            let current = matches(self.packet);
+            let credit = previous.map_or(current, matches);
+            if credit || current {
+                req.units.push(Requirement::from(u.clone()));
+            }
+            if credit {
+                targets.insert(u.id.as_str(), id);
+            }
+            if current {
+                waiver_targets.insert(u.id.as_str(), id);
+            }
+        }
+
+        ReviewUnits {
+            req,
+            targets,
+            waiver_targets,
+        }
+    }
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "J-INTERFACE: Validated reviews supply actor and origin IDs, and the selected occurrence has a classification."
+    )]
+    fn record_credit(
+        &self,
+        inputs: &ReviewInputs<'_>,
+        name: &str,
+        binding: &RecordRef,
+        review: (&Review, Coverage<'_>, ReviewUnits<'_>),
+        credit: &mut Credit,
+        mut covered: Option<&mut Covered>,
+    ) -> Result<(), Error> {
+        let (
+            r,
+            c,
+            ReviewUnits {
+                targets,
+                waiver_targets,
+                ..
+            },
+        ) = review;
+        let plan = self.plan;
+        let actors: BTreeMap<_, _> = r.actors.iter().map(|a| (a.id.as_str(), a)).collect();
+        let origins: BTreeMap<_, _> = r.origins.iter().map(|o| (o.id.as_str(), o)).collect();
+        credit.record_waivers(inputs, name, binding, &actors, &waiver_targets, c.waived);
+        let Credit {
+            facts,
+            sources,
+            concerns,
+            advisory,
+        } = credit;
+        for ((unit, origin), j) in c.current {
+            let actor = actors[origins[origin].actor.as_str()];
+            let class = if actor.kind == ActorKind::Person {
+                PrincipalClass::Person
+            } else {
+                PrincipalClass::Tool
+            };
+            if !inputs.pins.is_some_and(|p| p.holds(&actor.user, class)) {
+                advisory.insert(name.to_owned());
+                continue;
+            }
+            if j.verdict == Verdict::Finding
+                && let Some(&id) = waiver_targets.get(unit)
+            {
+                concerns.insert(id);
+            }
+            if !plan.review.classes.contains(&class) {
+                advisory.insert(name.to_owned());
+                continue;
+            }
+            let Some(&id) = targets.get(unit) else {
+                continue;
+            };
+            let clean = j.verdict == Verdict::Clean;
+            let counts = plan.review.counts(
+                if clean {
+                    Conclusion::Accepted
+                } else {
+                    Conclusion::Concern
+                },
+                class,
+            );
+            if self.classification[name] == Change::Unchanged {
+                if counts {
+                    facts.credit.insert(id);
+                    sources
+                        .entry((id, kernel::CARRIED))
+                        .or_insert_with(|| WaiverSource {
+                            review: binding.clone(),
+                            user: actor.user.clone(),
+                            statement: Statement::Carried(j.clone()),
+                        });
+                }
+            } else {
+                facts.in_sample.insert(id);
+                if counts && clean {
+                    facts.reviewed_ok.insert(id);
+                    if let Some(rows) = covered.as_deref_mut() {
+                        let item = self.table.name(id).ok_or_else(|| self.invalid())?;
+                        let order = (&binding.key, &binding.sha256, unit, actor.user.as_str());
+                        if rows.get(item).is_none_or(|old| order < old.order()) {
+                            rows.insert(
+                                item.into(),
+                                CoveringReview {
+                                    review: binding.clone(),
+                                    user: actor.user.clone(),
+                                    unit: unit.into(),
+                                    revision: j.revision.clone(),
+                                },
+                            );
+                        }
+                    }
+                } else {
+                    concerns.insert(id);
+                }
+            }
+        }
+
+        Ok(())
+    }
+
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "J-INTERFACE: File, member and binder indexes come from the same packet examination."
+    )]
+    fn check_evidence(&self, facts: &mut FactsView) {
+        let packet = self.packet;
+        let examined = self.examined;
+        let members = &self.members;
+        let table = &self.table;
+        let evidence_passes = |name: &str| {
+            members.get(name).is_some_and(|&(i, _)| {
+                packet.occurrences[i].id == name
+                    && packet.occurrences[i].kind == Kind::Evidence
+                    && valid(examined, i)
+                    && examined
+                        .closures
+                        .values()
+                        .any(|c| matches!(c,ClosureFact::Bound(v) if v.contains(&i)))
+            })
+        };
+        // A mechanical statement never supplies its own proof check. The verified
+        // relation must start at this very proof and agree in the bound carrier.
+        for row in &packet.relations {
+            if row.relation == RelationName::Verifies
+                && evidence_passes(&row.source)
+                && members
+                    .get(row.carrier.as_str())
+                    .is_some_and(|(i, _)| examined.content.get(i) == Some(&ContentFact::Agrees))
+                && let (Some(id), Some(target)) = (table.id(&row.source), table.id(&row.target))
+            {
+                facts.statement.insert(
+                    id,
+                    kernel::Link {
+                        check: id | PROOF_CHECKS,
+                        target,
+                    },
+                );
+                facts.passed.insert(id | PROOF_CHECKS);
+            }
+        }
+        for (i, b) in &examined.binders {
+            if let packet::Binder::Derivation(d) = b
+                && let (Some(check), Some(id), Some(target)) = (
+                    &d.checker,
+                    table.id(&d.derivative.occurrence),
+                    table.id(&d.original.occurrence),
+                )
+                && packet.digest_of(&d.derivative.occurrence) == Some(Some(&d.derivative.sha256))
+                && packet.digest_of(&d.original.occurrence) == Some(Some(&d.original.sha256))
+                && packet.digest_of(&check.result.occurrence) == Some(Some(&check.result.sha256))
+                && packet.relations.iter().any(|row| {
+                    row.carrier == packet.occurrences[*i].id
+                        && row.source == d.derivative.occurrence
+                        && row.target == d.original.occurrence
+                        && row.relation == RelationName::DerivesFrom
+                        && examined.content.get(i) == Some(&ContentFact::Agrees)
+                })
+            {
+                facts.origin.insert(id, kernel::Link { check: id, target });
+                if evidence_passes(&check.result.occurrence) {
+                    facts.passed.insert(id);
+                }
+            }
+        }
+    }
+    fn weighted_queue(&self, queue: Vec<String>) -> Result<Vec<String>, Error> {
+        let table = &self.table;
+        let limit = || Error::new(Code::Limit, Some(self.head.key.clone()), "/relations");
+        let mut weighted = Vec::new();
+        for n in queue {
+            weighted.push((
+                std::cmp::Reverse(
+                    table
+                        .impact(&[table.id(&n).ok_or_else(|| self.invalid())?])
+                        .map_err(|_overflow| limit())?
+                        .len(),
+                ),
+                n,
+            ));
+        }
+        weighted.sort_by_key(|r| r.0);
+        Ok(weighted.into_iter().map(|r| r.1).collect())
+    }
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "J-INTERFACE: The table enumerates classified members and the decision loop records each item."
+    )]
+    fn finish(
+        self,
+        base: Option<&RecordRef>,
+        credit: Credit,
+        covered: Option<&mut Covered>,
+    ) -> Result<PacketReview, Error> {
+        let Credit {
+            mut facts,
+            mut sources,
+            concerns,
+            advisory,
+        } = credit;
+        let head = self.head;
+        let plan = self.plan;
+        let table = &self.table;
+        let items = &self.items;
+        let invalid = || self.invalid();
+        let limit = || Error::new(Code::Limit, Some(head.key.clone()), "/relations");
+        let view = PlanView { plan };
+        let ctx = kernel::Ctx {
+            items,
+            touched: &self.touched,
+            facts: &facts,
+        };
+        if items.len() > MAX_ITEMS {
+            return Err(limit());
+        }
+        let mut complete = true;
+        let mut decisions = BTreeMap::new();
+        let mut waived = BTreeMap::new();
+        let mut queue = Vec::new();
+        for item in items {
+            let name = table.name(item.id).ok_or_else(invalid)?;
+            let decision = kernel::dispose(&view, &ctx, item);
+            if let kernel::Decision::Waived(basis) = decision {
+                waived.insert(
+                    name.to_owned(),
+                    sources
+                        .remove(&(item.id, basis.kind()))
+                        .ok_or_else(invalid)?,
+                );
+            }
+            decisions.insert(name.to_owned(), decision);
+            if kernel::is_review(decision) {
+                complete &= facts.reviewed_ok.contains(&item.id);
+                queue.push(name.to_owned());
+            }
+        }
+        if let Some(rows) = covered {
+            rows.retain(|name, _| {
+                decisions.get(name) == Some(&kernel::Decision::Review)
+                    && facts.reviewed_ok.contains(&self.members[name.as_str()].1)
+            });
+        }
+        if plan.experimental.queue_by_support_weight {
+            queue = self.weighted_queue(queue)?;
+        }
+        facts.assume_justified = true;
+        let ctx = kernel::Ctx {
+            items,
+            touched: &self.touched,
+            facts: &facts,
+        };
+        let pending = items
+            .iter()
+            .filter_map(|item| {
+                let name = table.name(item.id)?;
+                if decisions[name] == kernel::Decision::Review
+                    && !concerns.contains(&item.id)
+                    && let kernel::Decision::Waived(b) = kernel::dispose(&view, &ctx, item)
+                {
+                    Some((name.to_owned(), b))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        let limiting = limiting_facts(self.packet, self.examined);
+        Ok(PacketReview {
+            head: head.clone(),
+            base: base.cloned(),
+            limiting,
+            classification: self.classification,
+            decisions,
+            waived,
+            pending,
+            queue,
+            complete,
+            advisory,
+        })
+    }
+}
+#[expect(
+    clippy::indexing_slicing,
+    reason = "J-INTERFACE: Each occurrence has a file state in the bound packet examination."
+)]
+fn limiting_facts(packet: &packet::Packet, examined: &packet::PacketFacts<'_>) -> BTreeSet<String> {
+    let mut limiting = BTreeSet::new();
+    if !examined.acyclic {
+        limiting.insert("acyclic".into());
+    }
+    if !examined.functional {
+        limiting.insert("functional".into());
+    }
+    for (i, o) in packet.occurrences.iter().enumerate() {
+        if examined.files[i].bytes().is_none() {
+            limiting.insert(format!("bytes:{}", o.id));
+        }
+        if examined.elements.get(&i).is_some_and(Result::is_err) {
+            limiting.insert(format!("elements:{}", o.id));
+        }
+        if examined
+            .content
+            .get(&i)
+            .is_some_and(|c| *c != ContentFact::Agrees)
+        {
+            limiting.insert(format!("content:{}", o.id));
+        }
+    }
+    for (id, c) in &examined.closures {
+        if !matches!(c, ClosureFact::Bound(_)) {
+            limiting.insert(format!("closure:{id}"));
+        }
+    }
+
+    limiting
+}

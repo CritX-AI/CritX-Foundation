@@ -1,0 +1,25 @@
+[package]
+name = "critx-wire-kernel-proofs"
+version = "0.3.0"
+edition = "2024"
+publish = false
+license = "SUL-1.0"
+description = "Kani harness workspace over the kernel sources of critx-wire; compiles the production files by path"
+
+[workspace]
+
+[lib]
+path = "lib.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[profile.dev]
+incremental = false
+
+[profile.test]
+incremental = false
+
+[profile.release]
+incremental = false

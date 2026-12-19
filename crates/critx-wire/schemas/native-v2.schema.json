@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:critx:native:2",
+  "title": "CritX native envelope version 2",
+  "$comment": "Header structure only. Caller pins exact kind/payload schema bytes/release/capability support; validates payload and semantic obligations separately. Producer metadata is not authentication; no self digest or authority grant.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "kind",
+    "record_id",
+    "schema",
+    "producer",
+    "canonical_release",
+    "required_capabilities",
+    "payload"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx-native/2"
+    },
+    "kind": {
+      "$ref": "#/$defs/token"
+    },
+    "record_id": {
+      "$ref": "#/$defs/token"
+    },
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/token"
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "not": {
+            "pattern": "[^0-9a-f]"
+          }
+        }
+      }
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "version"
+      ],
+      "properties": {
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "not": {
+            "pattern": "[^A-Za-z0-9_.-]"
+          }
+        },
+        "version": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 128,
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$",
+          "not": {
+            "pattern": "[^0-9A-Za-z.+-]"
+          }
+        }
+      }
+    },
+    "canonical_release": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/token"
+        }
+      ]
+    },
+    "required_capabilities": {
+      "type": "array",
+      "maxItems": 128,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/token"
+      }
+    },
+    "payload": {}
+  },
+  "$defs": {
+    "token": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "not": {
+        "pattern": "[^A-Za-z0-9_.:/@+=-]"
+      }
+    }
+  }
+}

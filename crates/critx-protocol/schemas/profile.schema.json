@@ -1,0 +1,228 @@
+{
+  "$defs": {
+    "bytes": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_len": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "byte_len",
+        "key",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*$",
+      "type": "string"
+    },
+    "ref": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_len": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "format": {
+          "minLength": 1,
+          "pattern": "^(?!.*[\\s\\u0000-\\u001f\\u007f-\\u009f])(?:critx\\.(?:native-test\\.lab-enrollment/1|[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[1-9][0-9]*)|(?!critx\\.).+)$",
+          "type": "string"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "byte_len",
+        "key",
+        "sha256",
+        "format"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "critx.profile/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "checks": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "defaults": {
+      "additionalProperties": false,
+      "properties": {
+        "release_type": {
+          "enum": [
+            "development",
+            "candidate",
+            "release"
+          ]
+        },
+        "rigor": {
+          "enum": [
+            "exploratory",
+            "scope_limited",
+            "prototype",
+            "engineered",
+            "release_grade",
+            "critical"
+          ]
+        },
+        "risk_class": {
+          "enum": [
+            "routine",
+            "consequential",
+            "severe"
+          ]
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "deferrals": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "type": "string"
+          },
+          "owner_ref": {
+            "$ref": "#/$defs/ref"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "scope": {
+            "items": {
+              "$ref": "#/$defs/key"
+            },
+            "type": "array"
+          },
+          "target_release": {
+            "type": "string"
+          },
+          "trigger": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity",
+          "scope",
+          "reason",
+          "owner_ref",
+          "target_release",
+          "trigger"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "extends": {
+      "$ref": "#/$defs/ref"
+    },
+    "format": {
+      "const": "critx.profile/1"
+    },
+    "name": {
+      "type": "string"
+    },
+    "path_floors": {
+      "additionalProperties": {
+        "enum": [
+          "routine",
+          "consequential",
+          "severe"
+        ]
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "steps": {
+      "additionalProperties": {
+        "type": "boolean"
+      },
+      "propertyNames": {
+        "enum": [
+          "requirements",
+          "plan",
+          "critic",
+          "run",
+          "review",
+          "decide",
+          "authorize"
+        ]
+      },
+      "type": "object"
+    },
+    "tailorings": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "owner_ref": {
+            "$ref": "#/$defs/ref"
+          },
+          "reason": {
+            "pattern": "^J-[A-Z]+(?:-[A-Z]+)*: [\\s\\S]*[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+            "type": "string"
+          },
+          "revisit": {
+            "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]",
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "risk_class",
+              "delivered_review_family"
+            ]
+          },
+          "scope": {
+            "items": {
+              "$ref": "#/$defs/key"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "rule",
+          "scope",
+          "reason",
+          "owner_ref",
+          "revisit"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "format"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,21 @@
+{
+  "format": "regen.component-library/1",
+  "id": "foundation",
+  "version": "1.0.0",
+  "license": "MIT AND LicenseRef-CritX-Artwork",
+  "notices": ["NOTICE.txt"],
+  "scss_load_paths": ["scss"],
+  "shell": {"page_template": "layout/page.html", "default_components": ["layout"]},
+  "components": {
+    "layout": {
+      "templates": {"page.html": "templates/page.html"},
+      "stylesheets": ["scss/guide.scss"],
+      "scripts": [{"path": "scripts/guide.js", "kind": "defer"}],
+      "assets": [
+        {"source": "bytes.svg", "destination": "bytes.svg"},
+        {"source": "favicon.ico", "destination": "favicon.ico"},
+        {"source": "r1-tile.svg", "destination": "r1-tile.svg"}
+      ]
+    }
+  }
+}

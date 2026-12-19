@@ -1,0 +1,1490 @@
+// SPDX-License-Identifier: MIT
+// Adapted from the CritX development guidelines shell.
+// Compiled natively by ReGen 2.1 Sass support.
+
+@use "tokens";
+
+// 1. Reset and base document --------------------------------------------------
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 100%;
+  line-height: 1.65;
+  color: var(--ink);
+  background-color: var(--void);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-height) + 1.25rem);
+  accent-color: var(--cobalt);
+  caret-color: var(--cobalt);
+  scrollbar-color: var(--line-strong) var(--void);
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse min(40vw, 36rem) 8rem at calc(50% - min(12vw, 11rem)) 9.5rem, color-mix(in srgb, var(--identity-first) 12%, transparent), transparent),
+    radial-gradient(ellipse min(32vw, 29rem) 7rem at calc(50% + min(20vw, 18rem)) 9rem, color-mix(in srgb, var(--identity-second) 8%, transparent), transparent),
+    var(--void);
+  color: var(--ink);
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--cobalt);
+  color: var(--on-bright);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+a {
+  color: var(--context-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    color: var(--link-hover);
+    text-decoration-thickness: 2px;
+  }
+}
+
+img,
+svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--cobalt);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: translateY(0);
+  }
+}
+
+// 2. Sticky glass header ------------------------------------------------------
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: var(--header-height);
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 24rem 200% at 14% 0%, color-mix(in srgb, var(--identity-first) 15%, transparent), transparent 90%),
+    radial-gradient(ellipse 24rem 200% at 86% 0%, color-mix(in srgb, var(--identity-second) 11%, transparent), transparent 90%),
+    var(--plate);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--identity-first) 14%, var(--seam-mid) 50%, var(--identity-second) 86%, transparent);
+  }
+}
+
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  max-width: var(--page-max);
+  min-height: var(--header-height);
+  margin: 0 auto;
+  padding: 0.5rem var(--page-gutter);
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--target-min);
+  min-width: 0;
+  margin-inline-end: auto;
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--ink);
+
+    .brand-title {
+      color: var(--context-ink);
+    }
+  }
+}
+
+.brand-mark {
+  flex: none;
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: var(--radius-control);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.brand-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-subtitle {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted-ink);
+  white-space: nowrap;
+}
+
+// Header search filter
+.guide-search {
+  position: relative;
+  flex: 0 1 15rem;
+  min-width: 9rem;
+  margin: 0;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &::after {
+    content: "/";
+    position: absolute;
+    top: 50%;
+    right: 0.625rem;
+    transform: translateY(-50%);
+    padding: 0 0.35rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--muted-ink);
+    font: 500 0.75rem/1.35 var(--font-mono);
+    pointer-events: none;
+  }
+
+  &:focus-within::after {
+    display: none;
+  }
+}
+
+.guide-search-input {
+  display: block;
+  width: 100%;
+  min-height: 2.375rem;
+  padding: 0.375rem 2rem 0.375rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--void) 70%, transparent);
+  color: var(--ink);
+  font: 400 0.9375rem/1.4 var(--font-sans);
+
+  &::placeholder {
+    color: var(--muted-ink);
+    opacity: 1;
+  }
+
+  &:focus {
+    border-color: var(--cobalt);
+    background: var(--void);
+  }
+}
+
+.guide-search-status {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 25;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--plate-sheet);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  box-shadow: 0 0.75rem 1.75rem -0.75rem var(--plate-shadow);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// Header action buttons and reading options
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.header-controls > [hidden] {
+  display: none;
+}
+
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.375rem;
+  min-width: 2.375rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  color: var(--ink);
+  font: 500 0.875rem/1.3 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--cobalt);
+    color: var(--context-ink);
+    background: var(--surface);
+  }
+
+  svg {
+    flex: none;
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+}
+
+.reading-options {
+  position: relative;
+
+  > summary {
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &[open] > summary {
+    border-color: var(--cobalt);
+    background: var(--surface);
+  }
+}
+
+.reading-sheet {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 30;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--plate-sheet);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+  box-shadow: 0 1.25rem 2.5rem -1rem var(--plate-shadow);
+  display: grid;
+  gap: 0.875rem;
+}
+
+.reading-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink);
+
+  select {
+    min-height: 2.375rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    background: var(--void);
+    color: var(--ink);
+    font: 400 0.9375rem/1.4 var(--font-sans);
+  }
+}
+
+.reading-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--half-ink);
+  cursor: pointer;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+}
+
+.reading-reset {
+  justify-self: start;
+}
+
+// 3. Page shell layout (3-column grid on desktop) -----------------------------
+
+.guide-shell {
+  display: grid;
+  grid-template-columns: var(--nav-width) minmax(0, 1fr);
+  gap: 0 clamp(1.75rem, 3.5vw, 3.25rem);
+  align-items: start;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 var(--page-gutter) 3rem;
+}
+
+.guide-sidebar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: calc(var(--header-height) + 0.5rem);
+  max-height: calc(100dvh - var(--header-height) - 1rem);
+  overflow-y: auto;
+  padding: 1.75rem 0.5rem 2rem 0;
+  scrollbar-width: thin;
+}
+
+// Keep the focus ring inside the scrollable rails.
+:is(.docs-navigation, .page-contents) a:focus-visible {
+  outline-offset: -2px;
+}
+
+.docs-navigation {
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  > summary {
+    display: none;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0;
+  }
+
+  a {
+    display: block;
+    padding: 0.375rem 0.5rem 0.375rem 0.875rem;
+    border-radius: var(--radius-control);
+    color: var(--half-ink);
+    text-decoration: none;
+    background: linear-gradient(var(--signal) 0 0) 0 50% / 0 6px no-repeat;
+    transition: color 120ms ease;
+
+    &:hover {
+      color: var(--ink);
+      background-color: color-mix(in srgb, var(--surface) 75%, transparent);
+    }
+
+    &[aria-current="page"] {
+      color: var(--context-ink);
+      background-size: 6px 6px;
+    }
+  }
+}
+
+.nav-group {
+  margin: 1.25rem 0 0.25rem;
+  padding: 0 0.25rem;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+
+  &:first-of-type {
+    margin-top: 0;
+  }
+}
+
+.nav-group[hidden],
+.docs-navigation li[hidden] {
+  display: none;
+}
+
+.nav-divider {
+  margin: 1.25rem 0 0.75rem;
+  border: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), var(--line) 65%, transparent);
+}
+
+.nav-agent-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  color: var(--half-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--context-ink);
+    border-color: var(--cobalt);
+    background: var(--surface);
+  }
+
+  code {
+    font-size: 0.75rem;
+    color: var(--muted-ink);
+  }
+}
+
+// On-page TOC rail
+.page-contents {
+  grid-column: 2;
+  grid-row: 1;
+  margin-top: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  > summary {
+    padding: 0.55rem 0.25rem;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  ul {
+    margin: 0 0 0.875rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0;
+  }
+
+  a {
+    display: block;
+    padding: 0.3125rem 0.5rem 0.3125rem 0.875rem;
+    color: var(--half-ink);
+    text-decoration: none;
+    background: linear-gradient(var(--signal) 0 0) 0 50% / 0 6px no-repeat;
+
+    &:hover {
+      color: var(--ink);
+    }
+
+    &[aria-current="location"] {
+      color: var(--context-ink);
+      background-size: 6px 6px;
+    }
+  }
+}
+
+.guide-main {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  width: 100%;
+  padding-top: 1.75rem;
+}
+
+.guide-footer {
+  grid-column: 2;
+  grid-row: 3;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted-ink);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+}
+
+@media (min-width: 80rem) {
+  .guide-shell {
+    grid-template-columns: var(--nav-width) minmax(0, 1fr) var(--toc-width);
+  }
+
+  .guide-main {
+    grid-row: 1;
+  }
+
+  .guide-footer {
+    grid-row: 2;
+  }
+
+  .page-contents {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-height) + 0.5rem);
+    max-height: calc(100dvh - var(--header-height) - 1rem);
+    overflow-y: auto;
+    margin: 0;
+    padding: 1.75rem 0 2rem;
+    border-bottom: 0;
+    font-size: 0.8125rem;
+    scrollbar-width: thin;
+
+    > summary {
+      padding: 0 0.25rem 0.5rem;
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted-ink);
+      pointer-events: none;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    ul {
+      margin: 0;
+      border-inline-start: 1px solid var(--line);
+    }
+
+    a {
+      margin-inline-start: -1px;
+      padding-inline-start: 0.875rem;
+    }
+  }
+}
+
+// Focus reading mode (hides sidebar navigation)
+:root[data-reading-focus="true"] {
+  .guide-sidebar {
+    display: none;
+  }
+
+  .guide-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide-main,
+  .guide-footer,
+  .page-contents {
+    grid-column: 1;
+  }
+
+  .guide-main,
+  .guide-footer {
+    max-width: 54rem;
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  @media (min-width: 80rem) {
+    .guide-shell {
+      grid-template-columns: minmax(0, 1fr) var(--toc-width);
+    }
+
+    .guide-main,
+    .guide-footer {
+      grid-column: 1;
+    }
+
+    .page-contents {
+      grid-column: 2;
+    }
+  }
+}
+
+:root[data-reading-spacing="relaxed"] {
+  .guide-main {
+    line-height: 1.9;
+    letter-spacing: 0.015em;
+  }
+
+  .guide-article p {
+    margin-bottom: 1.5rem;
+  }
+
+  code,
+  pre {
+    letter-spacing: normal;
+  }
+}
+
+// File actions and article typography
+.file-list {
+  margin-top: 1.25rem;
+  overflow-wrap: anywhere;
+
+  summary {
+    cursor: pointer;
+    padding: 0.65rem 0.5rem;
+    color: var(--context-ink);
+    font-weight: 600;
+  }
+}
+
+.record-tools {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.875rem;
+  margin-bottom: 1.5rem;
+
+  .download {
+    margin-inline-start: auto;
+    padding: 0.65rem 1rem;
+    border-radius: var(--radius-control);
+    background: var(--cobalt);
+    color: var(--on-bright);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover { background: var(--cobalt-hover); }
+  }
+}
+
+.guide-article {
+  overflow-wrap: anywhere;
+  min-width: 0;
+
+  > p,
+  > ul,
+  > ol,
+  > blockquote {
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin-top: 0;
+    color: var(--ink);
+    text-wrap: balance;
+    scroll-margin-top: calc(var(--header-height) + 1.25rem);
+  }
+
+  h1 {
+    max-width: 100%;
+    margin-bottom: 1rem;
+    font-size: clamp(1.875rem, 1.35rem + 1.8vw, 2.625rem);
+    font-weight: 400;
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+  }
+
+  > h1 + p {
+    max-width: 100%;
+    color: var(--half-ink);
+    font-size: 1.15rem;
+    font-weight: 400;
+    line-height: 1.55;
+    margin-bottom: 1.5rem;
+  }
+
+  > h2 {
+    position: relative;
+    margin: 2.75rem 0 0.875rem;
+    padding-top: 1.35rem;
+    font-size: 1.45rem;
+    font-weight: 550;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 2px;
+      pointer-events: none;
+      background:
+        linear-gradient(var(--signal) 0 0) 0 0 / 1.75rem 2px no-repeat,
+        linear-gradient(110deg, var(--identity-first), var(--seam-mid) 52%, var(--identity-second)) 0 0 / 100% 1px no-repeat;
+      mask-image: linear-gradient(to right, #000 calc(100% - min(22%, 8rem)), transparent);
+    }
+  }
+
+  h3 {
+    margin: 2rem 0 0.625rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  h4 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0 0 1.05rem;
+    overflow-wrap: break-word;
+  }
+
+  ul,
+  ol {
+    margin: 0 0 1.25rem;
+    padding-inline-start: 1.5rem;
+  }
+
+  li {
+    margin-bottom: 0.45rem;
+
+    > p {
+      margin-bottom: 0.45rem;
+    }
+
+    &::marker {
+      color: var(--muted-ink);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  hr {
+    margin: 2rem 0;
+    border: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-strong), var(--line) 70%, transparent);
+  }
+}
+
+.guide-article :is(td, p, li) > img[src*="/ranks/v"],
+.guide-article :is(td, p, li) > img[src^="ranks/v"] {
+  width: 1.5rem;
+  height: 0.875rem;
+  vertical-align: middle;
+
+  + code {
+    font-size: 0.9375rem;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+}
+
+// Original spacing is part of the comparison. The first table reflows
+// into pairs of lines so the two spellings still align on a phone.
+[data-chapter="home"] .table-scroll:first-of-type {
+  td:last-child code {
+    padding: 0;
+    border: none;
+    background: transparent;
+    white-space: pre;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+
+  tbody tr:hover { background: var(--raised); }
+}
+
+[data-chapter^="file-"] {
+  h1 { font-family: var(--font-mono); font-size: 1.65rem; }
+  h1 + p { font-size: 0.9rem; }
+  .table-scroll td:first-child code {
+    color: var(--half-ink);
+    white-space: normal;
+    font-weight: 400;
+  }
+  .table-scroll td:last-child {
+    white-space: nowrap;
+    color: var(--verdigris);
+    font-weight: 600;
+    strong { color: var(--oxide); }
+  }
+  > pre:last-child, > .code-block:last-child pre {
+    max-height: 12rem;
+    word-break: break-all;
+  }
+  > pre, > .code-block pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    tab-size: 4;
+  }
+}
+
+@media (max-width: 40rem) {
+  [data-chapter^="file-"] .table-scroll {
+    thead { position: absolute; clip-path: inset(50%); }
+    tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+    td:first-child {
+      grid-column: 1 / -1;
+      padding-bottom: 0;
+      border-bottom: 0;
+      code { padding: 0; border: 0; background: transparent; }
+    }
+    tr:not(:last-child) { border-bottom: 1px solid var(--line); }
+    td { border: 0; }
+    td a { display: block; overflow-wrap: anywhere; }
+  }
+  [data-chapter="home"] .table-scroll:first-of-type {
+    td:nth-child(2)::after { content: " bytes"; }
+    thead { position: absolute; clip-path: inset(50%); }
+    tr { display: grid; grid-template-columns: 1fr auto; }
+    td:last-child { grid-column: 1 / -1; padding-top: 0; }
+    td:not(:last-child) { border-bottom: 0; }
+  }
+}
+
+// Code blocks and syntax highlighting
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+.guide-article :where(p, li, td, th, dd, dt, summary, figcaption) > code {
+  padding: 0.1em 0.35em;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+:is(h1, h2, h3, h4, h5, h6) code {
+  font-size: 0.9em;
+  padding: 0.05em 0.25em;
+  border: 0;
+  background: var(--surface);
+}
+
+@media screen and (forced-colors: none) {
+  .guide-article > h3 {
+    color: color-mix(in srgb, var(--tip-ink) 65%, var(--ink));
+
+    code {
+      color: var(--important-ink);
+      background: transparent;
+      padding: 0;
+    }
+  }
+}
+
+.guide-article pre {
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--tk-plain);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  tab-size: 2;
+
+  code {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: inherit;
+    line-height: inherit;
+    overflow-wrap: normal;
+  }
+}
+
+.guide-article .verbatim-file-hint,
+.guide-article[data-chapter^="footer-notice-"] > p:first-of-type {
+  margin: 0.75rem 0 1rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted-ink, var(--half-ink));
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+// The copy toolbar wraps the pre when clipboard access is available.
+.guide-article .code-block:has(> .verbatim-file-box),
+.guide-article pre.verbatim-file-box,
+.guide-article[data-chapter^="footer-notice-"] > .code-block,
+.guide-article[data-chapter^="footer-notice-"] > pre {
+  margin: 0;
+  border-color: var(--line-strong, var(--line));
+  border-radius: 6px;
+}
+
+.guide-article pre.verbatim-file-box,
+.guide-article[data-chapter^="footer-notice-"] > pre,
+.guide-article[data-chapter^="footer-notice-"] > .code-block > pre {
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+
+  code {
+    font: inherit;
+    background: transparent;
+    overflow-wrap: inherit;
+  }
+}
+
+.code-block {
+  margin: 1.5rem 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  overflow: hidden;
+
+  > pre {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}
+
+.code-block-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem 0.4rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--void) 45%, var(--surface));
+}
+
+.code-block-lang {
+  font: 600 0.75rem/1.3 var(--font-mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted-ink);
+}
+
+.code-copy-btn {
+  margin-inline-start: auto;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--void);
+  color: var(--half-ink);
+  font: 500 0.75rem/1.3 var(--font-sans);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--cobalt);
+    color: var(--ink);
+  }
+}
+
+// ReGen syntax token classes (dual-cue styling: hue + weight/style)
+pre :is(.tk-key, .tk-kw, .tk-tag, .tk-flag, .tk-section) {
+  color: var(--tk-structure, currentColor);
+}
+pre :is(.tk-type, .tk-attr) {
+  color: var(--tk-structure-ink, currentColor);
+}
+pre :is(.tk-num, .tk-lit, .tk-esc, .tk-var, .tk-err) {
+  color: var(--tk-value, currentColor);
+}
+pre .tk-str {
+  color: var(--tk-value-ink, currentColor);
+}
+pre :is(.tk-fn, .tk-op) {
+  color: var(--tk-plain, currentColor);
+}
+pre :is(.tk-path, .tk-out) {
+  color: var(--tk-quiet, currentColor);
+}
+pre :is(.tk-punct, .tk-comment, .tk-prompt) {
+  color: var(--tk-glue, currentColor);
+}
+pre :is(.tk-key, .tk-kw, .tk-tag, .tk-fn, .tk-lit, .tk-esc, .tk-section, .tk-err) {
+  font-weight: 700;
+}
+pre :is(.tk-comment, .tk-attr, .tk-var) {
+  font-style: italic;
+}
+pre .tk-path {
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.25em;
+}
+pre .tk-section {
+  text-decoration: underline solid 1px;
+  text-underline-offset: 0.25em;
+}
+pre .tk-err {
+  text-decoration: underline wavy 1px;
+  text-underline-offset: 0.25em;
+}
+pre .tk-prompt {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+// 7. Responsive tables --------------------------------------------------------
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  margin: 1.5rem 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--void);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.guide-article table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.guide-article th,
+.guide-article td {
+  padding: 0.7rem 1rem;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: break-word;
+}
+
+.guide-article thead th {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  border-bottom: 1px solid var(--line-strong);
+  vertical-align: bottom;
+}
+
+.guide-article tbody tr:last-child > :is(th, td) {
+  border-bottom: 0;
+}
+
+.guide-article tbody td:first-child {
+  font-weight: 550;
+  color: var(--ink);
+}
+
+.guide-article tbody td:first-child code {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--context-ink);
+}
+
+@media (hover: hover) {
+  .guide-article tbody tr:hover > :is(th, td) {
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+  }
+}
+
+// 8. ReGen diagram and glossary integration -----------------------------------
+
+.guide-article .rgd-slot {
+  margin: 1.5rem 0;
+}
+
+// File records have short labels. Let their links wrap alongside the direction
+// and scroll the panel body as one unit when ReGen docks it in a shallow row.
+.guide-article [data-rgd-view="records"] .rgd-focus-cue {
+  padding-block: 0.375rem;
+
+  .rgd-focus-columns { display: block; }
+
+  .rgd-focus-description,
+  .rgd-focus-relations :is(h3, h4, h5, h6, ul) {
+    margin: 0;
+  }
+
+  .rgd-focus-relations,
+  .rgd-focus-relations section,
+  .rgd-focus-relations ul {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .rgd-focus-relations { column-gap: 1.5rem; }
+}
+
+.guide-article .rgd-book {
+  .rgd-view {
+    margin-top: 0;
+  }
+
+  .rgd-scroll {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    background: var(--void);
+  }
+}
+
+
+// 9. Previous / Next chapter pager and source path note -----------------------
+
+.page-pager {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, var(--identity-first), var(--seam-mid) 55%, var(--identity-second));
+    mask-image: linear-gradient(to right, #000 calc(100% - min(22%, 8rem)), transparent);
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-height: var(--target-min);
+    padding: 0.875rem 1.125rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--cobalt);
+      background: var(--raised);
+    }
+  }
+}
+
+.pager-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted-ink);
+}
+
+.page-pager-next {
+  text-align: end;
+}
+
+.source-note {
+  margin-top: 2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  color: var(--muted-ink);
+  font-size: 0.85rem;
+
+  > summary {
+    cursor: pointer;
+    color: var(--ink);
+    font-weight: 550;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.35rem 1rem;
+    margin: 0.875rem 0 0;
+  }
+
+  dt {
+    color: var(--muted-ink);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  code {
+    font-size: 0.8rem;
+  }
+}
+
+// 10. Narrow and mobile screens (<= 58rem) ------------------------------------
+
+@media (max-width: 58rem) {
+  // The chapter filter occupies a second row in the sticky header.
+  html {
+    scroll-padding-top: calc(var(--header-height) + 4.5rem);
+  }
+
+  .site-header-inner {
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    padding-block: 0.5rem;
+  }
+
+  .brand-link {
+    flex: 1 1 0;
+    gap: 0.5rem;
+  }
+
+  .brand-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .guide-search {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .guide-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-bottom: 2.5rem;
+  }
+
+  .guide-sidebar {
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0.875rem 0 0;
+  }
+
+  .docs-navigation {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+
+    > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: var(--target-min);
+      padding: 0.5rem 1rem;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    > nav {
+      padding: 0.5rem 0.875rem 1rem;
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  .page-contents {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0.75rem;
+  }
+
+  .guide-main {
+    grid-column: 1;
+    grid-row: 3;
+    padding-top: 1.25rem;
+  }
+
+  .guide-footer {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .guide-article tbody td:first-child code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .docs-navigation a {
+    padding-block: 0.75rem;
+  }
+
+  .guide-search-status {
+    position: static;
+    margin-top: 0.5rem;
+    white-space: normal;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    background: transparent;
+  }
+
+  .docs-navigation { scroll-margin-top: 2rem; }
+
+  .record-tools .download {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 30rem) {
+  .header-controls .icon-btn {
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+  }
+
+  .icon-btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .brand-title {
+    font-size: 0.92rem;
+  }
+}
+
+// 11. Accessibility: reduced motion, forced colors, print ---------------------
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(.docs-navigation, .page-contents) a[aria-current] {
+    text-decoration: underline;
+  }
+
+  .site-header,
+  .reading-sheet,
+  .docs-navigation,
+  .code-block,
+  .code-block-bar,
+  .table-scroll,
+  .page-pager a,
+  .source-note {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  pre :is(.tk-key, .tk-kw, .tk-tag, .tk-flag, .tk-section, .tk-type, .tk-attr, .tk-num, .tk-lit, .tk-esc, .tk-var, .tk-err, .tk-str, .tk-fn, .tk-op, .tk-path, .tk-out, .tk-punct, .tk-comment, .tk-prompt) {
+    color: CanvasText;
+  }
+}
+
+@media print {
+  .site-header {
+    position: static;
+    background: none;
+  }
+
+  .site-header-inner {
+    padding-inline: 0;
+  }
+
+  .site-header::after,
+  .guide-search,
+  .header-controls,
+  .guide-sidebar,
+  .page-contents,
+  .page-tools,
+  .page-pager,
+  .source-note,
+  .code-block-bar,
+  .code-copy-btn {
+    display: none !important;
+  }
+
+  .guide-shell {
+    display: block;
+    padding: 0;
+  }
+
+  body {
+    @include tokens.light-tokens;
+  }
+
+  body,
+  html {
+    background: #fff;
+    color: #000;
+  }
+}

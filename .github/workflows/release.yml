@@ -1,0 +1,238 @@
+name: Release Foundation
+on:
+  push:
+    tags: ['v[0-9]*.[0-9]*.[0-9]*']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+concurrency:
+  group: release-crates
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    environment: release
+    runs-on: ubuntu-26.04
+    container: archlinux@sha256:97119fd9e21219b02b3c14ba256c9d3c0d031d07fc26c836c41ed793beeb5b74
+    timeout-minutes: 45
+    env:
+      TARGET: x86_64-unknown-linux-gnu
+    steps:
+      - name: Require a release tag
+        run: |
+          if [[ ! $GITHUB_REF =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Select a vMAJOR.MINOR.PATCH tag."
+            exit 1
+          fi
+          echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+
+      - name: Prepare Arch checkout tools
+        run: |
+          echo "Server = https://archive.archlinux.org/repos/2026/11/08/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+          pacman -Sy --noconfirm --needed git jq clang compiler-rt python curl ca-certificates
+          libc=$(getconf GNU_LIBC_VERSION)
+          [[ $(uname -m) == x86_64 && $libc == 'glibc 2.44' ]] || { echo '::error::Expected x86_64 with glibc 2.44.'; exit 1; }
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+
+      - name: Check release configuration and version
+        env:
+          CRATES_IO_OWNER: ${{ vars.CRATES_IO_OWNER }}
+          HAS_TOKEN: ${{ secrets.CRATES_IO_TOKEN != '' }}
+        run: |
+          python3 -B - <<'PY'
+          import os
+          import tomllib
+
+          if not os.environ["CRATES_IO_OWNER"].strip():
+              raise SystemExit("Set CRATES_IO_OWNER in the release environment.")
+          if os.environ.get("HAS_TOKEN") != "true":
+              raise SystemExit("Set CRATES_IO_TOKEN in the release environment.")
+          with open("Cargo.toml", "rb") as manifest:
+              version = tomllib.load(manifest)["workspace"]["package"]["version"]
+          if version != os.environ["VERSION"]:
+              raise SystemExit("Select a tag matching workspace.package.version in Cargo.toml.")
+          PY
+
+      - name: Install pinned Rust toolchain
+        env:
+          RUSTUP_SHA: b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+        run: |
+          export CARGO_HOME="$RUNNER_TEMP/cargo" RUSTUP_HOME="$RUNNER_TEMP/rustup"
+          export PATH="$CARGO_HOME/bin:$PATH"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo rustup-init "https://static.rust-lang.org/rustup/archive/1.29.3/$TARGET/rustup-init"
+          printf '%s  rustup-init\n' "$RUSTUP_SHA" | sha256sum -c -
+          chmod +x rustup-init
+          ./rustup-init -y --default-toolchain none --no-modify-path
+          cd "$GITHUB_WORKSPACE"
+          channel=$(awk -F '"' '/^[[:space:]]*channel[[:space:]]*=/ { print $2 }' rust-toolchain.toml)
+          test -n "$channel"
+          test "$(rustup show active-toolchain | cut -d' ' -f1)" = "$channel-$TARGET"
+          printf 'CARGO_HOME=%s\nRUSTUP_HOME=%s\n' "$CARGO_HOME" "$RUSTUP_HOME" >> "$GITHUB_ENV"
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Verify standalone archives offline
+        run: |
+          cargo fetch --locked
+          python3 -B ci/check_packages.py
+
+      - name: Publish dependencies first and verify registry checksums
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          python3 -B - <<'PY'
+          import gzip
+          import hashlib
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import tarfile
+          import time
+          import tomllib
+
+          token = os.environ.pop("CRATES_IO_TOKEN")
+          version = os.environ["VERSION"]
+
+          def unique_fields(pairs):
+              fields = dict(pairs)
+              if len(fields) != len(pairs):
+                  raise ValueError("duplicate JSON field")
+              return fields
+
+          def confirmed(crate, digest):
+              url = f"https://index.crates.io/cr/it/{crate}"
+              response = subprocess.check_output([
+                  "curl", "-sS", "--max-time", "20", "--max-filesize", "4194304",
+                  "--user-agent", "critx-foundation-release/1.0", "-w", "%{http_code}", url,
+              ])
+              body, status = response[:-3], response[-3:]
+              if len(body) > 4194304:
+                  raise SystemExit(f"Sparse index response exceeds 4 MiB at {url}.")
+              if status == b"404":
+                  return False
+              if status != b"200":
+                  raise SystemExit(f"Check {url} (HTTP {status.decode()}) before retrying.")
+
+              rows = body.splitlines()
+              if not 1 <= len(rows) <= 4096:
+                  raise SystemExit(f"Check sparse index row count at {url}.")
+              found = False
+              for number, line in enumerate(rows, 1):
+                  error = f"Check invalid sparse index entry at {url} line {number}."
+                  if len(line) > 262144:
+                      raise SystemExit(error)
+                  try:
+                      row = json.loads(line.decode("utf-8"), object_pairs_hook=unique_fields)
+                  except (ValueError, RecursionError):
+                      raise SystemExit(error) from None
+                  if not isinstance(row, dict) or row.get("name") != crate or not isinstance(row.get("vers"), str):
+                      raise SystemExit(error)
+                  if not row["vers"] or not re.fullmatch("[0-9a-f]{64}", row.get("cksum", "")):
+                      raise SystemExit(error)
+                  if row["vers"] == version:
+                      if found or row.get("cksum") != digest:
+                          raise SystemExit(f"Inspect duplicate or mismatched checksum for {crate} {version} at {url}.")
+                      found = True
+              return found
+
+          def packages(lock):
+              # A workspace may lock multiple versions of the same dependency.
+              for entry in tomllib.load(lock)["package"]:
+                  yield (entry["name"], entry["version"], entry.get("source"), entry.get("checksum"))
+
+          def check_protocol(archive, workspace, wire_digest):
+              limit = 8 * 1024 * 1024
+              with gzip.open(archive, "rb") as stream:
+                  data = stream.read(limit + 1)
+              if len(data) > limit:
+                  raise SystemExit(f"{archive} expands beyond 8 MiB.")
+              path = f"critx-protocol-{version}/Cargo.lock"
+              with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as package:
+                  locks = [member for member in package if member.name == path]
+                  if len(locks) != 1 or not locks[0].isfile() or locks[0].size > limit:
+                      raise SystemExit(f"Expected one regular {path} in {archive}.")
+                  with package.extractfile(locks[0]) as lock:
+                      entries = list(packages(lock))
+
+              required = {
+                  "critx-protocol": (version, None, None),
+                  "critx-wire": (version, "registry+https://github.com/rust-lang/crates.io-index", wire_digest),
+              }
+              for entry in entries:
+                  name = entry[0]
+                  if name in ("critx-wire", "critx-protocol"):
+                      if entry[1:] != required.pop(name, None):
+                          raise SystemExit(f"Unexpected or duplicate {name} in {path}.")
+                  elif entry not in workspace:
+                      raise SystemExit(f"Unlocked dependency {name} {entry[1]} in {path}.")
+              if required:
+                  raise SystemExit(f"Missing {sorted(required)} in {path}.")
+
+          def publish(crate, archive, *flags):
+              with archive.open("rb") as stream:
+                  digest = hashlib.file_digest(stream, "sha256").hexdigest()
+              if confirmed(crate, digest):
+                  print(f"{crate} {version} already matches {digest}, skipping upload.", flush=True)
+                  return digest
+
+              subprocess.run(["cargo", "publish", *flags, "-p", crate],
+                             env={**os.environ, "CARGO_REGISTRY_TOKEN": token}, check=True)
+              for attempt in range(36):
+                  if attempt:
+                      time.sleep(5)
+                  if confirmed(crate, digest):
+                      print(f"Verified {crate} {version} ({digest}).", flush=True)
+                      return digest
+              raise SystemExit(f"Retry once {crate} {version} appears in the sparse index.")
+
+          target = Path("target/package")
+          subprocess.run(["cargo", "package", "--locked", "--no-verify", "-p", "critx-wire"], check=True)
+          wire_digest = publish("critx-wire", target / f"critx-wire-{version}.crate", "--locked")
+
+          # Cargo replaces the workspace path with the confirmed registry dependency.
+          with open("Cargo.lock", "rb") as lock:
+              workspace = set(packages(lock))
+          subprocess.run(["cargo", "package", "--no-verify", "-p", "critx-protocol"], check=True)
+          subprocess.run(["git", "diff", "--quiet", "Cargo.lock"], check=True)
+          protocol = target / f"critx-protocol-{version}.crate"
+          check_protocol(protocol, workspace, wire_digest)
+          publish("critx-protocol", protocol)
+          PY
+
+      - name: Test the independent consumer against crates.io
+        run: |
+          # Preserve relative include_bytes! and runtime paths with only test data beside the consumer.
+          root="$RUNNER_TEMP/registry-test"
+          mkdir -p "$root/fixtures/consumer"
+          cp -R fixtures/golden "$root/fixtures/"
+          cp -R --parents crates/critx-{wire,protocol}/tests/golden "$root/"
+          ln -s "$root/fixtures/consumer" "$RUNNER_TEMP/consumer"
+          cp -R fixtures/consumer/. "$RUNNER_TEMP/consumer/"
+          cp rust-toolchain.toml "$RUNNER_TEMP/consumer/"
+          cd -P "$RUNNER_TEMP/consumer"
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          import tomllib
+
+          manifest = Path("Cargo.toml")
+          text = manifest.read_text()
+          for crate in ("critx-wire", "critx-protocol"):
+              text = text.replace(f'path = "../../crates/{crate}", ', "")
+              dependency = tomllib.loads(text)["dev-dependencies"][crate]
+              if "path" in dependency or dependency["version"] != "=" + os.environ["VERSION"]:
+                  raise SystemExit(f"Check the consumer's registry dependency on {crate}.")
+          manifest.write_text(text)
+          PY
+          cargo test

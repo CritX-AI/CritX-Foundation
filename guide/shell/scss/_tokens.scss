@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: MIT
+// Adaptive light and dark palette tokens for the CritX development guidelines shell.
+// Aligned with the ReGen public guide Cobalt and Oxide visual language.
+
+@mixin light-tokens {
+  color-scheme: light;
+  --brand-paper: block;
+  --brand-silver: none;
+
+  // Surfaces and ink
+  --void: #f5f7fa;
+  --surface: #eef2fa;
+  --raised: #e6edf9;
+  --ink: #181c23;
+  --muted-ink: #57637a;
+  --half-ink: #353f52;
+  --line: #b4c4e2;
+  --line-strong: #7888a6;
+
+  // Identity hues: Cobalt signal, Oxide accent
+  --cobalt: #355da8;
+  --cobalt-hover: #284988;
+  --oxide: #a44933;
+  --verdigris: #0f766e;
+  --amethyst: #6344a6;
+  --carmine: #b02a4a;
+
+  // Semantic roles
+  --signal: var(--cobalt);
+  --focus: var(--cobalt);
+  --on-bright: #f5f7fa;
+  --context-ink: var(--cobalt);
+  --context-bright: var(--cobalt);
+  --context-plane: var(--surface);
+  --context-hover: var(--raised);
+  --context-rule: var(--line);
+  --link-hover: var(--cobalt-hover);
+  --identity-first: var(--cobalt);
+  --identity-second: var(--oxide);
+  --seam-mid: var(--line-strong);
+
+  // Translucent chrome plates
+  --plate: rgba(245, 247, 250, 0.86);
+  --plate-sheet: rgba(238, 242, 250, 0.96);
+  --plate-shadow: rgba(18, 28, 45, 0.12);
+
+  // Callout tones
+  --note-ink: #2f559b;
+  --note-plane: #eaf0fb;
+  --note-line: #8fa9dc;
+
+  --tip-ink: #0f6b63;
+  --tip-plane: #e8f5f3;
+  --tip-line: #76b8b0;
+
+  --important-ink: #5b3d9c;
+  --important-plane: #f1edf9;
+  --important-line: #a792d6;
+
+  --warning-ink: #9c4627;
+  --warning-plane: #fbf0eb;
+  --warning-line: #d9977f;
+
+  --caution-ink: #a42644;
+  --caution-plane: #fbecef;
+  --caution-line: #da8a9c;
+
+  // Syntax highlight palette (ReGen token classes)
+  --tk-structure: #2d559f;
+  --tk-structure-ink: #223c6c;
+  --tk-value: #9b442d;
+  --tk-value-ink: #6f3526;
+  --tk-glue: #5e6b84;
+  --tk-plain: #181c23;
+  --tk-quiet: #46536b;
+
+  // Bridge to ReGen terms and diagram components
+  --cx-muted-ink: var(--muted-ink);
+  --rgd-paper: var(--void);
+  --rgd-paper-2: var(--surface);
+  --rgd-surface: var(--surface);
+  --rgd-ink: var(--ink);
+  --rgd-muted: var(--muted-ink);
+  --rgd-soft: var(--muted-ink);
+  --rgd-rule: var(--line);
+  --rgd-rule-solid: var(--line-strong);
+  --rgd-accent: var(--cobalt);
+  --rgd-accent-tint: var(--raised);
+  --rgd-link: var(--cobalt);
+  --rgd-on-accent: var(--on-bright);
+  --rgd-name-font: var(--font-sans);
+  --rgd-prose-font: var(--font-sans);
+  --rgd-mono-font: var(--font-mono);
+}
+
+@mixin dark-tokens {
+  color-scheme: dark;
+  --brand-paper: none;
+  --brand-silver: block;
+
+  // Surfaces and ink
+  --void: #181c23;
+  --surface: #1e2430;
+  --raised: #242c3c;
+  --ink: #f5f7fa;
+  --muted-ink: #8f9cb5;
+  --half-ink: #c3cbd9;
+  --line: #3c4d6e;
+  --line-strong: #637596;
+
+  // Identity hues: Cobalt signal, Oxide accent
+  --cobalt: #7ca5f4;
+  --cobalt-hover: #a5c3fa;
+  --oxide: #e78f78;
+  --verdigris: #4db8a3;
+  --amethyst: #b79cf2;
+  --carmine: #ea7b95;
+
+  // Semantic roles
+  --signal: var(--cobalt);
+  --focus: var(--cobalt);
+  --on-bright: #0b0e14;
+  --context-ink: var(--cobalt);
+  --context-bright: var(--cobalt);
+  --context-plane: var(--surface);
+  --context-hover: var(--raised);
+  --context-rule: var(--line);
+  --link-hover: var(--cobalt-hover);
+  --identity-first: var(--cobalt);
+  --identity-second: var(--oxide);
+  --seam-mid: var(--line-strong);
+
+  // Translucent chrome plates
+  --plate: rgba(24, 28, 35, 0.84);
+  --plate-sheet: rgba(30, 36, 48, 0.96);
+  --plate-shadow: rgba(0, 0, 0, 0.45);
+
+  // Callout tones
+  --note-ink: #8cb2f8;
+  --note-plane: #1d2536;
+  --note-line: #466194;
+
+  --tip-ink: #5bc7b2;
+  --tip-plane: #1a292a;
+  --tip-line: #2e6b62;
+
+  --important-ink: #bfa7f6;
+  --important-plane: #252136;
+  --important-line: #5b498c;
+
+  --warning-ink: #ec9a84;
+  --warning-plane: #2d2222;
+  --warning-line: #7e4b3d;
+
+  --caution-ink: #f089a1;
+  --caution-plane: #2f1f26;
+  --caution-line: #853e50;
+
+  // Syntax highlight palette (ReGen token classes)
+  --tk-structure: #8cb2f8;
+  --tk-structure-ink: #bed3fa;
+  --tk-value: #e78f78;
+  --tk-value-ink: #f2beb0;
+  --tk-glue: #8f9cb5;
+  --tk-plain: #f5f7fa;
+  --tk-quiet: #b8c2d6;
+
+  // Bridge to ReGen terms and diagram components
+  --cx-muted-ink: var(--muted-ink);
+  --rgd-paper: var(--void);
+  --rgd-paper-2: var(--surface);
+  --rgd-surface: var(--surface);
+  --rgd-ink: var(--ink);
+  --rgd-muted: var(--muted-ink);
+  --rgd-soft: var(--muted-ink);
+  --rgd-rule: var(--line);
+  --rgd-rule-solid: var(--line-strong);
+  --rgd-accent: var(--cobalt);
+  --rgd-accent-tint: var(--raised);
+  --rgd-link: var(--cobalt);
+  --rgd-on-accent: var(--on-bright);
+  --rgd-name-font: var(--font-sans);
+  --rgd-prose-font: var(--font-sans);
+  --rgd-mono-font: var(--font-mono);
+}
+
+:root {
+  --font-sans: "IBM Plex Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --cx-content: var(--font-sans);
+  --cx-code: var(--font-mono);
+  --cx-label-size: 0.8125rem;
+
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --header-height: 4rem;
+  --page-max: 90rem;
+  --page-gutter: clamp(1rem, 3vw, 2.25rem);
+  --nav-width: 16.5rem;
+  --toc-width: 12.5rem;
+  --target-min: 44px;
+
+  @include light-tokens;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include dark-tokens;
+  }
+}
+
+:root[data-theme="dark"] {
+  @include dark-tokens;
+}
+
+:root[data-theme="light"] {
+  @include light-tokens;
+}

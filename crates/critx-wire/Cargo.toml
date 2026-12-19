@@ -1,0 +1,31 @@
+[package]
+name = "critx-wire"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+description = "Bounded JSON, exact byte bindings, inventories, and CritX packet readers"
+readme = "README.md"
+keywords = ["critx", "json", "inventory", "integrity"]
+categories = ["encoding", "parser-implementations"]
+include = ["/src/", "/schemas/", "/tests/", "/README.md", "/LICENSE", "/NOTICE.md"]
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+semver.workspace = true
+unicase.workspace = true
+unicode-normalization.workspace = true
+
+[lints]
+workspace = true

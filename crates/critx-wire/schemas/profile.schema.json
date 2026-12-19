@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx-wire.profile/1",
+  "$defs": {
+    "value": {
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "boolean"
+          ]
+        },
+        {
+          "type": "integer",
+          "minimum": -9223372036854775808,
+          "maximum": 9223372036854775807
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "kinds",
+    "relations",
+    "statements",
+    "readers",
+    "namespaces"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx-wire.profile/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "maxLength": 128
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "base"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "base": {
+            "enum": [
+              "contract",
+              "verdict",
+              "outcome",
+              "orchestration",
+              "explanation",
+              "record",
+              "evidence",
+              "case",
+              "review",
+              "attestation",
+              "decision",
+              "derivation",
+              "requirement",
+              "source",
+              "report",
+              "policy"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "maxLength": 128
+          }
+        }
+      },
+      "maxItems": 64
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "base"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "base": {
+            "enum": [
+              "supersedes",
+              "derives_from",
+              "refines",
+              "projects",
+              "satisfies",
+              "verifies",
+              "supported_by",
+              "reviews",
+              "signs",
+              "decides",
+              "binds",
+              "explains",
+              "depends_on"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "maxLength": 128
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "maxLength": 128
+            },
+            "maxItems": 64,
+            "minItems": 1
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$",
+              "maxLength": 128
+            },
+            "maxItems": 64,
+            "minItems": 1
+          }
+        }
+      },
+      "maxItems": 64
+    },
+    "statements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "base"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "base": {
+            "enum": [
+              "signature",
+              "review",
+              "verdict",
+              "acceptance",
+              "authorization",
+              "examination"
+            ]
+          },
+          "term": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "maxLength": 128
+          }
+        }
+      },
+      "maxItems": 32
+    },
+    "readers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reader_id",
+          "references"
+        ],
+        "properties": {
+          "reader_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_./:@+=-]+$",
+            "maxLength": 256
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "relation"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16384,
+                  "not": {
+                    "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                  }
+                },
+                "relation": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$",
+                  "maxLength": 128
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16384,
+                  "not": {
+                    "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+                  }
+                }
+              }
+            },
+            "maxItems": 64
+          },
+          "format": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "not": {
+              "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+            }
+          }
+        }
+      },
+      "maxItems": 64
+    },
+    "namespaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "namespace",
+          "required"
+        ],
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "maxLength": 128
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "reader_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_./:@+=-]+$",
+            "maxLength": 256
+          }
+        }
+      },
+      "maxItems": 64
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]+$",
+        "maxLength": 128
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/value"
+      }
+    }
+  }
+}

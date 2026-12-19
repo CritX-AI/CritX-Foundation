@@ -1,0 +1,1 @@
+{"defaults":{"release_type":"development","rigor":"scope_limited","risk_class":"routine"},"format":"critx.profile/1","name":"quick","steps":{"authorize":false,"critic":false,"decide":false,"plan":false,"requirements":false,"review":false,"run":true},"version":"1.0.0"}

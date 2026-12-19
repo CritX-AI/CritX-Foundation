@@ -1,0 +1,1 @@
+{"format":"critx-wire.packet/1","id":"fixture","occurrences":[{"bytes":0,"disclosure":"public","id":"o","kind":"record","opaque":true,"path":"input","role":"input","sha256":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}],"relations":[],"roots":["o"]}

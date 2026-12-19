@@ -1,0 +1,12 @@
+{
+  "format": "regen.project/2",
+  "kind": "guide",
+  "config": "guide-pages.json",
+  "input": null,
+  "template": "inventory.txt",
+  "resources": {"files": "inventory.json"},
+  "libraries": {"foundation": "shell"},
+  "shell": "foundation",
+  "evidence": "none",
+  "output": "public"
+}

@@ -1,0 +1,226 @@
+# Push to ci/<all|linux|windows|macos>/<name>, or dispatch with targets (default: all).
+# Tested systems: Linux x86_64 (kernel 7.3, glibc 2.44); Windows 11 x64 build 26200;
+# macOS 27 on Apple silicon. CI uses the checkout's Rust 1.100.1 pin.
+# ubuntu-26.04 hosts the pinned Arch container: glibc 2.44, host VM kernel.
+# windows-2025-vs2026 is x64 Server 2025 build 26100, not Windows 11; VS 2026, MSVC 14.44.
+# xcode-27 is arm64 macOS 27.0.1 with full Xcode rather than the Command Line Tools.
+# A hosted run checks that image; it does not establish platform support.
+
+name: Native suite checks
+on:
+  push:
+    branches: ["ci/all/**", "ci/linux/**", "ci/windows/**", "ci/macos/**"]
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "all, linux, windows or macos"
+        type: choice
+        options: [all, linux, windows, macos]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.targets }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PRODUCT: ${{ github.event.repository.name }}
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
+
+jobs:
+  # Job conditions run before matrix expansion; each platform has its own gate.
+  suite-linux:
+    timeout-minutes: 90
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'linux')) ||
+      (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/linux/')))
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            key: linux
+            image: ubuntu-26.04
+            container: archlinux@sha256:97119fd9e21219b02b3c14ba256c9d3c0d031d07fc26c836c41ed793beeb5b74
+            rustup_sha: b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+            nextest_archive: x86_64-unknown-linux-gnu.tar.gz
+            nextest_sha: 66786b9abe23920d022a182d1416b1bbc8130dd4872a9553d76985a1708dcd1e
+    runs-on: ${{ matrix.image }}
+    container: ${{ matrix.container }}
+    env: &suite-env
+      TARGET: ${{ matrix.target }}
+    steps: &suite-steps
+      - name: Prepare Arch checkout tools
+        if: runner.os == 'Linux'
+        run: |
+          echo "Server = https://archive.archlinux.org/repos/2026/11/08/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
+          pacman -Sy --noconfirm --needed git jq clang compiler-rt python
+          libc=$(getconf GNU_LIBC_VERSION)
+          echo "::notice::$(uname -m) $libc"
+          [[ $(uname -m) == x86_64 && $libc == 'glibc 2.44' ]] || { echo '::error::Expected x86_64 with glibc 2.44.'; exit 1; }
+      - name: Check macOS preview image
+        if: runner.os == 'macOS'
+        run: |
+          version=$(sw_vers -productVersion)
+          echo "::notice::$(uname -m) macOS $version ($(sw_vers -buildVersion))"
+          if [[ $(uname -m) != arm64 ]] || ! awk -F. '$1 == 27 && ($2 > 0 || $3 >= 1) {ok=1} END {exit !ok}' <<< "$version"; then
+            echo '::error::Expected arm64 macOS 27, at least 27.0.1; requested target unexamined.'
+            exit 1
+          fi
+      - name: Check Windows image
+        if: runner.os == 'Windows'
+        run: |
+          version=$(cmd //c ver | tr -d '\r')
+          echo "::notice::$ImageOS $ImageVersion $RUNNER_ARCH $version"
+          [[ $RUNNER_ARCH == X64 && $version =~ 10\.0\.26100\.[0-9]+ ]] || { echo '::error::Expected x64 Windows Server build 10.0.26100.'; exit 1; }
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        id: checkout
+        with:
+          path: ${{ env.PRODUCT }}
+          persist-credentials: false
+      - name: Install native Rust tools
+        id: rust
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        working-directory: ${{ env.PRODUCT }}
+        env:
+          RUSTUP_SHA: ${{ matrix.rustup_sha }}
+          NEXTEST_ARCHIVE: ${{ matrix.nextest_archive }}
+          NEXTEST_SHA: ${{ matrix.nextest_sha }}
+        run: |
+          export CARGO_HOME="$RUNNER_TEMP/cargo" RUSTUP_HOME="$RUNNER_TEMP/rustup"
+          bin="$CARGO_HOME/bin"
+          exe=''
+          if [[ $RUNNER_OS == Windows ]]; then bin=$(cygpath -u "$bin"); exe=.exe; fi
+          export PATH="$bin:$PATH"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo "rustup-init$exe" "https://static.rust-lang.org/rustup/archive/1.29.3/$TARGET/rustup-init$exe"
+          curl -fsSLo nextest.asset "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.143/cargo-nextest-0.9.143-$NEXTEST_ARCHIVE"
+          if [[ $RUNNER_OS == macOS ]]; then sum=(shasum -a 256); else sum=(sha256sum); fi
+          printf '%s  %s\n' "$RUSTUP_SHA" "rustup-init$exe" "$NEXTEST_SHA" nextest.asset | "${sum[@]}" -c -
+          chmod +x "rustup-init$exe"
+          "./rustup-init$exe" -y --default-toolchain none --no-modify-path
+          if [[ $RUNNER_OS == Windows ]]; then
+            /c/Windows/System32/tar.exe -xf nextest.asset -C "$(cygpath -w "$bin")" cargo-nextest.exe
+          else
+            tar -xzf nextest.asset -C "$bin" cargo-nextest
+          fi
+          cd "$GITHUB_WORKSPACE/$PRODUCT"
+          echo '673be5a3ba285f0598e0ab7e902f29e83c18d14a83bdf250c0c25592d911c37d  ci/nextest.toml' | "${sum[@]}" -c -
+          # rustup reads the checked-in pin and components in this directory.
+          channel=$(awk -F '"' '/^[[:space:]]*channel[[:space:]]*=/ { print $2 }' rust-toolchain.toml)
+          test -n "$channel"
+          test "$(rustup show active-toolchain | cut -d' ' -f1)" = "$channel-$TARGET"
+          printf 'CARGO_HOME=%s\nRUSTUP_HOME=%s\n' "$CARGO_HOME" "$RUSTUP_HOME" >> "$GITHUB_ENV"
+          echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
+      - name: Select Foundation sources and write the Cargo overlay
+        id: overlay
+        if: ${{ !cancelled() && steps.rust.outcome == 'success' }}
+        run: |
+          mkdir -p .cargo
+          {
+            echo '[patch.crates-io]'
+            (cd "$PRODUCT" && cargo metadata --locked --offline --no-deps --format-version 1) |
+              jq -r '.packages[] | "\(.name) = { path = \(.manifest_path | sub("[/\\\\]Cargo.toml$"; "") | @json) }"'
+          } > .cargo/config.next
+          mv .cargo/config.next .cargo/config.toml
+      - name: Foundation Rust suite
+        if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          cargo fetch --locked --target "$TARGET"
+          suite() {
+            local -a common=(--locked --offline --target "$TARGET" --target-dir "$RUNNER_TEMP/target" "$@")
+            local -a selection=("${common[@]}" --all-targets --config-file ci/nextest.toml --profile ci)
+            cargo test --no-run --all-targets "${common[@]}"
+            cargo nextest list "${selection[@]}" --message-format json > "$RUNNER_TEMP/nextest-list$1.json"
+            cargo nextest run "${selection[@]}" --test-threads 2 --no-tests=fail --retries 0 --no-fail-fast
+            cargo test --doc "${common[@]}" -- --test-threads=2
+          }
+          suite --no-default-features -p critx-wire -p critx-protocol
+          suite --all-features -p critx-protocol
+          cargo fetch --locked --target "$TARGET" --manifest-path fixtures/consumer/Cargo.toml
+          cargo test --locked --offline --target "$TARGET" --manifest-path fixtures/consumer/Cargo.toml
+          cargo test --locked --offline --target "$TARGET" --features arbitrary_precision --manifest-path fixtures/consumer/Cargo.toml
+      - name: Format, lint and build documentation
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          cargo fmt --all -- --check
+          for features in --no-default-features --all-features; do
+            cargo clippy --workspace --all-targets "$features" --locked --offline -- -D warnings
+            cargo doc --workspace --no-deps "$features" --locked --offline
+          done
+      - name: Minimum Rust version
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal
+          for features in --no-default-features --all-features; do
+            cargo +1.98.0 check -p critx-wire -p critx-protocol "$features" --locked --offline
+          done
+      - name: Dependency policy
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          cargo install --locked --version 0.22.0 cargo-deny
+          cargo deny --locked check advisories bans licenses sources
+      - name: Parser fuzz tests
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          rustup toolchain install nightly-2026-11-15 --profile minimal
+          cargo install --locked --version 0.13.1 cargo-fuzz
+          bash fuzz/run.sh all 60 "$RUNNER_TEMP/fuzz-results"
+      - name: Check fuzz scheduling and requirement tags
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          python3 -B ci/test_check_trace.py
+          python3 -B ci/test_fuzz_runner.py
+          python3 ci/check_trace.py
+
+
+  suite-macos:
+    timeout-minutes: 90
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'macos')) ||
+      (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/macos/')))
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            key: macos
+            image: xcode-27
+            rustup_sha: 63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f
+            nextest_archive: universal-apple-darwin.tar.gz
+            nextest_sha: 4830d430411148d17602a75cc880bfb4dc8dac153dea59a48a2ef4cc93577f07
+    runs-on: ${{ matrix.image }}
+    env: *suite-env
+    steps: *suite-steps
+
+  suite-windows:
+    timeout-minutes: 90
+    if: >-
+      (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'windows')) ||
+      (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/windows/')))
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            key: windows
+            image: windows-2025-vs2026
+            rustup_sha: 38027d51d69a5d05493627a0634dbea52d6cd793c8f072d2373d3f4163eec7db
+            nextest_archive: x86_64-pc-windows-msvc.zip
+            nextest_sha: c670ba18e8731fd2eff33a47af33a0fa53d1afa6d0678344e82dc6f8fc7344ac
+    runs-on: ${{ matrix.image }}
+    env: *suite-env
+    steps: *suite-steps

@@ -1,0 +1,4 @@
+# These crates build offline from the local registry cache. Their locks keep
+# the foundation lock's versions and checksums for the packages they use.
+[net]
+offline = true

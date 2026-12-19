@@ -1,0 +1,1 @@
+{"checks":["trace"],"defaults":{"release_type":"development","rigor":"engineered","risk_class":"consequential"},"format":"critx.profile/1","name":"mission","steps":{"authorize":false,"critic":true,"decide":true,"plan":true,"requirements":false,"review":true,"run":true},"version":"1.0.0"}

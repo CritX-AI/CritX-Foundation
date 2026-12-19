@@ -1,0 +1,15 @@
+# CritX Foundation: original files
+
+SHA-256 and length refer to the unmodified file. Paths are relative to the
+Foundation checkout. The offline copies are relative to this inventory.
+Match compares bytes in the selected fixture group. Missing means that no
+file was selected for the key. Stale means the selected file differs.
+These observations do not authenticate a producer or grant authority.
+{% for f in shared.files.items %}
+## {{ f.title }} ({{ f.group }})
+{{ f.path }}
+{{ f.bytes }} bytes; SHA-256 {{ f.digest }}
+Original: ../assets/source/originals/{{ f.id }}.txt
+Inspect: ../{{ f.id }}/index.html
+{% for edge in f.links %}{{ edge.state }}: {{ edge.field }} = {{ edge.key }}; expected {{ edge.digest }}{% if edge.target is defined and edge.target %}; see ../{{ edge.target }}/index.html{% endif %}
+{% endfor %}{% endfor %}

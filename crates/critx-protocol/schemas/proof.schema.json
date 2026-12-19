@@ -1,0 +1,276 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx-proof-receipt/1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "revision",
+    "statement",
+    "model",
+    "assumptions",
+    "theorems",
+    "tool",
+    "effective_configuration",
+    "inputs",
+    "outputs",
+    "logs",
+    "disposition",
+    "execution",
+    "exclusions"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx-proof-receipt/1"
+    },
+    "id": {
+      "$ref": "#/$defs/Id"
+    },
+    "revision": {
+      "$ref": "#/$defs/Revision"
+    },
+    "statement": {
+      "$ref": "#/$defs/ArtifactBinding"
+    },
+    "model": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/ArtifactBinding"
+        }
+      ]
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ArtifactBinding"
+      },
+      "minItems": 0,
+      "maxItems": 1024
+    },
+    "theorems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Id"
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "tool": {
+      "$ref": "#/$defs/ProofTool"
+    },
+    "effective_configuration": {
+      "$ref": "#/$defs/Digest"
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ArtifactBinding"
+      },
+      "minItems": 0,
+      "maxItems": 1024
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ArtifactBinding"
+      },
+      "minItems": 0,
+      "maxItems": 1024
+    },
+    "logs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ArtifactBinding"
+      },
+      "minItems": 0,
+      "maxItems": 1024
+    },
+    "disposition": {
+      "$ref": "#/$defs/ProofDisposition"
+    },
+    "execution": {
+      "$ref": "#/$defs/ProofExecution"
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Text"
+      },
+      "minItems": 0,
+      "maxItems": 1024
+    }
+  },
+  "$defs": {
+    "ArtifactBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "format",
+        "digest",
+        "bytes"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "format": {
+          "$ref": "#/$defs/Id"
+        },
+        "digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 536870912
+        }
+      }
+    },
+    "Count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "ProofDisposition": {
+      "type": "string",
+      "enum": [
+        "proved",
+        "disproved",
+        "unknown",
+        "error"
+      ]
+    },
+    "ProofExecution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt",
+        "environment",
+        "isolation_profile",
+        "observation",
+        "started_at_ms",
+        "completed_at_ms",
+        "assumptions_checked",
+        "bounds",
+        "limitations"
+      ],
+      "properties": {
+        "receipt": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ArtifactBinding"
+            }
+          ]
+        },
+        "environment": {
+          "$ref": "#/$defs/ArtifactBinding"
+        },
+        "isolation_profile": {
+          "$ref": "#/$defs/Id"
+        },
+        "observation": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ArtifactBinding"
+            }
+          ]
+        },
+        "started_at_ms": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Count"
+            }
+          ]
+        },
+        "completed_at_ms": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Count"
+            }
+          ]
+        },
+        "assumptions_checked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactBinding"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArtifactBinding"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "minItems": 0,
+          "maxItems": 1024
+        }
+      }
+    },
+    "ProofTool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "package",
+        "version",
+        "executable"
+      ],
+      "properties": {
+        "package": {
+          "$ref": "#/$defs/Id"
+        },
+        "version": {
+          "$ref": "#/$defs/Id"
+        },
+        "executable": {
+          "$ref": "#/$defs/ArtifactBinding"
+        }
+      }
+    },
+    "Revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "Text": {
+      "type": "string",
+      "maxLength": 16384,
+      "pattern": "^[^\\u0000]*$"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+[package]
+name = "critx-wire-revision-agreement"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.98"
+publish = false
+license = "SUL-1.0"
+description = "Compares the kernels of the production crate critx-wire with the decision tables of the Lean model"
+
+[workspace]
+
+[dependencies]
+critx-wire = { path = "../..", version = "=0.3.0", default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+incremental = false

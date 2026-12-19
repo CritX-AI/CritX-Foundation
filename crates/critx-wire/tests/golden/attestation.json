@@ -1,0 +1,1 @@
+{"format":"critx-wire.attestation/1","id":"fixture","not_before":"2026-11-17T10:00:00Z","signer":{"class":"tool","id":"a"},"statement":"review","subjects":[{"occurrence":"work","sha256":"sha256:0000000000000000000000000000000000000000000000000000000000000000"}]}

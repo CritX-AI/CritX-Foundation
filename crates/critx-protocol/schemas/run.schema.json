@@ -1,0 +1,447 @@
+{
+  "$defs": {
+    "bytes": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_len": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "byte_len",
+        "key",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*$",
+      "type": "string"
+    },
+    "ref": {
+      "additionalProperties": false,
+      "properties": {
+        "byte_len": {
+          "maximum": 18446744073709551615,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "format": {
+          "minLength": 1,
+          "pattern": "^(?!.*[\\s\\u0000-\\u001f\\u007f-\\u009f])(?:critx\\.(?:native-test\\.lab-enrollment/1|[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[1-9][0-9]*)|(?!critx\\.).+)$",
+          "type": "string"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "byte_len",
+        "key",
+        "sha256",
+        "format"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "critx.run/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "activity": {
+      "type": "string"
+    },
+    "cell_id": {
+      "type": "string"
+    },
+    "context": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog": {
+          "items": {
+            "$ref": "#/$defs/bytes"
+          },
+          "type": "array"
+        },
+        "guidelines": {
+          "$ref": "#/$defs/bytes"
+        },
+        "profile": {
+          "$ref": "#/$defs/ref"
+        },
+        "release_type": {
+          "enum": [
+            "development",
+            "candidate",
+            "release"
+          ]
+        },
+        "rigor": {
+          "enum": [
+            "exploratory",
+            "scope_limited",
+            "prototype",
+            "engineered",
+            "release_grade",
+            "critical"
+          ]
+        },
+        "risk_class": {
+          "enum": [
+            "routine",
+            "consequential",
+            "severe"
+          ]
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/bytes"
+          },
+          "type": "array"
+        },
+        "triggers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "guidelines",
+        "rules",
+        "catalog",
+        "risk_class",
+        "rigor",
+        "release_type",
+        "triggers"
+      ],
+      "type": "object"
+    },
+    "dispatch_basis": {
+      "$ref": "#/$defs/ref"
+    },
+    "format": {
+      "const": "critx.run/1"
+    },
+    "id": {
+      "type": "string"
+    },
+    "inputs": {
+      "$ref": "#/$defs/ref"
+    },
+    "native": {
+      "items": {
+        "$ref": "#/$defs/ref"
+      },
+      "type": "array"
+    },
+    "observed_commits": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "outcome": {
+      "enum": [
+        "completed",
+        "failed",
+        "blocked",
+        "cancelled",
+        "uncertain"
+      ]
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/bytes"
+      },
+      "type": "array"
+    },
+    "plan": {
+      "$ref": "#/$defs/ref"
+    },
+    "requirements": {
+      "items": {
+        "$ref": "#/$defs/ref"
+      },
+      "type": "array"
+    },
+    "revision": {
+      "maximum": 18446744073709551615,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "role": {
+      "enum": [
+        "build",
+        "verify",
+        "delegate"
+      ]
+    },
+    "selection": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_entry": {
+          "$ref": "#/$defs/key"
+        },
+        "expected_members": {
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "type": "array"
+        },
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/key"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "mapping": {
+          "$ref": "#/$defs/key"
+        },
+        "parameters": {
+          "additionalProperties": true,
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "policy": {
+          "$ref": "#/$defs/key"
+        },
+        "reader": {
+          "additionalProperties": false,
+          "properties": {
+            "build": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "build"
+          ],
+          "type": "object"
+        },
+        "required_outputs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "scan_subjects": {
+          "items": {
+            "$ref": "#/$defs/key"
+          },
+          "type": "array"
+        },
+        "subjects": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/key"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "catalog_entry",
+        "policy",
+        "parameters",
+        "reader",
+        "features",
+        "subjects",
+        "inputs",
+        "required_outputs"
+      ],
+      "type": "object"
+    },
+    "stage_id": {
+      "type": "string"
+    },
+    "subjects": {
+      "items": {
+        "$ref": "#/$defs/bytes"
+      },
+      "type": "array"
+    },
+    "target": {
+      "type": "string"
+    },
+    "tool_receipt": {
+      "additionalProperties": false,
+      "properties": {
+        "argv": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "configuration": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "coverage": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "inputs": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/key"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "omissions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/key"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "termination": {
+          "oneOf": [
+            {
+              "const": "incomplete"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "signal": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "signal"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "tool": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "sha256": {
+              "pattern": "^[a-f0-9]{64}$",
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "sha256"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "tool",
+        "argv",
+        "configuration",
+        "inputs",
+        "outputs",
+        "termination",
+        "coverage",
+        "omissions"
+      ],
+      "type": "object"
+    },
+    "work_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "work_id",
+    "id",
+    "revision",
+    "activity",
+    "role",
+    "target",
+    "inputs",
+    "outputs",
+    "outcome",
+    "format"
+  ],
+  "type": "object"
+}
