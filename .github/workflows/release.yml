@@ -2,7 +2,12 @@ name: Release Foundation
 on:
   push:
     tags: ['v[0-9]*.[0-9]*.[0-9]*']
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (vMAJOR.MINOR.PATCH) to publish or resume"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -24,12 +29,21 @@ jobs:
       TARGET: x86_64-unknown-linux-gnu
     steps:
       - name: Require a release tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [[ ! $GITHUB_REF =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [[ $GITHUB_EVENT_NAME == push && $GITHUB_REF =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            RELEASE_REF="$GITHUB_REF"
+          elif [[ $GITHUB_EVENT_NAME == workflow_dispatch && $INPUT_TAG =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            RELEASE_REF="refs/tags/${INPUT_TAG}"
+          else
             echo "::error::Select a vMAJOR.MINOR.PATCH tag."
             exit 1
           fi
-          echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          VERSION="${BASH_REMATCH[1]}"
+          printf 'RELEASE_REF=%s\nVERSION=%s\n' "$RELEASE_REF" "$VERSION" >> "$GITHUB_ENV"
+          printf 'release_ref=%s\n' "$RELEASE_REF" >> "$GITHUB_OUTPUT"
 
       - name: Prepare Arch checkout tools
         run: |
@@ -40,13 +54,23 @@ jobs:
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          ref: ${{ steps.tag.outputs.release_ref }}
+          path: critx-foundation
           persist-credentials: false
 
       - name: Check release configuration and version
+        working-directory: critx-foundation
         env:
           CRATES_IO_OWNER: ${{ vars.CRATES_IO_OWNER }}
           HAS_TOKEN: ${{ secrets.CRATES_IO_TOKEN != '' }}
         run: |
+          head=$(git rev-parse HEAD)
+          tag_commit=$(git rev-parse --verify "${RELEASE_REF}^{commit}")
+          changes=$(git status --porcelain)
+          if [[ $head != "$tag_commit" || -n $changes ]]; then
+            echo "::error::Expected a clean checkout of $RELEASE_REF."
+            exit 1
+          fi
           python3 -B - <<'PY'
           import os
           import tomllib
@@ -62,6 +86,7 @@ jobs:
           PY
 
       - name: Install pinned Rust toolchain
+        working-directory: critx-foundation
         env:
           RUSTUP_SHA: b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
         run: |
@@ -72,7 +97,7 @@ jobs:
           printf '%s  rustup-init\n' "$RUSTUP_SHA" | sha256sum -c -
           chmod +x rustup-init
           ./rustup-init -y --default-toolchain none --no-modify-path
-          cd "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE/critx-foundation"
           channel=$(awk -F '"' '/^[[:space:]]*channel[[:space:]]*=/ { print $2 }' rust-toolchain.toml)
           test -n "$channel"
           test "$(rustup show active-toolchain | cut -d' ' -f1)" = "$channel-$TARGET"
@@ -80,11 +105,13 @@ jobs:
           echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
 
       - name: Verify standalone archives offline
+        working-directory: critx-foundation
         run: |
           cargo fetch --locked
           python3 -B ci/check_packages.py
 
       - name: Publish dependencies first and verify registry checksums
+        working-directory: critx-foundation
         env:
           CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
         run: |
@@ -201,16 +228,18 @@ jobs:
           wire_digest = publish("critx-wire", target / f"critx-wire-{version}.crate", "--locked")
 
           # Cargo replaces the workspace path with the confirmed registry dependency.
-          with open("Cargo.lock", "rb") as lock:
-              workspace = set(packages(lock))
+          lock_bytes = Path("Cargo.lock").read_bytes()
+          workspace = set(packages(io.BytesIO(lock_bytes)))
           subprocess.run(["cargo", "package", "--no-verify", "-p", "critx-protocol"], check=True)
-          subprocess.run(["git", "diff", "--quiet", "Cargo.lock"], check=True)
+          if Path("Cargo.lock").read_bytes() != lock_bytes:
+              raise SystemExit("Cargo.lock changed during packaging.")
           protocol = target / f"critx-protocol-{version}.crate"
           check_protocol(protocol, workspace, wire_digest)
           publish("critx-protocol", protocol)
           PY
 
       - name: Test the independent consumer against crates.io
+        working-directory: critx-foundation
         run: |
           # Preserve relative include_bytes! and runtime paths with only test data beside the consumer.
           root="$RUNNER_TEMP/registry-test"
