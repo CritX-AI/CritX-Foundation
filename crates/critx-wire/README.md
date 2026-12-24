@@ -1,6 +1,6 @@
 # critx-wire 0.3.0
 
-Use `critx-wire` when you need to check that a file whose name stayed the same still matches its recorded bytes, without reading ambient files or trusting unverified paths. For a runnable walkthrough that binds a file against its recorded byte length and SHA-256 digest and rejects a same-length substitution, see [Check that a file matches its recorded bytes](../../README.md#check-that-a-file-matches-its-recorded-bytes) in the root README.
+Use `critx-wire` when you need to check that a file whose name stayed the same still matches its recorded bytes, without reading ambient files or trusting unverified paths. For a runnable walkthrough that binds a file against its recorded byte length and SHA-256 digest and rejects a same-length substitution, see [Check that a file matches its recorded bytes](https://github.com/CritX-AI/critx-foundation/blob/main/README.md#check-that-a-file-matches-its-recorded-bytes) in the root README.
 
 On top of exact byte bindings, `critx-wire` reads bounded JSON and `critx-native/2` envelopes and provides inventory and packet readers under explicit size, nesting, and entry limits. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
 
@@ -58,7 +58,7 @@ A packet-family or proof-receipt reader reports only fixed field names and array
 
 ## Proof coverage
 
-The [Wire proof records](https://critx.ai/foundation/wire-proofs/) give input bounds, methods and results for 96 Kani harnesses. All 158 selections passed, including 62 kernel harnesses run in two builds. The [source bindings](https://critx.ai/foundation/wire-proofs/#source-bindings) identify the checked sources, dependencies and tool pins.
+The [Wire proof records](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md) give input bounds, methods and results for 96 Kani harnesses. All 158 selections passed, including 62 kernel harnesses run in two builds. The [source bindings](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md#source-bindings) identify the checked sources, dependencies and tool pins.
 
 Kernel checks start from constructed arguments. Packet adapters, end-to-end parsing, canonical number writing and SHA-256 are outside their scope. Lean theorems concern the model. Rust agreed on all 1,982,450 enumerated cases, including refusals.
 
@@ -66,7 +66,7 @@ The JSON reader's internal node-budget step admits a node whenever its depth is 
 
 - `Sha256Hex::parse` accepts a text if and only if it consists of 64 lowercase hex digits and preserves the accepted text; Kani proved this for every `str` up to 66 bytes and separately for ASCII inputs of 63, 64, 65, and 71 bytes.
 - `Digest::parse` accepts a text if and only if it consists of `sha256:` followed by 64 lowercase hex digits and preserves the accepted text; the proof covers every `str` up to 73 bytes and separately ASCII inputs of 64, 70, 71, and 72 bytes.
-- On ASCII inputs through 129 bytes, `validate_identifier` accepts exactly the nonempty strings of at most 128 bytes over `A-Za-z0-9-_.`. On ASCII inputs through 257 bytes, `validate_reference` accepts exactly the nonempty strings of at most 256 bytes over that alphabet plus `:/@+=`. Both checks use field label `field` and verify that acceptance preserves length. The [reference proof](https://critx.ai/foundation/wire-proofs/#ascii-reference-validation) composes the validator checks with a proof that the bounded-text model includes every result of the production scan.
+- On ASCII inputs through 129 bytes, `validate_identifier` accepts exactly the nonempty strings of at most 128 bytes over `A-Za-z0-9-_.`. On ASCII inputs through 257 bytes, `validate_reference` accepts exactly the nonempty strings of at most 256 bytes over that alphabet plus `:/@+=`. Both checks use field label `field` and verify that acceptance preserves length. The [reference proof](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md#ascii-reference-validation) composes the validator checks with a proof that the bounded-text model includes every result of the production scan.
 - The bare hex encoder behind `sha256_hex` writes a lowercase digit pair that decodes to its input byte for every input of 1, 2, 4, or 32 bytes. The 1- and 2-byte checks use the library reserve, whereas the 4- and 32-byte pairwise checks assert spare capacity at each call and compose with a separate check verifying that real reserve preserves all initialized contents, length, capacity, and pointer for every fitting request on a string of capacity 0 through 71.
 - For every 32-byte input, the bare output consists of 64 lowercase digits accepted by `Sha256Hex::parse`, and the prefixed output is accepted by `Digest::parse`. The bare check with library reserve relies on the separately checked one-byte width of ASCII characters; these properties concern the encoder rather than SHA-256.
 

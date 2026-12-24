@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.add-bundle/1",
+  "$comment": "The reader also checks byte budgets, duplicate keys, integer spelling, SemVer bounds, strict order, counts against the total and agreement of all bindings at each key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "revision",
+    "policy_version",
+    "guidelines_lock",
+    "assurance_case",
+    "repo_graph",
+    "trace_summary",
+    "gates",
+    "authority_boundary"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx.add-bundle/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._-]+$",
+      "not": {
+        "enum": [
+          ".",
+          ".."
+        ]
+      }
+    },
+    "revision": {
+      "$ref": "#/$defs/u64",
+      "minimum": 1
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^(?!0\\.)(?!1\\.[012]\\.)(?!1\\.3\\.0-)[1-9][0-9]*\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$"
+    },
+    "guidelines_lock": {
+      "$ref": "#/$defs/bytes"
+    },
+    "assurance_case": {
+      "$ref": "#/$defs/record",
+      "properties": {
+        "format": {
+          "enum": [
+            "critx.assurance-case/2",
+            "critx.assurance-set/1"
+          ]
+        }
+      }
+    },
+    "repo_graph": {
+      "$ref": "#/$defs/record",
+      "properties": {
+        "format": {
+          "const": "critx.repo-graph/1"
+        }
+      }
+    },
+    "repo_graph_forge": {
+      "$ref": "#/$defs/record",
+      "properties": {
+        "format": {
+          "const": "critx.repo-graph-forge/1"
+        }
+      }
+    },
+    "trace_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirements_total",
+        "implemented_count",
+        "verified_count",
+        "stale_forged_notes",
+        "unresolved_challenges"
+      ],
+      "properties": {
+        "requirements_total": {
+          "$ref": "#/$defs/u64"
+        },
+        "implemented_count": {
+          "$ref": "#/$defs/u64"
+        },
+        "verified_count": {
+          "$ref": "#/$defs/u64"
+        },
+        "stale_forged_notes": {
+          "$ref": "#/$defs/u64"
+        },
+        "unresolved_challenges": {
+          "$ref": "#/$defs/u64"
+        }
+      }
+    },
+    "transformations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "infra_inventory": {
+      "$ref": "#/$defs/record",
+      "properties": {
+        "format": {
+          "const": "critx.inventory/1"
+        }
+      }
+    },
+    "reviews": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/record",
+        "properties": {
+          "format": {
+            "enum": [
+              "critx.review/1",
+              "critx.critic-verdict/1"
+            ]
+          }
+        }
+      }
+    },
+    "gates": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/gate"
+      }
+    },
+    "authority_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain_acceptance",
+        "release_authorized"
+      ],
+      "properties": {
+        "domain_acceptance": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "trace_summary": {
+            "properties": {
+              "stale_forged_notes": {
+                "minimum": 1
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "gates": {
+            "items": {
+              "not": {
+                "properties": {
+                  "rule_id": {
+                    "const": "CX-ADD-GRAPH-IMPACT"
+                  },
+                  "status": {
+                    "const": "pass"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trace_summary": {
+            "properties": {
+              "unresolved_challenges": {
+                "minimum": 1
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "gates": {
+            "items": {
+              "not": {
+                "properties": {
+                  "rule_id": {
+                    "const": "CX-ADD-CHALLENGE"
+                  },
+                  "status": {
+                    "const": "pass"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "u64": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*$",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "byte_len",
+        "sha256"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "byte_len": {
+          "$ref": "#/$defs/u64"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "byte_len",
+        "sha256",
+        "format"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "byte_len": {
+          "$ref": "#/$defs/u64"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "format": {
+          "minLength": 1,
+          "pattern": "^(?!.*[\\s\\u0000-\\u001f\\u007f-\\u009f])(?:critx\\.(?:native-test\\.lab-enrollment/1|[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[1-9][0-9]*)|(?!critx\\.).+)$",
+          "type": "string"
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "status",
+        "evidence"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "pattern": "^CX-ADD-[A-Z0-9-]+$"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "unmet",
+            "deferred"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/bytes"
+          }
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096,
+          "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "deferred"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "note"
+        ],
+        "properties": {
+          "note": {
+            "pattern": "^J-DEFERRED: "
+          }
+        }
+      }
+    }
+  }
+}

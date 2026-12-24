@@ -405,6 +405,7 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         ("gaps", "Evidence gaps"),
         ("limits", "Reader limits"),
         ("assurance", "Assurance case"),
+        ("values", "Core values"),
     ] {
         let path = format!("guide/{id}.md");
         page(

@@ -78,7 +78,10 @@ impl FileRecord {
         let mut links = Vec::new();
         let fields = if path.ends_with(".json") {
             let value = parse_bounded_json(text.as_bytes(), INPUT)?;
-            collect(&value, "", &mut links)?;
+            // A schema describes fields such as key and byte_len without citing a body.
+            if !path.ends_with(".schema.json") {
+                collect(&value, "", &mut links)?;
+            }
             Some(value)
         } else {
             None
@@ -246,7 +249,9 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
                 .map_or(file, |(stem, _)| stem);
             let id = match (name, file) {
                 ("Packets", "profile.json") => "wire-profile".to_owned(),
+                (CASE, "schemas/add-bundle.schema.json") => "add-bundle-schema".to_owned(),
                 (CASE, file) if file.ends_with(".rs") => format!("{}-rs", stem.replace('_', "-")),
+                (CASE, file) if file.ends_with(".py") => format!("{}-py", stem.replace('_', "-")),
                 (_, file) if file.ends_with(".bytes.json") => format!("{stem}-bytes"),
                 (_, file) if file.ends_with(".ref.json") => format!("{stem}-ref"),
                 _ => stem.to_owned(),
@@ -279,10 +284,16 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
         "draft.md source.json review-r1.json",
     )?;
     group("Proof receipts", GOLDEN, "proof.json native-v2.json")?;
+    group("ADD handoff", GOLDEN, "add-bundle.json")?;
     group(
         CASE,
         "",
-        "assurance-case.json crates/critx-wire/src/artifacts.rs crates/critx-wire/src/inventory.rs crates/critx-protocol/src/codec.rs crates/critx-wire/src/native.rs crates/critx-wire/src/bounded.rs crates/critx-wire/schemas/trust-pins.schema.json crates/critx-protocol/tests/check_contracts.rs crates/critx-protocol/src/checks/records.rs fixtures/consumer/src/lib.rs",
+        "assurance-case.json crates/critx-wire/src/artifacts.rs crates/critx-wire/src/inventory.rs crates/critx-protocol/src/codec.rs crates/critx-wire/src/native.rs crates/critx-wire/src/bounded.rs crates/critx-wire/schemas/trust-pins.schema.json crates/critx-protocol/tests/check_contracts.rs crates/critx-protocol/src/checks/records.rs fixtures/consumer/src/lib.rs crates/critx-protocol/tests/review.rs crates/critx-protocol/tests/lifecycle.rs crates/critx-protocol/tests/review_route.rs crates/critx-wire/proofs/results/kani-wire-ascii-proved.json crates/critx-wire/proofs/results/agreement.tsv docs/requirements.md ci/check_trace.py",
+    )?;
+    group(
+        CASE,
+        "crates/critx-protocol",
+        "src/add.rs schemas/add-bundle.schema.json tests/add_bundle.rs",
     )?;
     resolve(&mut files);
     Ok(files)
@@ -291,6 +302,18 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn schema_properties_are_not_artifact_references() -> Result<()> {
+        let schema = FileRecord::capture(
+            CASE,
+            "../crates/critx-protocol/schemas/add-bundle.schema.json".into(),
+            "file-add-bundle-schema".into(),
+        )?;
+        assert!(schema.fields.is_some());
+        assert!(schema.links.is_empty());
+        Ok(())
+    }
 
     fn fixture(group: &'static str, path: &str, text: &str) -> Result<FileRecord> {
         let value = parse_bounded_json(text.as_bytes(), INPUT)?;

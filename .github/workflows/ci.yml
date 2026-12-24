@@ -148,14 +148,20 @@ jobs:
           cargo fetch --locked --target "$TARGET" --manifest-path fixtures/consumer/Cargo.toml
           cargo test --locked --offline --target "$TARGET" --manifest-path fixtures/consumer/Cargo.toml
           cargo test --locked --offline --target "$TARGET" --features arbitrary_precision --manifest-path fixtures/consumer/Cargo.toml
+          cargo fetch --locked --target "$TARGET" --manifest-path guide/Cargo.toml
+          cargo test --locked --offline --target "$TARGET" --manifest-path guide/Cargo.toml
       - name: Format, lint and build documentation
         working-directory: ${{ env.PRODUCT }}
+        env:
+          RUSTDOCFLAGS: -D warnings
         run: |
           cargo fmt --all -- --check
+          cargo fmt --manifest-path guide/Cargo.toml --all -- --check
           for features in --no-default-features --all-features; do
             cargo clippy --workspace --all-targets "$features" --locked --offline -- -D warnings
             cargo doc --workspace --no-deps "$features" --locked --offline
           done
+          cargo clippy --manifest-path guide/Cargo.toml --all-targets --locked --offline -- -D warnings
       - name: Minimum Rust version
         working-directory: ${{ env.PRODUCT }}
         run: |
@@ -176,13 +182,14 @@ jobs:
           rustup toolchain install nightly-2026-11-15 --profile minimal
           cargo install --locked --version 0.13.1 cargo-fuzz
           bash fuzz/run.sh all 60 "$RUNNER_TEMP/fuzz-results"
-      - name: Check fuzz scheduling and requirement tags
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+      - name: Check fuzz scheduling, requirement tags and proof inputs
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
         working-directory: ${{ env.PRODUCT }}
         run: |
           python3 -B ci/test_check_trace.py
           python3 -B ci/test_fuzz_runner.py
           python3 ci/check_trace.py
+          sha256sum -c crates/critx-wire/proofs/results/inputs.sha256
 
 
   suite-macos:

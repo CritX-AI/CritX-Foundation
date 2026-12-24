@@ -20,6 +20,16 @@ The [critic verdict](file-critic-verdict.md) cites the [critic run](file-critic-
 
 The tests construct both source bodies in memory. The [evidence gaps](gaps.md) show which comparisons you cannot make from these files alone. `validate` needs separate baseline, attempt and delivery views. Supply `AttemptInputs` as well when a run replaces its own input.
 
+## Trace an Assurance-Driven Design handoff
+
+Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level. Five references identify three originals. The example supplies only the declarations, so the [gap list](gaps.md) shows which bodies you still need.
+
+1. In Workflow, bind the guidelines lock, assurance case or set, and repository graph. Include the ReGen transformation records and reviews used for this revision. Preserve each original in the handoff inventory.
+2. Select [`critx_protocol::add::AddBundle`](file-add-rs.md) explicitly to decode `critx.add-bundle/1`. Its `all_bindings()` method returns one entry per key and refuses a conflicting length, SHA-256 digest or role format for that key.
+3. In CERT, compare every entry with the immutable bytes in the selected view. Check the expected policy and the cited records offline, without rerunning Workflow or ReGen. A matching inventory identifies the evidence you can now examine.
+
+If a transformation changes the graph, check whether its forged notes still refer to the current sources. A nonzero stale count rules out a passing graph-impact gate. An unresolved challenge likewise rules out a passing challenge gate. Follow [the assurance argument](assurance.md) to see how the reader handles these contradictions.
+
 ## Distinguish the decision from permission
 
 A [single-step answer](file-release-authorization.md) cites a candidate and a decision. A [batch answer](file-multi-step-allow.md) lists individual steps, and a [denial](file-row-deny.md) selects one row. The batch fixtures refer to another version of the decision. Compare those references before treating files with the same name as a set.

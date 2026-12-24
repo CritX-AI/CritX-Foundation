@@ -5,7 +5,7 @@ Foundation links each requirement to its implementing modules and tests using th
 <details>
 <summary>Trace audit and requirement import</summary>
 
-Run `python3 ci/check_trace.py` to check module (`Implements:`) and test (`Verifies:`) links for all 15 criteria in `FND-01` through `FND-05` across verification strengths `V2`–`V5`. The checker maps proof-bound Wire modules to Foundation IDs without changing the source bytes.
+Run `python3 ci/check_trace.py` to check module (`Implements:`) and test (`Verifies:`) links for all 20 criteria in `FND-01` through `FND-06` across verification strengths `V2`–`V5`. The checker maps proof-bound Wire modules to Foundation IDs without changing the source bytes.
 
 Add `--regen REGEN_BIN --cert CERT_BIN` to import the tables with ReGen and check each mapped ID and strength. For example, `FND-01-1` becomes `REQ-FND01-1` and retains strength `V3`. CritX CERT audits the scratch inventory, including the mapped sources, and checks the imported set's source and mapping bindings.
 
@@ -72,6 +72,20 @@ Tagged modules: `critx-protocol::model`
 | FND-05-1 | A build that requires approval shall cite an approving verdict for its own plan revision, consistent with the original critic answer. | `critx-protocol::lifecycle::revise_cannot_be_recorded_or_consumed_as_approve` accepts a matching approval and rejects approval from another revision or a verdict that contradicts a revise answer. | ![](ranks/v2.svg) `V2` |
 | FND-05-2 | A delivery decision shall bind its snapshot and compare the selected attempt's outputs to delivery without substituting delivery for the baseline. | `critx-protocol::lifecycle::judge_baseline_and_selected_attempt_against_delivery` accepts baseline `A` and delivery `B` at one key and rejects a selected output of `A` even when the snapshot contains a newer run that produced `B`. | ![](ranks/v2.svg) `V2` |
 | FND-05-3 | A release authorization shall name the candidate at the key designated by the promoted plan. | `critx-protocol::lifecycle::authorization_uses_promoted_plan_role_keys` refuses identical candidate bytes stored under another key in the same snapshot. | ![](ranks/v2.svg) `V2` |
+
+### `FND-06` — Assurance-Driven Design handoffs
+
+Workflow and CERT can select the same [bundle reader](../crates/critx-protocol/src/add.rs) for `critx.add-bundle/1`. The [schema](../crates/critx-protocol/schemas/add-bundle.schema.json) describes the parsed value. The reader also checks the input bytes and relationships among declarations.
+
+Tagged modules: `critx-protocol::add`
+
+| ID | Shall | Acceptance | Strength |
+| --- | --- | --- | --- |
+| FND-06-1 | The reader shall enforce the caller's JSON limits and a 1 MiB bundle ceiling, reject duplicate decoded keys and fractional integer spellings, and restrict refusal pointers to known fields and array indices. | `critx-protocol::add_bundle::byte_and_json_limits_preserve_safe_locations` checks both byte ceilings and a depth refusal under an unknown field. `critx-protocol::add_bundle::rejects_duplicate_keys_and_decimal_spellings` checks escaped duplicates and numeric spellings. | ![](ranks/v2.svg) `V2` |
+| FND-06-2 | The explicitly selected reader shall accept only closed objects with a valid identifier, positive revision, policy version at least 1.3.0 and role-specific references. Encoding shall produce canonical JSON. | `critx-protocol::add_bundle::explicit_reader_round_trips_the_published_shape` checks canonical bytes, schema agreement and separation from both registries. `critx-protocol::add_bundle::every_struct_requires_a_closed_object` and `critx-protocol::add_bundle::identifiers_policy_and_record_roles_are_checked` exercise malformed fields and unsupported formats. | ![](ranks/v2.svg) `V2` |
+| FND-06-3 | The bundle shall contain 1–64 gates in strict rule order, require a justified deferral and enforce strict key order within each binding list. Implemented and verified counts shall each stay within the total. Stale forged notes shall preclude a graph-impact pass and unresolved challenges shall preclude a challenge pass. | `critx-protocol::add_bundle::gate_and_binding_lists_require_strict_order` checks cardinality, duplicates and reversals. `critx-protocol::add_bundle::deferral_needs_a_bounded_justification` checks the prefix and UTF-8 byte limit. `critx-protocol::add_bundle::trace_counts_constrain_only_the_corresponding_pass` checks both contradictions and permits unmet gates. | ![](ranks/v2.svg) `V2` |
+| FND-06-4 | All references to the same logical key shall agree on original length, SHA-256 and declared role format. The inventory projection shall contain one binding per key in strict key order. | `critx-protocol::add_bundle::one_original_per_key_across_all_roles` round-trips the Wire inventory and rejects conflicting lengths, digests and role formats. `critx-protocol::add_bundle::projected_bindings_detect_an_equal_length_substitution` checks the projected entries against an artifact set. | ![](ranks/v2.svg) `V2` |
+| FND-06-5 | The reader and encoder shall omit public `serde::Deserialize` on `AddBundle` and `AddAuthorityBoundary` and require both `authority_boundary` flags to be present and false. A bundle shall never grant Domain Acceptance or release authorization under `AoU-5`. | `critx-protocol::add_bundle::passing_gates_never_authorize_acceptance_or_release` independently sets each flag, sets both and omits each in turn while every gate passes, paired with compile-fail doctests on `AddBundle` and `AddAuthorityBoundary`. | ![](ranks/v2.svg) `V2` |
 
 ## Verification strengths
 

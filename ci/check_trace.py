@@ -334,8 +334,13 @@ def main() -> None:
             if not isinstance(package, str) or not re.fullmatch(r"[\w-]+", package):
                 raise ValueError(f"{location(path, 1)}: invalid package.name")
             packages[path.parent] = package
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "*.rs"], cwd=ROOT)
-    for name in tracked.split(b"\0"):
+    # Check new modules and tests before staging. Ignore rules apply only to
+    # untracked files, so they cannot remove an existing source from the audit.
+    sources = subprocess.check_output(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.rs"],
+        cwd=ROOT,
+    )
+    for name in sources.split(b"\0"):
         if not name:
             continue
         path = Path(os.fsdecode(name))

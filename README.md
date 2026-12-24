@@ -1,13 +1,15 @@
 # CritX Foundation
 
-CritX Foundation provides two Rust libraries — `critx-wire` and `critx-protocol` — for tamper-evident byte bindings, deterministic bounded parsing, canonical serialization, and typed verification for generalizable lifecycle records. 
+CritX Foundation provides two Rust libraries — `critx-wire` and `critx-protocol` — for tamper-evident byte bindings, deterministic bounded parsing, canonical serialization, and typed verification of lifecycle records.
+
+Exact byte bindings sit underneath both agentic and regulated engineering workflows. Across aerospace, automotive, medical, and robotics handoffs, a coding agent, formatter, or transformation pass can silently alter spelling, paths, or revisions while preserving decoded values; `critx-wire` and `critx-protocol` prevent that drift across ReGen transformations, [CritX Workflow](https://critx.ai/workflow) plans and reviews, and offline [CritX CERT](https://critx.ai/cert) examinations. Read [core values](guide/values.md) for the custody and verification principles behind these libraries, alongside [engineering culture](https://critx.ai/guidelines/culture/) in the CritX development guidelines.
 
 ## Choose a crate
 
 | Crate | Use it when | Key types and formats | Optional features |
 | --- | --- | --- | --- |
 | [`critx-wire`](crates/critx-wire/README.md) | You need exact byte bindings, flat file inventories, multi-file packets, bounded JSON parsing and canonical serialization, or `critx-native/2` envelope checks. | `ArtifactSet`, `Bytes`, `RecordRef`, `Limits`, `critx.inventory/1`, `critx-wire.packet/1`, `critx-native/2` | None (empty default set) |
-| [`critx-protocol`](crates/critx-protocol/README.md) | You also decode and validate lifecycle records (plans, profiles, verdicts, runs, decisions, release authorizations), inspect packaged schemas, check pinned proof receipts, or audit saved reviews. | `decode`, `validate`, `formats()`, `ProofReceipt`, `critx.plan/1`, `critx.run/1`, `critx.decision/1`, `critx.review/1` | `review` (empty default set) |
+| [`critx-protocol`](crates/critx-protocol/README.md) | You also decode and validate lifecycle records (plans, profiles, verdicts, runs, decisions, release authorizations), inspect packaged schemas, check pinned proof receipts, read Assurance-Driven Design handoffs, or audit saved reviews. | `decode`, `validate`, `formats()`, `ProofReceipt`, [`add::AddBundle`](crates/critx-protocol/README.md#check-an-assurance-driven-design-handoff), `critx.plan/1`, `critx.run/1`, `critx.decision/1`, `critx.review/1` | `review` (empty default set) |
 
 ```toml
 [dependencies]
@@ -136,7 +138,7 @@ test equal_length_originals_bind_only_to_their_own_digest ... ok
 
 | Strength | Verified in this workspace | Reference |
 | --- | --- | --- |
-| ![](docs/ranks/v2.svg) `V2` | Protocol scenarios check selected views, review coverage, plan approval, delivery, and release authorization. The standalone consumer checks golden encodings. | [Protocol tests](crates/critx-protocol/tests/), [consumer](fixtures/consumer/) |
+| ![](docs/ranks/v2.svg) `V2` | Protocol scenarios check selected views, review coverage, plan approval, delivery, ADD handoffs, and release authorization. The standalone consumer checks golden encodings. | [Protocol tests](crates/critx-protocol/tests/), [consumer](fixtures/consumer/) |
 | ![](docs/ranks/v3.svg) `V3` | Boundary tests exercise parser and inventory limits. Five libFuzzer targets cover `json`, `inventory`, `packet`, `codec`, and `lifecycle`. Native suites include consumer runs with and without `arbitrary_precision`. | [Wire tests](crates/critx-wire/tests/), [fuzz/run.sh](fuzz/run.sh), [ci.yml](.github/workflows/ci.yml) |
 | ![](docs/ranks/v4.svg) `V4` | Kani 0.68.0 proved all 158 selections across 96 harnesses. The 62 kernel harnesses passed both standalone and in the full Wire module graph. | [Wire proof guide](crates/critx-wire/proofs/README.md), [kani.tsv](crates/critx-wire/proofs/results/kani.tsv) |
 | ![](docs/ranks/v5.svg) `V5` | Lean 4.33.0 checked 153 theorems and 82 examples without `sorryAx`. Rust and Lean agreed on all 1,982,450 cases across 30 enumerated domains, including refusals. | [lean.tsv](crates/critx-wire/proofs/results/lean.tsv), [agreement.tsv](crates/critx-wire/proofs/results/agreement.tsv) |
@@ -153,7 +155,9 @@ Callers authenticate authors or signers, decide domain acceptance, and authorize
 
 Kani checks primitives and kernel functions on constructed inputs, excluding full Serde parsing, packet adapters, and SHA-256 computation. Lean proves model properties that transfer to Rust only where the comparison exhausts the stated domain. The comparison provides no general Rust refinement proof.
 
-The [assurance case](assurance-case.json) binds design records only (source code, schemas, fixtures, and test definitions). Wire's [proof receipts](crates/critx-wire/proofs/results/) are stored separately. Checks for same-key swaps across Workflow and CERT (`G7`) and for distinguishing selected inputs from tool reports (`G14`) belong to consuming products and remain `not_run` in Foundation's case.
+Revision 10 of the [assurance case](assurance-case.json) binds 20 design records (`Sn1`–`Sn20`). `G20` covers requirement traceability. `G21` covers bounded decoding of `critx.add-bundle/1` and the refusal of self-asserted Domain Acceptance or release authorization. The case answers `CG2`, `CG4` and `CG5` at the Wire and Protocol interfaces.
+
+All nine observed leaf goals (`G7` and `G11`–`G18`) remain `not_run` in the design case. Wire's [proof receipts](crates/critx-wire/proofs/results/) report Kani and Rust–Lean results for `G13` and `G18`. Repository tests and fuzzing exercise `G11`, `G12` and `G17`. Cross-tool checks cover `G7`, `G14`–`G16` and the ongoing `G19` across Workflow and CERT.
 
 ## Build the offline interactive guide
 
@@ -208,7 +212,7 @@ Run both consumer configurations on each tested system; neither crate has platfo
 <summary>Fuzzing and trace-check runner contracts</summary>
 
 - **Parser fuzzing (`fuzz/run.sh`):** Requires a fresh output directory on Linux x86_64 with Bash, Clang/libFuzzer, `cargo-fuzz` 0.13.1, and `nightly-2026-11-15`. Pass the duration in seconds per target (`60` for a change) and omit `--jobs 5` to run sequentially; when using a runner prefix, budget at least 1,536 MiB per concurrent target plus 512 MiB headroom, and at least 8 GiB for compilation. Each target writes `result.json`, `initial.sha256`, `final.sha256`, the evolved corpus, logs, and `artifacts/` for crashes; retain any failing input alongside its regression test, and treat native logs, corpora, and crash inputs as private. Exit `0` means every selected target completed; exit `2` means an unknown target or invalid count; exit `1` means missing arguments or incomplete output; on a finished campaign with a failure, the first failed session status is preserved.
-- **Requirement trace (`ci/check_trace.py`)** requires Python 3.11+ and Git. It checks Rust `Implements:` and `Verifies:` tags and the module mappings for proof-bound Wire sources against `docs/requirements.md`. It scans Git-tracked Rust files outside `target/` and `.dd-12/` and rejects misplaced tags, gaps in numbering, invalid verification strengths, and missing links.
+- **Requirement trace (`ci/check_trace.py`)** requires Python 3.11+ and Git. It checks Rust `Implements:` and `Verifies:` tags and the module mappings for proof-bound Wire sources against `docs/requirements.md`. It scans tracked and non-ignored untracked Rust files outside `target/` and `.dd-12/`, so you can check new modules and tests before staging them. It rejects misplaced tags, gaps in numbering, invalid verification strengths, and missing links.
 
   In import and audit mode (`--regen` with default features or `imports`, and `--cert` with the `cli` feature), ReGen imports the Markdown requirement rows and generated ID map into a requirement set. The checker compares each imported ID and strength with the record. CritX CERT audits the scratch inventory and checks the imported set's source and mapping bindings.
 

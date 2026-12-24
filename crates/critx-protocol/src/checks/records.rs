@@ -1,6 +1,9 @@
-use crate::{Code, P, Refusal};
+use crate::{
+    Code, P, Refusal,
+    codec::{object_codec, record_shape_error},
+};
 use critx_wire::{Digest, JsonLimits, canonical_json_bytes, parse_record_json};
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeSet;
 
 #[cfg_attr(
@@ -53,66 +56,10 @@ fn field(s: &str) -> bool {
     )
 }
 
-// Serde reports decoded map names, including unexpected ones. Only schema field
-// names and array indices may escape into a public JSON pointer.
-fn proof_shape_error(error: &serde_path_to_error::Error<serde_json::Error>) -> Refusal {
-    use serde_path_to_error::Segment;
-    let mut pointer = String::new();
-    for part in error.path() {
-        match part {
-            Segment::Map { key } if field(key) => {
-                pointer.push('/');
-                pointer.push_str(key);
-            }
-            Segment::Seq { index } => {
-                use std::fmt::Write;
-                let _ = write!(pointer, "/{index}");
-            }
-            _ => break,
-        }
-    }
-    // A missing required member has no input segment in serde's path.
-    let message = error.inner().to_string();
-    if let Some(name) = message
-        .strip_prefix("missing field `")
-        .and_then(|s| s.strip_suffix('`'))
-        .filter(|s| field(s))
-    {
-        pointer.push('/');
-        pointer.push_str(name);
-    }
-    invalid(&pointer)
-}
 fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
     Option::deserialize(d)
 }
 
-// Serde normally also accepts positional arrays for structs. The published proof shapes
-// are objects at *every* nesting level, including objects inside lists.
-macro_rules! object_codec {
-    ($ty:ident) => {
-        impl<'de> Deserialize<'de> for $ty {
-            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                struct Object;
-                impl<'de> de::Visitor<'de> for Object {
-                    type Value = $ty;
-                    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                        f.write_str("a proof receipt object")
-                    }
-                    fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<$ty, A::Error> {
-                        $ty::deserialize(de::value::MapAccessDeserializer::new(map))
-                    }
-                }
-                d.deserialize_map(Object)
-            }
-        }
-        impl Serialize for $ty {
-            fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-                $ty::serialize(self, s)
-            }
-        }
-    };
-}
 #[cfg_attr(
     test,
     expect(
@@ -150,8 +97,8 @@ impl ProofReceipt {
         if format != Self::FORMAT {
             return Err(Refusal::new(Code::UnsupportedFormat, None, "/format"));
         }
-        let receipt: Self =
-            serde_path_to_error::deserialize(value).map_err(|error| proof_shape_error(&error))?;
+        let receipt: Self = serde_path_to_error::deserialize(value)
+            .map_err(|error| record_shape_error(&error, field))?;
         receipt.validate()?;
         Ok(receipt)
     }
@@ -434,7 +381,7 @@ impl ProofReceipt {
     }
 }
 
-object_codec!(ArtifactBinding);
-object_codec!(ProofExecution);
-object_codec!(ProofTool);
-object_codec!(ProofReceipt);
+object_codec!(ArtifactBinding, "a proof receipt object");
+object_codec!(ProofExecution, "a proof receipt object");
+object_codec!(ProofTool, "a proof receipt object");
+object_codec!(ProofReceipt, "a proof receipt object");

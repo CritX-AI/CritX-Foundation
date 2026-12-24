@@ -265,3 +265,102 @@ fn a_bound_packet_without_review_credit_stays_in_the_queue() -> Test {
     assert!(witnesses.is_empty());
     Ok(())
 }
+
+#[test]
+fn two_required_units_on_one_file_with_one_judgment_leave_second_unit_unjudged() -> Test {
+    let limits = Limits::default();
+    let lib_bytes = b"pub fn a() -> u32 { 1 }\npub fn b() -> u32 { 2 }\n";
+    let lib_key = Key::parse("repo/src/lib.rs")?;
+    let revision = Bytes::of(lib_key.clone(), lib_bytes);
+    let source_inv = critx_wire::inventory_bytes(std::slice::from_ref(&revision), &limits)?;
+    let source_ref = RecordRef {
+        key: Key::parse("source.json")?,
+        format: critx_wire::INVENTORY_FORMAT.into(),
+        byte_len: source_inv.len() as u64,
+        sha256: sha256_hex(&source_inv),
+    };
+    let make_unit = |id: &str, start: u64, end: u64, slice: &[u8]| review::Unit {
+        id: id.into(),
+        subject: lib_key.clone(),
+        anchor: review::Anchor {
+            document: lib_key.clone(),
+            revision: revision.clone(),
+            target: Target::Span {
+                span: Span { start, end },
+            },
+        },
+        item_sha256: sha256_hex(slice),
+        criterion: Some("correctness".into()),
+        consequential: true,
+    };
+    let u1 = make_unit("U1", 0, 23, b"pub fn a() -> u32 { 1 }");
+    let u2 = make_unit("U2", 24, 47, b"pub fn b() -> u32 { 2 }");
+
+    let mut required = Requirements::default();
+    required.units.push(u1.clone().into());
+    required.units.push(u2.clone().into());
+    let required = Requirements::decode(&required.canonical_bytes()?, &limits)?;
+
+    let saved = review::decode(
+        &serde_json::to_vec(&json!({
+            "format": review::FORMAT,
+            "work_id": "single-file-two-units",
+            "id": "review-cg4",
+            "revision": 1,
+            "purpose": "delivered_change",
+            "profile": {
+                "key": "profile.json",
+                "format": "critx.profile/1",
+                "byte_len": 2,
+                "sha256": sha256_hex(b"{}"),
+            },
+            "scope": {"subjects": ["repo/src/lib.rs"], "criteria": ["correctness"]},
+            "subjects": [{"path": "repo/src/lib.rs", "original": revision}],
+            "baselines": [],
+            "evidence": [],
+            "units": [u1, u2],
+            "observations": [{
+                "actor": "reviewer", "unit": "U1", "revision": revision,
+                "view": "source", "observed": "examined"
+            }],
+            "judgements": [{
+                "origin": "origin-1", "unit": "U1", "revision": revision,
+                "item_sha256": u1.item_sha256, "verdict": "clean", "remarks": []
+            }],
+            "waivers": [],
+            "actors": [{"id": "reviewer", "kind": "person", "user": "reviewer"}],
+            "origins": [{"id": "origin-1", "actor": "reviewer", "run_id": "run-1", "source": source_ref}],
+            "remarks": [], "comments": [], "proposals": [], "dispositions": [], "edits": [],
+        }))?,
+        &limits,
+    )?;
+    let set = ArtifactSet::new(
+        &[
+            SealedArtifact {
+                key: "repo/src/lib.rs",
+                bytes: lib_bytes,
+            },
+            SealedArtifact {
+                key: "source.json",
+                bytes: &source_inv,
+            },
+        ],
+        limits.artifacts,
+    )?;
+
+    for coverage in [
+        review::check(&saved, &set, &required)?,
+        review::check_published(&saved, &set, &required)?,
+    ] {
+        assert_eq!(coverage.current.len(), 1);
+        assert_eq!(
+            coverage.current.get(&("U1", "origin-1")).map(|j| j.verdict),
+            Some(Verdict::Clean)
+        );
+        assert!(!coverage.current.contains_key(&("U2", "origin-1")));
+        assert!(coverage.waived.is_empty());
+        assert_eq!(coverage.unjudged.len(), 1);
+        assert_eq!(coverage.unjudged.get("U2"), Some(&Unjudged::NeverJudged));
+    }
+    Ok(())
+}

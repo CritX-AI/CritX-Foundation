@@ -1,8 +1,8 @@
 # critx-protocol 0.3.0
 
-Use `critx-protocol` when you need to check a proof receipt against a pinned contract or confirm that lifecycle records (plans, runs, verdicts, and release decisions) match the exact artifact bytes you received. For a runnable example that decodes an enveloped proof receipt and verifies its kind, schema, and record ID against a pinned contract, see [Read a pinned proof receipt](../../README.md#read-a-pinned-proof-receipt) in the root README.
+Use `critx-protocol` when you need to check a proof receipt against a pinned contract or confirm that lifecycle records (plans, runs, verdicts, and release decisions) match the exact artifact bytes you received. For a runnable example that decodes an enveloped proof receipt and verifies its kind, schema, and record ID against a pinned contract, see [Read a pinned proof receipt](https://github.com/CritX-AI/critx-foundation/blob/main/README.md#read-a-pinned-proof-receipt) in the root README.
 
-Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codecs, binding validation, and packaged schemas. `formats()` enumerates the implemented foundation record IDs and binds the exact packaged schema bytes; reference-only names do not select a decoder, and unsupported formats are refused rather than tried against another reader. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
+Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codecs, binding validation, and packaged schemas. `formats()` binds each registered record ID to its exact packaged schema bytes. Select the ADD and review readers explicitly. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
 
 `REFERENCE_FORMATS` lists `critx.assurance-case/2`, `critx.assurance-set/1`, and `critx.assurance-set-refresh/1` as references owned by `critx-workflow`. Wire reserves these names so packet profiles cannot redefine them. Foundation does not decode these records.
 
@@ -11,6 +11,35 @@ Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codec
 The crate requires Rust 1.98 or newer. The default feature set is empty; `review` enables the read-only review API. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json` 1.0.157 exactly with `float_roundtrip` and `raw_value` enabled. Adopting a newer serializer requires a new `critx-wire` release. Cargo cannot resolve a dependency that requires a later 1.0.x release (for example, `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, Cargo unifies `float_roundtrip` and `raw_value` for normal dependencies that share the same resolved `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.
 
 Before 1.0, a `0.3.z` release only restores the documented contract, while adding or breaking an API or reader increments the second number (for example, `0.4.0`), which Cargo treats as incompatible with `^0.3`. From 1.0 onward, patch releases restore the contract, minor releases add APIs or readers, and major releases may break APIs or drop readers. Changes to schema bytes, canonical encoding, binding meaning, or validation semantics require a new format ID.
+
+## Check an Assurance-Driven Design handoff
+
+When Workflow hands a change to an offline CERT examiner, both sides need to identify the same assurance case, repository graph and supporting evidence. Use `critx_protocol::add::AddBundle` for `critx.add-bundle/1` with the default features. The standalone reader sits outside `formats()`, `REFERENCE_FORMATS` and the lifecycle decoder.
+
+Start with the [example bundle](tests/golden/add-bundle.json). Its two gates repeat the case and graph bindings. Together with `critx-guidelines.lock`, these produce three inventory entries. Supply the immutable originals separately and check every entry against the selected view.
+
+```rust
+use critx_protocol::add::AddBundle;
+use critx_wire::{ArtifactSet, Limits, Refusal};
+
+fn check_handoff(
+    bytes: &[u8],
+    originals: &ArtifactSet<'_>,
+    limits: &Limits,
+) -> Result<AddBundle, Refusal> {
+    let bundle = AddBundle::decode(bytes, limits)?;
+    for binding in bundle.all_bindings()? {
+        originals.bind_bytes(&binding)?;
+    }
+    Ok(bundle)
+}
+```
+
+Workflow can bind ReGen transformation records, reviews, a graph forge record and an infrastructure inventory alongside the required originals. `all_bindings()` rejects conflicting lengths, SHA-256 digests or role formats at one key and returns a key-sorted list for `critx_wire::inventory_bytes`. CERT can check these bytes offline without running the producer. Select the expected policy, required gates and evidence readers independently.
+
+`decode` applies the caller's JSON limits and a 1 MiB ceiling. Use `from_payload` only after a bounded parse that rejects duplicate keys. The [Draft 2020-12 schema](schemas/add-bundle.schema.json) is available as `add::ADD_BUNDLE_SCHEMA`. The reader also checks integer spellings, the policy floor of 1.3.0, strict ordering and trace counts. `encode` validates before emitting canonical JSON.
+
+A deferred gate needs a note beginning with `J-DEFERRED: `. Stale forged notes preclude a graph-impact pass, and unresolved challenges preclude a challenge pass. Both `authority_boundary` flags must be false even if every gate passes. Domain Acceptance and release authorization under `AoU-5` remain separate human decisions.
 
 ## Check a saved review
 
@@ -70,10 +99,10 @@ Supply the release description in the promoted plan's baseline and the environme
 
 `checks::ProofReceipt::decode` reads a bounded, closed `critx-proof-receipt/1` from supplied bytes; for a native envelope, verify the header against the caller's pinned spec before decoding the proof payload. `ProofReceipt::validate` checks declared shape and relationships without executing a tool or establishing a theorem, and a proof artifact's `id` is not an inventory path.
 
-The [Wire proof records](https://critx.ai/foundation/wire-proofs/) identify the verified sources and give the bounds of all 158 passing Kani selections. The [reference proof](https://critx.ai/foundation/wire-proofs/#ascii-reference-validation) covers ASCII inputs through 257 bytes with field label `field` and a 256-byte limit. Protocol tests exercise the receipt decoder separately.
+The [Wire proof records](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md) identify the verified sources and give the bounds of all 158 passing Kani selections. The [reference proof](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md#ascii-reference-validation) covers ASCII inputs through 257 bytes with field label `field` and a 256-byte limit. Protocol tests exercise the receipt decoder separately.
 
 ## Refusals and boundaries
 
-Lifecycle and saved-review readers return `critx_wire::Refusal`. Match `code` to distinguish unsupported format, malformed input, limit, missing artifact, binding mismatch and invalid relationship. Preserve the typed location and `next` action when forwarding a refusal. A pointer can contain a decoded member name, including control characters. Use `Display` for a bounded, escaped summary rather than parsing it back into a location.
+Lifecycle, proof, ADD, and saved-review readers return `critx_wire::Refusal`. Match `code` to distinguish unsupported format, malformed input, limit, missing artifact, binding mismatch and invalid relationship. Preserve the typed location and `next` action when forwarding a refusal. A pointer can contain a decoded member name, including control characters. Use `Display` for a bounded, escaped summary rather than parsing it back into a location.
 
 With `review`, distinguish `ReviewError::Invalid` from `LimitExceeded` and `Cancelled`. The latter two leave the computation incomplete; neither establishes eligibility. Inspect `ReviewError::Wire` for the underlying wire error. The libraries do not write logs, set exit status, read ambient files, fetch schemas or grant authority.

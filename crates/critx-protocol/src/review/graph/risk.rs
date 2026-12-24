@@ -671,6 +671,18 @@ impl<'a> RiskEvaluator<'a> {
         {
             return Ok(None);
         }
+        let (Some(evaluated_at_nanos), Some(expires_at_nanos)) = (
+            fact.evaluated_at_micros.checked_mul(1_000),
+            fact.expires_at_micros.checked_mul(1_000),
+        ) else {
+            return Ok(None);
+        };
+        let Some(max_age_deadline_nanos) = i128::from(rule.max_age_seconds)
+            .checked_mul(1_000_000_000)
+            .and_then(|max_age_nanos| evaluated_at_nanos.checked_add(max_age_nanos))
+        else {
+            return Ok(None);
+        };
         if sources.bytes(reference)?.is_none()
             || fact.graph_digest != graph.document.raw_sha256()
             || fact.traversal_digest != traversal.document.raw_sha256()
@@ -678,13 +690,9 @@ impl<'a> RiskEvaluator<'a> {
             || fact.scope_canonical_sha256 != scope_digest
             || fact.revoked
             || !fact.current_heads
-            || self.now.div_euclid(1_000) < fact.evaluated_at_micros
-            || self.now.div_euclid(1_000) >= fact.expires_at_micros
-            || self
-                .now
-                .div_euclid(1_000)
-                .checked_sub(fact.evaluated_at_micros)
-                .is_none_or(|age| age > i128::from(rule.max_age_seconds) * 1_000_000)
+            || self.now < evaluated_at_nanos
+            || self.now >= expires_at_nanos
+            || self.now > max_age_deadline_nanos
         {
             return Ok(None);
         }
@@ -1036,4 +1044,155 @@ fn risk_populations_match(
         }
     }
     Ok(types.len() == traversal.coverage.typed_obligations.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::review::graph::{ReviewLimits, SourceArtifact};
+    use critx_wire::parse_utc_micros;
+    use serde_json::json;
+
+    fn fixture_policy(
+        graph_digest: &Digest,
+        scope_digest: &Digest,
+        subject_digest: &Digest,
+    ) -> Result<Policy, Box<dyn std::error::Error>> {
+        let policy_val = json!({
+            "format": "critx-review-policy/1",
+            "record_id": "policy-1",
+            "revision": 1,
+            "mission_id": "fixture-mission",
+            "review_id": "fixture-review",
+            "graph_digest": graph_digest.as_str(),
+            "scope_canonical_sha256": scope_digest.as_str(),
+            "obligations": [{
+                "obligation_id": "ob-1",
+                "type": "derivation",
+                "policy_rule_id": "rule-1",
+                "class": "justifiable_review_gap",
+                "criterion": "qualified_evidence",
+                "subject_digest": subject_digest.as_str(),
+                "occurrence_ids": ["summary"],
+                "selector_ids": [],
+                "gap_ids": [],
+                "required_evidence_methods": ["validated_test"],
+                "allowed_alternative_methods": [],
+                "require_human": false,
+                "minimum_principals": 0,
+                "require_distinct_people": false,
+                "max_age_seconds": 60
+            }]
+        });
+        let policy_bytes = serde_json::to_vec(&policy_val)?;
+        Ok(Policy::new(policy_val, sha256_digest(&policy_bytes))?)
+    }
+
+    #[test]
+    fn evidence_max_age_rejects_500ns_past_deadline_without_truncation()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let graph_bytes = include_bytes!("../../../tests/golden/review/graph.synthetic.json");
+        let graph_doc = ReviewDocument::new(
+            ReviewRecordKind::Graph,
+            serde_json::from_slice(graph_bytes)?,
+            sha256_digest(graph_bytes),
+        )?;
+        let mut traversal_val: Value = serde_json::from_slice(include_bytes!(
+            "../../../tests/golden/review/traversal.synthetic.json"
+        ))?;
+        *traversal_val
+            .pointer_mut("/graph/digest")
+            .ok_or("missing traversal graph digest")? = json!(graph_doc.raw_sha256().as_str());
+        let traversal_bytes = serde_json::to_vec(&traversal_val)?;
+        let traversal_doc = ReviewDocument::new(
+            ReviewRecordKind::Traversal,
+            traversal_val,
+            sha256_digest(&traversal_bytes),
+        )?;
+
+        let evidence_bytes = br#"{"result":"ok"}"#;
+        let evidence_digest = sha256_digest(evidence_bytes);
+        let evidence_ref = json!({
+            "kind": "evidence",
+            "record_id": "ev-1",
+            "format": "test-evidence/1",
+            "revision": 1,
+            "digest": evidence_digest.as_str(),
+        });
+        let subject_digest = sha256_digest(b"subject");
+        let scope_digest = sha256_digest(&canonical_value_bytes(&graph_doc.value()["scope"])?);
+        let policy = fixture_policy(graph_doc.raw_sha256(), &scope_digest, &subject_digest)?;
+        let rule = policy.obligations().first().ok_or("missing obligation")?;
+
+        let source_artifacts = [SourceArtifact {
+            record_id: "ev-1",
+            format: "test-evidence/1",
+            bytes: evidence_bytes,
+            units: None,
+            projection: None,
+        }];
+        let sources = SourceSet::new(&source_artifacts)?;
+        let mut budget = ReviewBudget::new(ReviewLimits::default(), &|| false)?;
+        let graph = Graph::new(&graph_doc, &mut budget)?;
+        let traversal = graph.analyze_traversal(&traversal_doc, &sources, &mut budget)?;
+
+        let evaluated_at_micros = parse_utc_micros("2026-10-24T00:00:00Z", "evaluated_at")?;
+        let expires_at_micros = parse_utc_micros("2026-10-24T00:02:00Z", "expires_at")?;
+        let facts = [EvidenceAssessment {
+            evidence: &evidence_ref,
+            subject_digest: &subject_digest,
+            obligation_id: "ob-1",
+            method: "validated_test",
+            graph_digest: graph_doc.raw_sha256(),
+            traversal_digest: traversal_doc.raw_sha256(),
+            policy_digest: policy.raw_sha256(),
+            scope_canonical_sha256: &scope_digest,
+            gap_ids: &[],
+            selector_ids: &[],
+            outcome: EvidenceOutcome::Pass,
+            basis: EvidenceBasis::QualifiedValidation,
+            evaluated_at_micros,
+            expires_at_micros,
+            revoked: false,
+            current_heads: true,
+            submitted_by: None,
+            principals: &[],
+            distinct_people_established: false,
+            submitter_separation_established: false,
+        }];
+        let evaluator_meta = json!({
+            "kind": "evaluator",
+            "record_id": "eval-1",
+            "format": "eval/1",
+            "revision": 1,
+            "digest": evidence_digest.as_str(),
+        });
+
+        for (now, expected) in [
+            ("2026-10-24T00:01:00Z", true),
+            ("2026-10-24T00:01:00.000000500Z", false),
+            ("2026-10-23T23:59:59.999999500Z", false),
+        ] {
+            let evaluator = RiskEvaluator::new(
+                &evaluator_meta,
+                &evaluator_meta,
+                &evaluator_meta,
+                now,
+                &facts,
+            )?;
+            let observed = evaluator
+                .fact(
+                    rule,
+                    &evidence_ref,
+                    &graph,
+                    &traversal,
+                    &policy,
+                    &scope_digest,
+                    &sources,
+                )?
+                .is_some();
+            assert_eq!(observed, expected, "unexpected admission at {now}");
+        }
+        Ok(())
+    }
 }

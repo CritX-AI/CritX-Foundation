@@ -154,11 +154,15 @@
 
   // Live chapter filter in header
   const searchForm = document.querySelector("[data-guide-search]");
+  const files = navDetails ? navDetails.querySelector("[data-file-list]") : null;
+  const hasCurrentFile = Boolean(files && files.querySelector('[aria-current="page"]'));
+  if (hasCurrentFile) {
+    files.open = true;
+  }
   if (searchForm && navDetails) {
     const input = searchForm.querySelector("input[type='search']");
     const status = searchForm.querySelector("[role='status']");
     const navLists = Array.from(navDetails.querySelectorAll("ul[data-nav-list]"));
-    const files = navDetails.querySelector("[data-file-list]");
     searchForm.hidden = false;
 
     const filterChapters = () => {
@@ -183,15 +187,16 @@
         }
       }
 
-      files.open = Boolean(query);
-      files.hidden = files.querySelector("summary").hidden;
+      if (files) {
+        files.open = Boolean(query) || hasCurrentFile;
+        files.hidden = files.querySelector("summary").hidden;
+      }
       if (query) {
         status.textContent = visibleCount
           ? `${visibleCount} ${visibleCount === 1 ? "match" : "matches"}`
           : "No matches. Clear the filter to see all files.";
         if (!desktopNavMq.matches) {
           navDetails.open = true;
-          navDetails.scrollIntoView({block: "start"});
         }
       } else {
         status.textContent = "";

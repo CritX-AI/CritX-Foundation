@@ -1,4 +1,5 @@
 //! Shared protocol record readers. A checked shape grants no authority.
+pub mod add;
 pub mod checks;
 mod codec;
 mod edges;
@@ -20,14 +21,6 @@ pub use critx_wire::{Action, Code, Refusal};
 pub use edges::{EdgeRef, FieldRole, references};
 pub use model::*;
 pub use validate::{BindingViews, BoundEdge, Checked, ResolvedProfile, ViewId, validate};
-#[cfg_attr(
-    test,
-    expect(
-        dead_code_pub_in_binary,
-        unused_attributes,
-        reason = "J-FALSE-POSITIVE: rustc honors this libtest-only API expectation but diagnoses its scope"
-    )
-)]
 pub type P<T> = Result<T, Refusal>;
 
 pub use critx_wire::Format;
@@ -59,7 +52,7 @@ static LIFECYCLE: std::sync::LazyLock<[Format; 7]> = std::sync::LazyLock::new(||
     ]
 });
 
-/// Only implemented foundation record readers. Reader IDs and runtime names are not records.
+/// Registered Wire, proof and lifecycle schemas. Select ADD and review readers explicitly.
 pub fn formats() -> impl Iterator<Item = &'static Format> {
     critx_wire::formats()
         .chain(std::iter::once(&*PROOF))

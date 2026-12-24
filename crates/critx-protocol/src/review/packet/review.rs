@@ -831,19 +831,76 @@ impl PacketIndex<'_> {
         }
     }
     fn weighted_queue(&self, queue: Vec<String>) -> Result<Vec<String>, Error> {
+        if queue.is_empty() {
+            return Ok(queue);
+        }
         let table = &self.table;
         let limit = || Error::new(Code::Limit, Some(self.head.key.clone()), "/relations");
-        let mut weighted = Vec::new();
+        let mut pair_count = 0usize;
+        let mut adj = vec![Vec::new(); table.len() + 1];
+        for edge in table.edges() {
+            let backward = usize::try_from(edge.rel)
+                .ok()
+                .and_then(|index| RelationName::ALL.get(index))
+                .copied()
+                .is_some_and(packet::relation_carries_influence);
+            pair_count += 1 + usize::from(backward);
+            if pair_count > packet::MAX_INFLUENCE_PAIRS {
+                return Err(limit());
+            }
+            usize::try_from(edge.carrier)
+                .ok()
+                .and_then(|idx| adj.get_mut(idx))
+                .ok_or_else(limit)?
+                .push(edge.src);
+            if backward {
+                usize::try_from(edge.dst)
+                    .ok()
+                    .and_then(|idx| adj.get_mut(idx))
+                    .ok_or_else(limit)?
+                    .push(edge.src);
+            }
+        }
+        let mut cached = BTreeMap::<u32, usize>::new();
+        let mut seen = vec![0u64; table.len() + 1];
+        let mut stack = Vec::new();
+        let mut stamp = 0u64;
+        let mut weighted = Vec::with_capacity(queue.len());
         for n in queue {
-            weighted.push((
-                std::cmp::Reverse(
-                    table
-                        .impact(&[table.id(&n).ok_or_else(|| self.invalid())?])
-                        .map_err(|_overflow| limit())?
-                        .len(),
-                ),
-                n,
-            ));
+            let id = table.id(&n).ok_or_else(|| self.invalid())?;
+            let weight = if let Some(&w) = cached.get(&id) {
+                w
+            } else {
+                stamp += 1;
+                stack.clear();
+                let mut count = 0usize;
+                let mut visit = |node: u32, stack: &mut Vec<u32>| -> Result<(), Error> {
+                    let slot = usize::try_from(node)
+                        .ok()
+                        .and_then(|idx| seen.get_mut(idx))
+                        .ok_or_else(limit)?;
+                    if *slot != stamp {
+                        *slot = stamp;
+                        count += 1;
+                        if count > MAX_ITEMS {
+                            return Err(limit());
+                        }
+                        stack.push(node);
+                    }
+                    Ok(())
+                };
+                visit(id, &mut stack)?;
+                while let Some(cur) = stack.pop() {
+                    if let Some(nexts) = usize::try_from(cur).ok().and_then(|idx| adj.get(idx)) {
+                        for &next in nexts {
+                            visit(next, &mut stack)?;
+                        }
+                    }
+                }
+                cached.insert(id, count);
+                count
+            };
+            weighted.push((std::cmp::Reverse(weight), n));
         }
         weighted.sort_by_key(|r| r.0);
         Ok(weighted.into_iter().map(|r| r.1).collect())
@@ -979,4 +1036,114 @@ fn limiting_facts(packet: &packet::Packet, examined: &packet::PacketFacts<'_>) -
     }
 
     limiting
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::review::Key;
+    use critx_wire::{SealedArtifact, sha256_digest, sha256_hex};
+    use serde_json::json;
+
+    #[test]
+    fn weighted_queue_matches_table_impact_and_preserves_tie_order()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let body = b"content";
+        let digest = sha256_digest(body);
+        let plan_bytes = serde_json::to_vec(&json!({
+            "format": packet::PLAN_FORMAT,
+            "id": "plan",
+            "work_id": "work",
+            "classes": [
+                {"class": "sources", "kinds": ["source"], "reviewed": true, "floor": true, "admits": []},
+                {"class": "plans", "kinds": ["policy"], "reviewed": false}
+            ],
+            "rules": [],
+            "disclosure": {"default": "public", "minimum": []},
+            "experimental": {"sampled": [], "units": false, "queue": "support_weight"}
+        }))?;
+        let packet_bytes = serde_json::to_vec(&json!({
+            "format": packet::PACKET_FORMAT,
+            "id": "weighted-example",
+            "plan": "plan",
+            "roots": ["top", "mid", "leaf-b", "leaf-a", "superseded"],
+            "occurrences": [
+                {"id": "plan", "kind": "policy", "role": packet::PLAN_ROLE, "path": "plan.json", "bytes": plan_bytes.len(), "sha256": sha256_digest(&plan_bytes), "disclosure": "public", "reader": {"reader_id": "declared", "names": []}},
+                {"id": "top", "kind": "source", "role": "implementation", "path": "top.txt", "bytes": body.len(), "sha256": digest, "disclosure": "public", "reader": {"reader_id": "declared", "names": []}},
+                {"id": "mid", "kind": "source", "role": "implementation", "path": "mid.txt", "bytes": body.len(), "sha256": digest, "disclosure": "public", "reader": {"reader_id": "declared", "names": []}},
+                {"id": "leaf-b", "kind": "source", "role": "implementation", "path": "leaf-b.txt", "bytes": body.len(), "sha256": digest, "disclosure": "public", "reader": {"reader_id": "declared", "names": []}},
+                {"id": "leaf-a", "kind": "source", "role": "implementation", "path": "leaf-a.txt", "bytes": body.len(), "sha256": digest, "disclosure": "public", "reader": {"reader_id": "declared", "names": []}},
+                {"id": "superseded", "kind": "source", "role": "implementation", "path": "superseded.txt", "bytes": body.len(), "sha256": digest, "disclosure": "public", "reader": {"reader_id": "declared", "names": []}}
+            ],
+            "relations": [
+                {"id": "r1", "carrier": "top", "source": "top", "relation": "depends_on", "target": "mid"},
+                {"id": "r2", "carrier": "mid", "source": "mid", "relation": "depends_on", "target": "leaf-a"},
+                {"id": "r3", "carrier": "top", "source": "top", "relation": "depends_on", "target": "leaf-b"},
+                {"id": "r4", "carrier": "top", "source": "top", "relation": "supersedes", "target": "superseded"}
+            ]
+        }))?;
+        let head = RecordRef {
+            key: Key::parse("packet.json")?,
+            byte_len: packet_bytes.len() as u64,
+            sha256: sha256_hex(&packet_bytes),
+            format: packet::PACKET_FORMAT.into(),
+        };
+        let limits = Limits::default();
+        let set = ArtifactSet::new(
+            &[
+                SealedArtifact {
+                    key: "packet.json",
+                    bytes: &packet_bytes,
+                },
+                SealedArtifact {
+                    key: "plan.json",
+                    bytes: &plan_bytes,
+                },
+                SealedArtifact {
+                    key: "top.txt",
+                    bytes: body,
+                },
+                SealedArtifact {
+                    key: "mid.txt",
+                    bytes: body,
+                },
+                SealedArtifact {
+                    key: "leaf-b.txt",
+                    bytes: body,
+                },
+                SealedArtifact {
+                    key: "leaf-a.txt",
+                    bytes: body,
+                },
+                SealedArtifact {
+                    key: "superseded.txt",
+                    bytes: body,
+                },
+            ],
+            limits.artifacts,
+        )?;
+        let review = review_set(&head, &set, None, &ReviewInputs::default(), &limits)?;
+        // Impact weights: leaf-a -> {leaf-a, mid, top} = 3; mid -> {mid, top} = 2;
+        // leaf-b -> {leaf-b, top} = 2; top -> {top} = 1; superseded -> {superseded} = 1
+        // (supersedes carries no backward influence). Ties keep occurrence order.
+        let pkt = packet::read_bound_packet(&head, &set, None, &limits)?;
+        let table = packet::Table::of(&pkt, None);
+        let mut expected = vec![
+            "top".to_owned(),
+            "mid".to_owned(),
+            "leaf-b".to_owned(),
+            "leaf-a".to_owned(),
+            "superseded".to_owned(),
+        ];
+        expected.sort_by_key(|name| {
+            let id = table.id(name).unwrap_or(0);
+            std::cmp::Reverse(table.impact(&[id]).map_or(0, |v| v.len()))
+        });
+        assert_eq!(review.queue, expected);
+        assert_eq!(
+            review.queue,
+            vec!["leaf-a", "mid", "leaf-b", "top", "superseded"]
+        );
+        Ok(())
+    }
 }

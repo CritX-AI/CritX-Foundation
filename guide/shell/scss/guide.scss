@@ -1332,6 +1332,7 @@ pre .tk-prompt {
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
     background: var(--surface);
+    scroll-margin-top: 2rem;
 
     > summary {
       display: flex;
@@ -1346,6 +1347,10 @@ pre .tk-prompt {
     > nav {
       padding: 0.5rem 0.875rem 1rem;
       border-top: 1px solid var(--line);
+    }
+
+    a {
+      padding-block: 0.75rem;
     }
   }
 
@@ -1371,10 +1376,6 @@ pre .tk-prompt {
     overflow-wrap: anywhere;
   }
 
-  .docs-navigation a {
-    padding-block: 0.75rem;
-  }
-
   .guide-search-status {
     position: static;
     margin-top: 0.5rem;
@@ -1384,8 +1385,6 @@ pre .tk-prompt {
     padding: 0;
     background: transparent;
   }
-
-  .docs-navigation { scroll-margin-top: 2rem; }
 
   .record-tools .download {
     margin-inline-start: 0;
@@ -1465,7 +1464,7 @@ pre .tk-prompt {
   .header-controls,
   .guide-sidebar,
   .page-contents,
-  .page-tools,
+  .record-tools,
   .page-pager,
   .source-note,
   .code-block-bar,

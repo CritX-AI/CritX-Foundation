@@ -33,6 +33,70 @@ pub(crate) fn append_member(
     }
 }
 
+// Serde reports decoded map names, including unexpected ones. Only schema field
+// names and array indices may escape into a public JSON pointer.
+pub(crate) fn record_shape_error(
+    error: &serde_path_to_error::Error<serde_json::Error>,
+    field: fn(&str) -> bool,
+) -> Refusal {
+    let mut pointer = String::new();
+    for part in error.path() {
+        match part {
+            Segment::Map { key } if field(key) => {
+                pointer.push('/');
+                pointer.push_str(key);
+            }
+            Segment::Seq { index } => {
+                use std::fmt::Write;
+                let _ = write!(pointer, "/{index}");
+            }
+            _ => break,
+        }
+    }
+    // A missing required member has no input segment in serde's path.
+    let message = error.inner().to_string();
+    if let Some(name) = message
+        .strip_prefix("missing field `")
+        .and_then(|s| s.strip_suffix('`'))
+        .filter(|s| field(s))
+    {
+        pointer.push('/');
+        pointer.push_str(name);
+    }
+    Refusal::new(Code::MalformedInput, None, pointer)
+}
+
+// Serde normally also accepts positional arrays for structs. These record shapes
+// are objects at *every* nesting level, including objects inside lists.
+macro_rules! object_codec {
+    ($ty:ident, $expected:literal) => {
+        impl<'de> serde::Deserialize<'de> for $ty {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                struct Object;
+                impl<'de> serde::de::Visitor<'de> for Object {
+                    type Value = $ty;
+                    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        f.write_str($expected)
+                    }
+                    fn visit_map<A: serde::de::MapAccess<'de>>(
+                        self,
+                        map: A,
+                    ) -> Result<$ty, A::Error> {
+                        $ty::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+                    }
+                }
+                d.deserialize_map(Object)
+            }
+        }
+        impl serde::Serialize for $ty {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                $ty::serialize(self, s)
+            }
+        }
+    };
+}
+pub(crate) use object_codec;
+
 pub(crate) fn typed<T: DeserializeOwned>(value: Value) -> P<T> {
     serde_path_to_error::deserialize(value).map_err(|e| {
         let mut path = String::new();

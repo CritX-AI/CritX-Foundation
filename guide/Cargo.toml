@@ -1,6 +1,6 @@
 [package]
 name = "foundation-guide"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.98"
 license = "SUL-1.0"
@@ -13,7 +13,7 @@ resolver = "3"
 critx-wire = { path = "../crates/critx-wire", version = "=0.3.0", default-features = false }
 critx-protocol = { path = "../crates/critx-protocol", version = "=0.3.0", default-features = false }
 serde = "1.0.219"
-serde_json = "1.0.154"
+serde_json = "=1.0.157"
 
 [lints.rust]
 unsafe_code = "forbid"

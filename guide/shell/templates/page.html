@@ -2,9 +2,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 {%- set tasks = ["home", "wire", "lifecycle", "review", "proof"] -%}
 {%- set reference = ["catalog", "gaps", "limits", "assurance"] -%}
-{%- set group_clusters = [tasks, reference] -%}
-{%- set group_keys = ["tasks", "reference"] -%}
-{%- set group_labels = ["Reading records", "Reference"] -%}
+{%- set principles = ["values"] -%}
+{%- set group_clusters = [tasks, reference, principles] -%}
+{%- set group_keys = ["tasks", "reference", "principles"] -%}
+{%- set group_labels = ["Reading records", "Reference", "Core values"] -%}
 {%- set artifact = translation_id is starting_with("file-") -%}
 {%- set_global active_group_label = "Original files" -%}
 {%- if translation_id is starting_with("footer-notice-") %}{% set_global active_group_label = "Text file" %}{% endif -%}
