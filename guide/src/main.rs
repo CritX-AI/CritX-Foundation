@@ -396,16 +396,18 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         Ok(())
     };
     for (id, title) in [
-        ("home", "Compare two files"),
+        ("home", "Design philosophy and use cases"),
+        ("values", "Core values"),
+        ("assurance-driven-design", "Assurance-driven design"),
+        ("compare", "Compare two files"),
         ("wire", "Inventories and packets"),
+        ("limits", "Reader limits"),
         ("lifecycle", "Trace a decision"),
         ("review", "Check a review"),
         ("proof", "Read a proof receipt"),
-        ("catalog", "All files"),
-        ("gaps", "Evidence gaps"),
-        ("limits", "Reader limits"),
         ("assurance", "Assurance case"),
-        ("values", "Core values"),
+        ("gaps", "Evidence gaps"),
+        ("catalog", "All files"),
     ] {
         let path = format!("guide/{id}.md");
         page(

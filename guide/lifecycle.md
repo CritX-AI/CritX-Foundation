@@ -22,7 +22,7 @@ The tests construct both source bodies in memory. The [evidence gaps](gaps.md) s
 
 ## Trace an Assurance-Driven Design handoff
 
-Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level. Five references identify three originals. The example supplies only the declarations, so the [gap list](gaps.md) shows which bodies you still need.
+Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level (see [Assurance-driven design](assurance-driven-design.md) for the full loop). Five references identify three originals. The example supplies only the declarations, so the [gap list](gaps.md) shows which bodies you still need.
 
 1. In Workflow, bind the guidelines lock, assurance case or set, and repository graph. Include the ReGen transformation records and reviews used for this revision. Preserve each original in the handoff inventory.
 2. Select [`critx_protocol::add::AddBundle`](file-add-rs.md) explicitly to decode `critx.add-bundle/1`. Its `all_bindings()` method returns one entry per key and refuses a conflicting length, SHA-256 digest or role format for that key.

@@ -141,6 +141,7 @@ jobs:
             cargo test --no-run --all-targets "${common[@]}"
             cargo nextest list "${selection[@]}" --message-format json > "$RUNNER_TEMP/nextest-list$1.json"
             cargo nextest run "${selection[@]}" --test-threads 2 --no-tests=fail --retries 0 --no-fail-fast
+            cp .test-chain-nextest/ci/junit.xml "$RUNNER_TEMP/junit$1.xml"
             cargo test --doc "${common[@]}" -- --test-threads=2
           }
           suite --no-default-features -p critx-wire -p critx-protocol
@@ -189,7 +190,40 @@ jobs:
           python3 -B ci/test_check_trace.py
           python3 -B ci/test_fuzz_runner.py
           python3 ci/check_trace.py
+          python3 -B ci/cert_gate.py case --bindings-only --repo .
           sha256sum -c crates/critx-wire/proofs/results/inputs.sha256
+      - name: Check out ReGen and CERT for end-to-end trace and evidence examination
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository_owner }}/ReGen
+          ref: v2.1.1
+          path: regen
+          persist-credentials: false
+      - name: Check out CERT for offline examination
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository_owner }}/critx-cert
+          ref: v0.3.0
+          path: critx-cert
+          persist-credentials: false
+      - name: Examine test populations, requirement import, and assurance case with CERT
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          cargo build --locked --manifest-path ../regen/crates/regen-cli/Cargo.toml --bin regen --target-dir "$RUNNER_TEMP/tools-target"
+          cargo --config ../critx-cert/ci/cargo-siblings.toml build --locked --manifest-path ../critx-cert/Cargo.toml \
+            --features cli --bin critx-cert --target-dir "$RUNNER_TEMP/tools-target"
+          regen_bin="$RUNNER_TEMP/tools-target/debug/regen"
+          cert_bin="$RUNNER_TEMP/tools-target/debug/critx-cert"
+          for flag in --no-default-features --all-features; do
+            python3 -B ci/cert_gate.py junit --cert "$cert_bin" \
+              --discovery "$RUNNER_TEMP/nextest-list$flag.json" \
+              --report "$RUNNER_TEMP/junit$flag.xml"
+          done
+          python3 -B ci/cert_gate.py case --cert "$cert_bin" --repo .
+          python3 ci/check_trace.py --regen "$regen_bin" --cert "$cert_bin"
 
 
   suite-macos:

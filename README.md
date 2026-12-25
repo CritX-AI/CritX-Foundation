@@ -1,15 +1,37 @@
 # CritX Foundation
 
-CritX Foundation provides two Rust libraries — `critx-wire` and `critx-protocol` — for tamper-evident byte bindings, deterministic bounded parsing, canonical serialization, and typed verification of lifecycle records.
+Engineering teams building dependable software face a recurring structural gap: requirements and deployment models fracture across incompatible formats, coding agents generate and rewrite files faster than humans can inspect them, and green CI summaries routinely hide skipped tests or unverified operating bounds. CritX Foundation provides two zero-I/O Rust libraries — `critx-wire` and `critx-protocol` — so capabilities across the CritX suite scale only as fast as teams can verify them against unmodified original bytes, while keeping judgment and release authority strictly human.
 
-Exact byte bindings sit underneath both agentic and regulated engineering workflows. Across aerospace, automotive, medical, and robotics handoffs, a coding agent, formatter, or transformation pass can silently alter spelling, paths, or revisions while preserving decoded values; `critx-wire` and `critx-protocol` prevent that drift across ReGen transformations, [CritX Workflow](https://critx.ai/workflow) plans and reviews, and offline [CritX CERT](https://critx.ai/cert) examinations. Read [core values](guide/values.md) for the custody and verification principles behind these libraries, alongside [engineering culture](https://critx.ai/guidelines/culture/) in the CritX development guidelines.
+## Design philosophy: core values and assurance-driven design
 
-## Choose a crate
+Foundation anchors every wire format and protocol validator in two linked principles documented under **Core and values** in the [interactive guide](guide/home.md):
 
-| Crate | Use it when | Key types and formats | Optional features |
+- **[Core values](guide/values.md):**
+  - **Integrity:** Bind every artifact reference to exact UTF-8 or binary sequences and keep failed, refused, and unexamined states distinct so gaps remain visible.
+  - **Respect:** Enforce local offline verification, selective-disclosure commitment packets for private identifiers, and non-coercive interfaces with zero behavioral telemetry.
+  - **Discernment:** Separate raw observations from derived verdicts, bounded formal harnesses from universal claims, and automated checks from human authority.
+  - **Balance:** Enforce upfront resource ceilings before untrusted inputs allocate unbounded memory, scaling verification rigor with consequence and reversibility.
+- **[Assurance-driven design](guide/assurance-driven-design.md):** Treat every consequential or severe change as an explicit assurance delta. Freeze the falsifiable claim, operating assumptions, and a discriminating counter-observation before editing code; propagate the change deterministically across [ReGen](https://regen.critx.ai/) projections and [CritX Workflow](https://critx.ai/workflow/) repository graphs; and package the delivery as a non-self-authorizing `critx.add-bundle/1` inventory that [CritX CERT](https://critx.ai/cert/) verifies offline without invoking any producer.
+
+See [Engineering culture](https://critx.ai/guidelines/culture/) in the CritX development guidelines for the team, interface, and review practices built on these principles.
+
+## Core intention and use cases
+
+1. **01 High-velocity agentic engineering without silent drift:** Writers, isolated cross-family critics, and human reviewers collaborate across Git worktrees while `ArtifactSet` and `RecordRef` ensure that formatters, refactors, or coding agents cannot alter whitespace, escapes, or neighboring lines without invalidating stale approvals.
+2. **02 Cyber-physical and regulated operating envelopes:** Aerospace, automotive, medical-device, and robotics teams bind software requirements, `V4` Kani / `V5` Lean proof receipts, and target constraints into Dialectical GSN arguments where passing host checks never masquerade as physical-envelope or clinical sign-off.
+3. **03 Deterministic migrations and selective-disclosure supply chains:** Flat inventories (`critx.inventory/1`) and commitment packets (`critx-wire.packet/1`) preserve cryptographic byte provenance across legacy-infrastructure migrations, requirement imports, and PII-redacted supplier disclosures.
+4. **04 Producer-free offline audits and release gates:** External assessors, release boards, and air-gapped CI gates verify complete `critx.add-bundle/1` handoffs, derived policies, and line-quoted reviews from raw bytes alone — with zero build-tool execution or cloud dependency.
+
+## How Foundation enables this
+
+| Enabling mechanism | Crate | Guide chapter | What it provides |
 | --- | --- | --- | --- |
-| [`critx-wire`](crates/critx-wire/README.md) | You need exact byte bindings, flat file inventories, multi-file packets, bounded JSON parsing and canonical serialization, or `critx-native/2` envelope checks. | `ArtifactSet`, `Bytes`, `RecordRef`, `Limits`, `critx.inventory/1`, `critx-wire.packet/1`, `critx-native/2` | None (empty default set) |
-| [`critx-protocol`](crates/critx-protocol/README.md) | You also decode and validate lifecycle records (plans, profiles, verdicts, runs, decisions, release authorizations), inspect packaged schemas, check pinned proof receipts, read Assurance-Driven Design handoffs, or audit saved reviews. | `decode`, `validate`, `formats()`, `ProofReceipt`, [`add::AddBundle`](crates/critx-protocol/README.md#check-an-assurance-driven-design-handoff), `critx.plan/1`, `critx.run/1`, `critx.decision/1`, `critx.review/1` | `review` (empty default set) |
+| Tamper-evident byte identity | [`critx-wire`](crates/critx-wire/README.md) | [Compare two files](guide/compare.md) | `ArtifactSet`, `Bytes`, and `RecordRef` check logical key, exact byte length, and SHA-256 without collapsing equal-value JSON spellings (`literal.json` vs. `escaped.json`). |
+| Sealed inventories and packets | [`critx-wire`](crates/critx-wire/README.md) | [Inventories and packets](guide/wire.md) | `verify_inventory` audits `critx.inventory/1` manifests in strict key order; `critx-wire.packet/1` separates opaque occurrences from explicit derivations and attestations. |
+| Upfront parser budgets | [`critx-wire`](crates/critx-wire/README.md) | [Reader limits](guide/limits.md) | `Limits` caps bytes, nesting depth, node count, container entries, and decoded UTF-8 string sizes before untrusted JSON or native envelopes exhaust memory. |
+| Multi-view lifecycle and ADD gates | [`critx-protocol`](crates/critx-protocol/README.md) | [Trace a decision](guide/lifecycle.md) | `decode`, `validate`, and [`add::AddBundle`](crates/critx-protocol/README.md#check-an-assurance-driven-design-handoff) reconcile baseline, attempt, and delivery views while rejecting true `authority_boundary` flags. |
+| Quoted review invalidation | [`critx-protocol`](crates/critx-protocol/README.md) (`review`) | [Check a saved review](guide/review.md) | `review::decode` and `review::check` tie human judgments and waivers to exact revisions and quoted regions so unquoted edits automatically mark units stale. |
+| Pinned formal proof envelopes | [`critx-protocol`](crates/critx-protocol/README.md) | [Read a proof receipt](guide/proof.md) | `ProofReceipt::decode_native` checks `critx-native/2` headers, pinned schemas, release bindings, and solver metadata without re-executing Kani or Lean. |
 
 ```toml
 [dependencies]
@@ -19,8 +41,6 @@ serde_json = "=1.0.157"
 ```
 
 Both crates require Rust 1.98 or newer (`rust-version = "1.98"`; this checkout pins `1.100.1` via [rust-toolchain.toml](rust-toolchain.toml)) and export empty default feature sets. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json = "=1.0.157"` with `float_roundtrip` and `raw_value` enabled; Cargo cannot resolve a dependency that demands a newer 1.0.x release (such as `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, `float_roundtrip` and `raw_value` unify across normal dependencies sharing that `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.
-
-[CritX Workflow](https://critx.ai/workflow) uses these crates to record plans, runs, and decisions. [CritX CERT](https://critx.ai/cert) uses them to examine bound inventories and review evidence.
 
 ## Quickstart
 
@@ -145,23 +165,17 @@ test equal_length_originals_bind_only_to_their_own_digest ... ok
 
 **Verification strengths:** ![](docs/ranks/v2.svg) `V2` — Example-tested; ![](docs/ranks/v3.svg) `V3` — Systematically tested; ![](docs/ranks/v4.svg) `V4` — Bounded proof; ![](docs/ranks/v5.svg) `V5` — Tied model proof ([CritX guidelines](https://critx.ai/guidelines/assurance/#verification-strength)).
 
-Workspace, documentation, and consumer tests ran on Linux x86_64 (kernel 7.3, glibc 2.44), Windows 11 x64 build 26200, and macOS 27 on Apple silicon.
+Workspace, documentation, and consumer tests ran on Linux x86_64 (kernel 7.3, glibc 2.44), Windows 11 x64 build 26200, and macOS 27 on Apple silicon. Both libraries enforce `#![forbid(unsafe_code)]` equivalents through [workspace lints](Cargo.toml) and perform no ambient filesystem or network I/O.
 
-Both libraries enforce the equivalent of `#![forbid(unsafe_code)]` through [workspace lints](Cargo.toml) and perform no ambient filesystem or network I/O.
+`ArtifactSet::bind_bytes` checks the original at the expected key against its recorded byte length and SHA-256 digest; `ArtifactSet::bind` also validates format-ID syntax. Callers select typed decoders and limits explicitly, authenticate authors or signers, decide Domain Acceptance, and authorize or execute releases.
 
-`ArtifactSet::bind_bytes` checks the original at the expected key against its recorded byte length and SHA-256 digest. `ArtifactSet::bind` also checks format-ID syntax. Use the typed decoder and validator you select to check record structure and relationships against your views and limits.
+Kani checks primitives and kernel functions on constructed inputs, excluding full Serde parsing, packet adapters, and SHA-256 computation. Lean proves model properties that transfer to Rust only where the enumerated agreement suite exhausts the stated domain; it does not supply a general Rust refinement proof.
 
-Callers authenticate authors or signers, decide domain acceptance, and authorize or execute releases.
-
-Kani checks primitives and kernel functions on constructed inputs, excluding full Serde parsing, packet adapters, and SHA-256 computation. Lean proves model properties that transfer to Rust only where the comparison exhausts the stated domain. The comparison provides no general Rust refinement proof.
-
-Revision 10 of the [assurance case](assurance-case.json) binds 20 design records (`Sn1`–`Sn20`). `G20` covers requirement traceability. `G21` covers bounded decoding of `critx.add-bundle/1` and the refusal of self-asserted Domain Acceptance or release authorization. The case answers `CG2`, `CG4` and `CG5` at the Wire and Protocol interfaces.
-
-All nine observed leaf goals (`G7` and `G11`–`G18`) remain `not_run` in the design case. Wire's [proof receipts](crates/critx-wire/proofs/results/) report Kani and Rust–Lean results for `G13` and `G18`. Repository tests and fuzzing exercise `G11`, `G12` and `G17`. Cross-tool checks cover `G7`, `G14`–`G16` and the ongoing `G19` across Workflow and CERT.
+Revision 8 of the [assurance case](assurance-case.json) ([guide chapter](guide/assurance.md)) is complete and binds 24 repository design, test, and formal proof records (`Sn1`–`Sn24`) across raw-byte inventory checks (`G8`), bounded untrusted decoding and non-self-authorizing `critx.add-bundle/1` handoffs (`G9`, `G21`, defeating counter-goal `CG5`), Kani and Rust-to-Lean formal parity plus cross-view lifecycle/review tests (`G10`, `G13`, `G19`), and requirement-to-code trace synchronization (`G20`). Target-platform release execution, Domain Acceptance, and `AoU-5` publication remain separate gates outside the repository design case.
 
 ## Build the offline interactive guide
 
-The [offline guide](guide/home.md) lets you trace a decision back to its plan, compare recorded digests against fixture originals, download raw bytes per file, inspect [assurance-case.json](assurance-case.json) as a GSN diagram or outline, and read the browser-free text inventory (`agents/all.txt`).
+The [offline guide](guide/home.md) presents Foundation's design philosophy, core values, assurance-driven design loop, enabling mechanisms, GSN assurance diagram, downloadable fixture originals, and browser-free text inventory (`agents/all.txt`).
 
 Prerequisites: the pinned Rust toolchain, a populated Cargo cache, and ReGen 2.1+ (default features, or at least `documentation` and `scss`). Replace `REGEN_BIN` with the ReGen executable and `NEW_STAGE` with a directory that does not yet exist under an existing parent.
 

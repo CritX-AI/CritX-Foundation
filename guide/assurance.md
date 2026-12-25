@@ -8,7 +8,7 @@ Inspect how `critx-wire` and `critx-protocol` let independent consumers check th
 
 ## Defeating self-authorizing handoffs
 
-Under `G9`, `G21` specifies the FND-06 `critx.add-bundle/1` [reader](file-add-rs.md), which enforces the caller's JSON limits within a 1 MiB ceiling while the [schema](file-add-bundle-schema.md) fixes both `authority_boundary` flags to `false`. The reader checks declared count totals, `J-DEFERRED:` deferral notes, trace-pass exclusions, and single-original role consistency per key.
+Under `G9`, `G21` specifies the FND-06 `critx.add-bundle/1` [reader](file-add-rs.md) used in [assurance-driven design](assurance-driven-design.md), which enforces the caller's JSON limits within a 1 MiB ceiling while the [schema](file-add-bundle-schema.md) fixes both `authority_boundary` flags to `false`. The reader checks declared count totals, `J-DEFERRED:` deferral notes, trace-pass exclusions, and single-original role consistency per key.
 
 Counter-goal `CG5` tests whether a producer could supply an otherwise valid [ADD bundle](file-add-bundle.md) JSON payload with `domain_acceptance` or `release_authorized` set to `true` (`Sn12`). `AddBundle` and `AddAuthorityBoundary` omit public `serde::Deserialize` (`Sn17`), and [add_bundle.rs](file-add-bundle-rs.md) (`Sn19`) defeats `CG5` by requiring `InvalidRelationship` at `/authority_boundary` across `decode`, `from_payload`, `validate`, `encode`, and `all_bindings`.
 

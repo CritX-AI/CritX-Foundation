@@ -831,7 +831,7 @@ svg {
 
 // Original spacing is part of the comparison. The first table reflows
 // into pairs of lines so the two spellings still align on a phone.
-[data-chapter="home"] .table-scroll:first-of-type {
+[data-chapter="compare"] .table-scroll:first-of-type {
   td:last-child code {
     padding: 0;
     border: none;
@@ -883,7 +883,7 @@ svg {
     td { border: 0; }
     td a { display: block; overflow-wrap: anywhere; }
   }
-  [data-chapter="home"] .table-scroll:first-of-type {
+  [data-chapter="compare"] .table-scroll:first-of-type {
     td:nth-child(2)::after { content: " bytes"; }
     thead { position: absolute; clip-path: inset(50%); }
     tr { display: grid; grid-template-columns: 1fr auto; }

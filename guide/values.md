@@ -1,29 +1,29 @@
 # Core values
 
-Four core values govern why CritX binds truth to raw bytes, refuses verification theater, bounds untrusted inputs, and keeps human judgment sovereign. They anchor the wire and protocol contracts in Foundation and ground the day-to-day interface, AI-boundary, and review practices in the [CritX development guidelines](https://critx.ai/guidelines/culture/).
+Four core values govern why CritX binds truth to raw bytes, keeps human judgment sovereign, separates evidence from authority, and bounds resource budgets to risk. Together with [assurance-driven design](assurance-driven-design.md), they define Foundation's [design philosophy](home.md) and shape the day-to-day interface, AI-boundary, and review rules in [Engineering culture](https://critx.ai/guidelines/culture/).
 
 ## Integrity
 
-Integrity begins with removing obstructions to truthful expression and standing up for what is fair. It demands honest communication, ethical conduct under adversity, and the courage to acknowledge mistakes and learn from them.
+Dependable engineering begins with unmodified facts: a system cannot reason honestly about software, hardware, or safety obligations when intermediates silently rewrite bytes or collapse distinct failures into green summaries.
 
-In CritX, integrity governs how records represent examined artifacts. Readers bind every reference to unmodified original bytes ([Compare two files](home.md)) and surface stale or missing bindings in [evidence gaps](gaps.md) instead of hiding defects behind canonical formatting or green badges. Failure, refusal, and unexamined states remain distinct so every gap stays inspectable until resolved.
+Foundation binds every record directly to exact UTF-8 or binary sequences ([Compare two files](compare.md)) and exposes stale, unexamined, or missing inputs explicitly in [evidence gaps](gaps.md). Failure, refusal, and unexamined states remain distinct across every wire reader so unresolved gaps stay visible until addressed.
 
 ## Respect
 
-Respect recognizes shared human dignity and the shared will to live. It calls for peaceful coexistence, non-violent conflict resolution, tolerance for ambiguity across perspectives, and freedom of expression paired with safe, constructive handling of threats.
+Automation and assurance tooling exist to serve accountable engineers, reviewers, and operators without eroding their agency, privacy, or local custody over sensitive source material.
 
-In CritX, respect preserves human agency, local offline custody, and named accountability at every decision boundary ([Trace a decision](lifecycle.md)). Records stay free of behavioral telemetry or coercive chrome, while technical review ([Check a saved review](review.md)) challenges arguments, assumptions, and evidence directly without personal hostility.
+Foundation enforces offline verification, selective commitment vaults for private identifiers, and explicit actor attribution at every lifecycle step ([Trace a decision](lifecycle.md)). Saved records carry zero behavioral telemetry or coercive chrome, and technical reviews ([Check a review](review.md)) challenge claims, assumptions, and evidence directly.
 
 ## Discernment
 
-Discernment grows through lifelong learning and honest study of our environment, inner workings, and individual limitations. It builds natural confidence through conscious decisions and deep technical craft, where disciplined practice supports focused creative flow instead of metric chasing.
+Sound engineering judgment requires knowing the exact boundary between what a check observed, what an inference assumes, and which decisions still require domain expertise.
 
-In CritX, discernment defines every verification and authority boundary. The libraries separate observation from inference, selected inputs from tool outputs, and bounded proof domains from universal claims ([Read a proof receipt](proof.md), [Assurance case](assurance.md)); in `critx.add-bundle/1`, passing gates report examined facts while Domain Acceptance and release authorization remain strictly human decisions.
+Foundation separates raw observations from derived verdicts, bounded formal harnesses from universal claims ([Read a proof receipt](proof.md), [Assurance case](assurance.md)), and automated gates from human authority; in `critx.add-bundle/1`, passing checks establish examined facts while Domain Acceptance and release sign-off remain strictly human decisions.
 
 ## Balance
 
-Finite systems face entropy and require continuous adaptation to avoid stagnation. Sustainability holds only when consumption stays within regeneration, and fulfillment comes from harmonizing opposing forces instead of pursuing unchecked growth. Complex problems often yield to holistic restraint — doing less, better — rather than adding machinery that outpaces understanding.
+Verification and governance remain sustainable only when rigor scales with consequence and reversibility rather than adding ceremony or unbounded complexity that outpaces understanding.
 
-In CritX, balance keeps rigor proportionate to risk class and reversibility. Explicit [reader limits](limits.md) enforce resource ceilings before untrusted input can exhaust memory or attention, and system capability scales only as fast as teams can verify and maintain it.
+Foundation enforces explicit [reader limits](limits.md) before untrusted inputs can exhaust memory, parser depth, or reviewer attention, pairing small zero-toolchain decoders with proportionate assurance tiers so capabilities grow only as fast as teams can verify and maintain them.
 
 These core values are adapted from [jan.toennemann.net/about](https://jan.toennemann.net/about); see [Engineering culture](https://critx.ai/guidelines/culture/) in the CritX development guidelines for the interface, architecture, and collaborative practices derived from them.

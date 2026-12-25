@@ -104,9 +104,10 @@ jobs:
           printf 'CARGO_HOME=%s\nRUSTUP_HOME=%s\n' "$CARGO_HOME" "$RUSTUP_HOME" >> "$GITHUB_ENV"
           echo "$CARGO_HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Verify standalone archives offline
+      - name: Verify standalone archives and assurance bindings offline
         working-directory: critx-foundation
         run: |
+          python3 -B ci/cert_gate.py case --bindings-only --repo .
           cargo fetch --locked
           python3 -B ci/check_packages.py
 
