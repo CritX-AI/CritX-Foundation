@@ -1,5 +1,25 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MIT -->
+{% macro section(key, label) %}
+  <svg class="section-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    {%- if key == "core" %}
+      <circle cx="10" cy="10" r="8"/>
+      <path d="M14 6 11.5 11.5 6 14 8.5 8.5Z"/>
+    {%- elif key == "mechanisms" %}
+      <path d="M6 10h2a2 2 0 0 0 2-2V6a2 2 0 0 1 2-2h2M8 10a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h2"/>
+      <circle cx="4" cy="10" r="2"/>
+      <circle cx="16" cy="4" r="2"/>
+      <circle cx="16" cy="16" r="2"/>
+    {%- elif key == "records" %}
+      <path d="M10 2c2 1.5 4.5 2.5 7 3v4c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V5c2.5-.5 5-1.5 7-3Z"/>
+      <path d="m7 10 2 2 4-4"/>
+    {%- elif key == "files" %}
+      <path d="M11.5 2h-6A1.5 1.5 0 0 0 4 3.5v13A1.5 1.5 0 0 0 5.5 18h9a1.5 1.5 0 0 0 1.5-1.5v-10Z"/>
+      <path d="M11.5 2v4.5H16M7 10h6M7 13.5h4"/>
+    {%- endif %}
+  </svg>
+  {{ label }}
+{% endmacro section %}
 {%- set core = ["home", "assurance-driven-design"] -%}
 {%- set mechanisms = ["compare", "wire", "limits", "lifecycle", "review", "proof"] -%}
 {%- set records = ["assurance", "gaps", "catalog"] -%}
@@ -7,10 +27,22 @@
 {%- set group_keys = ["core", "mechanisms", "records"] -%}
 {%- set group_labels = ["Core philosophy", "Enabling mechanisms", "Verification and records"] -%}
 {%- set artifact = translation_id is starting_with("file-") -%}
-{%- set_global active_group_label = "Original files" -%}
-{%- if translation_id is starting_with("footer-notice-") %}{% set_global active_group_label = "Text file" %}{% endif -%}
-{%- for cluster in group_clusters %}{% set idx = loop.index0 %}{% if translation_id in cluster %}{% set_global active_group_label = group_labels[idx] %}{% endif %}{% endfor -%}
-<html lang="{{ language.code }}" dir="{{ language.direction }}">
+{# Footer notices have no sidebar group. #}
+{%- set_global active_group_key = "more" -%}
+{%- set_global active_group_label = "Text file" -%}
+{%- if artifact %}
+  {%- set_global active_group_key = "files" %}
+  {%- set_global active_group_label = "Original files" %}
+{%- else %}
+  {%- for cluster in group_clusters %}
+    {%- if translation_id in cluster %}
+      {%- set idx = loop.index0 %}
+      {%- set_global active_group_key = group_keys[idx] %}
+      {%- set_global active_group_label = group_labels[idx] %}
+    {%- endif %}
+  {%- endfor %}
+{%- endif -%}
+<html lang="{{ language.code }}" dir="{{ language.direction }}" data-section="{{ active_group_key }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -101,8 +133,8 @@
         <nav aria-label="Foundation chapters">
           {%- set_global pager_previous = false %}{% set_global pager_next = false %}{% set_global pager_found = false -%}
           {%- for key in group_keys %}{% set gidx = loop.index0 %}
-          <p class="nav-group" id="nav-group-{{ key }}" data-nav-group="{{ key }}">{{ group_labels[gidx] }}</p>
-          <ul aria-labelledby="nav-group-{{ key }}" data-nav-list="{{ key }}">
+          <p class="nav-group" id="nav-group-{{ key }}" data-nav-group="{{ key }}" data-section="{{ key }}">{{ self::section(key=key, label=group_labels[gidx]) }}</p>
+          <ul aria-labelledby="nav-group-{{ key }}" data-nav-list="{{ key }}" data-section="{{ key }}">
             {%- for id in group_clusters[gidx] %}{% for item in navigation | filter(attribute="id", value=id) %}
             {%- if pager_found and not pager_next %}{% set_global pager_next = item %}{% endif -%}
             {%- if item.id == translation_id %}{% set_global pager_found = true %}{% endif -%}
@@ -113,8 +145,8 @@
           {%- endfor %}
 
           <details class="file-list" data-file-list>
-            <summary data-nav-group="files">Original files</summary>
-            <ul data-nav-list="files">
+            <summary data-nav-group="files" data-section="files">{{ self::section(key="files", label="Original files") }}</summary>
+            <ul data-nav-list="files" data-section="files">
               {% for item in navigation %}{% if item.id is starting_with("file-") %}
               <li><a data-record="{{ item.id }}" href="{{ item.path }}"{% if item.id == translation_id %} aria-current="page"{% endif %}>{{ item.title }}{% if item.id == "file-wire-profile" %} (wire){% elif item.id == "file-profile" %} (work){% endif %}</a></li>
               {% endif %}{% endfor %}

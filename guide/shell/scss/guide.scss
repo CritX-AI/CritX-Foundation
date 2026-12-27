@@ -418,13 +418,16 @@ svg {
     margin: 0;
   }
 
+  li a {
+    border: 1px solid transparent;
+  }
+
   a {
     display: block;
     padding: 0.375rem 0.5rem 0.375rem 0.875rem;
     border-radius: var(--radius-control);
     color: var(--half-ink);
     text-decoration: none;
-    background: linear-gradient(var(--signal) 0 0) 0 50% / 0 6px no-repeat;
     transition: color 120ms ease;
 
     &:hover {
@@ -433,16 +436,35 @@ svg {
     }
 
     &[aria-current="page"] {
-      color: var(--context-ink);
-      background-size: 6px 6px;
+      color: var(--section-ink);
+      background: var(--section-plane);
+      border-color: var(--section-line);
+      font-weight: 600;
     }
+  }
+}
+
+.section-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+}
+
+.nav-group[data-section],
+.file-list > summary[data-section] {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--section-ink);
+
+  &[hidden] {
+    display: none;
   }
 }
 
 .nav-group {
   margin: 1.25rem 0 0.25rem;
   padding: 0 0.25rem;
-  color: var(--ink);
   font-size: 0.78rem;
   font-weight: 650;
   letter-spacing: 0.02em;
@@ -453,7 +475,6 @@ svg {
   }
 }
 
-.nav-group[hidden],
 .docs-navigation li[hidden] {
   display: none;
 }
@@ -679,11 +700,31 @@ svg {
   margin-top: 1.25rem;
   overflow-wrap: anywhere;
 
-  summary {
+  > summary {
     cursor: pointer;
-    padding: 0.65rem 0.5rem;
-    color: var(--context-ink);
+    min-height: var(--target-min);
+    padding: 0.65rem 0.5rem 0.65rem 0.25rem;
     font-weight: 600;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    // Flex layout replaces the native disclosure marker.
+    &::after {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-inline-start: auto;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(-45deg);
+    }
+  }
+
+  &[open] > summary::after {
+    transform: rotate(45deg);
   }
 }
 
@@ -765,7 +806,7 @@ svg {
       height: 2px;
       pointer-events: none;
       background:
-        linear-gradient(var(--signal) 0 0) 0 0 / 1.75rem 2px no-repeat,
+        linear-gradient(var(--section-ink, var(--signal)) 0 0) 0 0 / 1.75rem 2px no-repeat,
         linear-gradient(110deg, var(--identity-first), var(--seam-mid) 52%, var(--identity-second)) 0 0 / 100% 1px no-repeat;
       mask-image: linear-gradient(to right, #000 calc(100% - min(22%, 8rem)), transparent);
     }
@@ -1342,6 +1383,10 @@ pre .tk-prompt {
       padding: 0.5rem 1rem;
       color: var(--ink);
       font-weight: 600;
+
+      .pager-label {
+        color: var(--section-ink);
+      }
     }
 
     > nav {

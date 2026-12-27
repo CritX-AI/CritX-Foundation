@@ -25,6 +25,20 @@
   --amethyst: #6344a6;
   --carmine: #b02a4a;
 
+  // Guide sections: glacier, verdigris, amber, iris
+  --core-ink: #125492;
+  --core-plane: #d1e6fc;
+  --core-line: #215c94;
+  --mechanisms-ink: #006155;
+  --mechanisms-plane: #c9eee4;
+  --mechanisms-line: #0b6559;
+  --records-ink: #784900;
+  --records-plane: #fce9bd;
+  --records-line: #804f06;
+  --files-ink: #5041a0;
+  --files-plane: #e5e2ff;
+  --files-line: #564aa2;
+
   // Semantic roles
   --signal: var(--cobalt);
   --focus: #004e66;
@@ -115,6 +129,20 @@
   --verdigris: #4db8a3;
   --amethyst: #b79cf2;
   --carmine: #ea7b95;
+
+  // Guide sections: glacier, verdigris, amber, iris
+  --core-ink: #8dcaff;
+  --core-plane: #102f4b;
+  --core-line: #68adf2;
+  --mechanisms-ink: #60d9bc;
+  --mechanisms-plane: #0c362f;
+  --mechanisms-line: #47b395;
+  --records-ink: #ffca65;
+  --records-plane: #392b10;
+  --records-line: #dba646;
+  --files-ink: #bcb2ff;
+  --files-plane: #282647;
+  --files-line: #9b94f4;
 
   // Semantic roles
   --signal: var(--cobalt);
@@ -215,4 +243,35 @@
 
 :root[data-theme="light"] {
   @include light-tokens;
+}
+
+// The chapter inherits its palette from html. Each navigation group sets its own.
+[data-section="core"] {
+  --section-ink: var(--core-ink);
+  --section-plane: var(--core-plane);
+  --section-line: var(--core-line);
+}
+
+[data-section="mechanisms"] {
+  --section-ink: var(--mechanisms-ink);
+  --section-plane: var(--mechanisms-plane);
+  --section-line: var(--mechanisms-line);
+}
+
+[data-section="records"] {
+  --section-ink: var(--records-ink);
+  --section-plane: var(--records-plane);
+  --section-line: var(--records-line);
+}
+
+[data-section="files"] {
+  --section-ink: var(--files-ink);
+  --section-plane: var(--files-plane);
+  --section-line: var(--files-line);
+}
+
+[data-section="more"] {
+  --section-ink: var(--half-ink);
+  --section-plane: var(--surface);
+  --section-line: var(--line-strong);
 }
