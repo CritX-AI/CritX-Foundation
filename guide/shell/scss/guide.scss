@@ -749,8 +749,25 @@ svg {
   }
 }
 
+:is(.cx-nobr, .nobr, [data-nobr]) {
+  white-space: nowrap;
+}
+
+:is(.docs-navigation, .page-contents, .page-pager) a {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-wrap: pretty;
+}
+
+.file-list ul a {
+  overflow-wrap: break-word;
+}
+
 .guide-article {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
   min-width: 0;
 
   > p,
