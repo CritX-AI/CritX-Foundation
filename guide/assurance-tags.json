@@ -1,6 +1,5 @@
 {
   "home": ["G1", "G20"],
-  "values": ["G1"],
   "assurance-driven-design": ["G21", "CG5", "assurance:ADD"],
   "compare": ["G6", "G8"],
   "wire": ["G2", "G5", "G8", "G25"],

@@ -52,7 +52,7 @@ class TraceParser(argparse.ArgumentParser):
 
     def error(self, message: str) -> None:
         # Argparse can include arbitrary argument values in its message.
-        super().error("supply both --regen and --cert with executable paths, or neither; see --help")
+        super().error("use --regen and --cert together for import, optionally with --receipts; see --help")
 
 
 def location(path: Path, line: int) -> str:
@@ -65,12 +65,25 @@ def criterion_id(group, ordinal):
     return f"{group}-{digits}"
 
 
+def alias_id(tag: str) -> str:
+    group, ordinal = tag.rsplit("-", 1)
+    return f"{group.replace('FND-', 'REQ-FND', 1)}-{int(ordinal)}"
+
+
 def definitions(text):
     groups, criteria = {}, {}
     group = None
     ordinal = 0
     for number, line in enumerate(text.splitlines(), 1):
-        if line.startswith("### "):
+        line = line.lstrip(" \t")
+        # A group has one contiguous table. A new group may follow its last row directly.
+        if ordinal and not line.startswith("|"):
+            group, ordinal = None, 0
+        if line.startswith(("# ", "## ", "####")):
+            if group and not ordinal:
+                raise ValueError(f"{RECORD}:{number}: no requirements for {group}")
+            group, ordinal = None, 0
+        elif line.startswith("### "):
             match = re.fullmatch(rf"### (?:`({GROUP_ID})`|({GROUP_ID})) — .+", line)
             ident = (match[1] or match[2]) if match else None
             if ident in groups:
@@ -102,9 +115,9 @@ def definitions(text):
             criteria[ident] = group, acceptance, strength
         elif group and line.startswith("Tagged modules: "):
             groups[group].update(re.findall(r"`([\w-]+(?:::\w+)+)`", line))
-    if not group:
+    if not groups:
         raise ValueError("no requirements")
-    if not ordinal:
+    if group and not ordinal:
         raise ValueError(f"{RECORD}: no requirements for {group}")
     return groups, criteria
 
@@ -279,8 +292,8 @@ def check_import(record, expected):
             raise ValueError(f"{ident}: expected imported strength {strength}")
 
 
-def examine(regen, cert, originals, criteria):
-    aliases = {tag: {"id": tag.replace("FND-", "REQ-FND", 1)} for tag in criteria}
+def examine(regen, cert, originals, criteria, receipts=None):
+    aliases = {tag: {"id": alias_id(tag)} for tag in criteria}
     files = originals | {Path("aliases.json"): json.dumps(aliases, sort_keys=True).encode()}
     scratch = Path(tempfile.gettempdir()).resolve()
     with tempfile.TemporaryDirectory(dir=ROOT.parent if scratch.is_relative_to(ROOT) else scratch) as tmp:
@@ -291,6 +304,10 @@ def examine(regen, cert, originals, criteria):
         record = subprocess.check_output([regen, "requirement-set", "--root", str(root), "--input",
                                           RECORD.as_posix(), "--format", "markdown",
                                           "--mapping", "aliases.json", "--emit", "set"], cwd=root)
+        if receipts is not None:
+            receipts.mkdir()
+            (receipts / "aliases.json").write_bytes(files[Path("aliases.json")])
+            (receipts / "set.json").write_bytes(record)
         expected = {aliases[tag]["id"]: strength for tag, (_, _, strength) in criteria.items()}
         check_import(record, expected)
         write_result(f"Imported {len(expected)} requirements: " +
@@ -317,17 +334,29 @@ def examine(regen, cert, originals, criteria):
         entries = [binding(key, files[key]) for key in sorted(files, key=Path.as_posix)]
         inventory = root / "inventory.json"
         inventory.write_text(json.dumps({"format": "critx.inventory/1", "entries": entries}), encoding="utf-8")
-        subprocess.run([cert, "audit", str(inventory), "--format", "text"], check=True)
-        subprocess.run([cert, "assess", "--input", str(inventory), "--policy", policy_key.as_posix(),
-                        "--format", "text"], check=True)
+        if receipts is not None:
+            (receipts / inventory.name).write_bytes(inventory.read_bytes())
+            for key in {Path("policy.json"), policy_key}:
+                (receipts / key).write_bytes(files[key])
+        for operation, arguments in (
+            ("audit", [str(inventory)]),
+            ("assess", ["--input", str(inventory), "--policy", policy_key.as_posix()]),
+        ):
+            command = [cert, operation, *arguments, "--format"]
+            if receipts is None:
+                subprocess.run([*command, "text"], check=True)
+            else:
+                with (receipts / f"cert-{operation}.json").open("xb") as output:
+                    subprocess.run([*command, "json"], stdout=output, check=True)
 
 
 def main() -> None:
     parser = TraceParser(prog="check_trace.py", description=__doc__)
     parser.add_argument("--regen", type=Path, help="requirement-set importer executable")
     parser.add_argument("--cert", type=Path, help="inventory examiner executable")
+    parser.add_argument("--receipts", type=Path, help="new directory for import and CERT records")
     args = parser.parse_args()
-    if bool(args.regen) != bool(args.cert):
+    if bool(args.regen) != bool(args.cert) or (args.receipts and not args.regen):
         parser.error("supply both --regen and --cert, or neither")
     originals = {RECORD: (ROOT / RECORD).read_bytes()}
     groups, criteria = definitions(decode(RECORD, originals[RECORD]))
@@ -362,7 +391,7 @@ def main() -> None:
             originals[path] = data
     check(groups, criteria, links)
     if args.regen:
-        examine(args.regen.resolve(), args.cert.resolve(), originals, criteria)
+        examine(args.regen.resolve(), args.cert.resolve(), originals, criteria, args.receipts)
 
 
 def decode(path: Path, data: bytes) -> str:
@@ -381,7 +410,7 @@ if __name__ == "__main__":
                      "audit": "CERT audit", "assess": "CERT assessment"}[exc.cmd[1]]
         sys.exit(f"trace: error: {operation} failed (status {exc.returncode}); check its diagnostics and inputs")
     except OSError as exc:
-        sys.exit(f"trace: error: cannot access input, scratch directory or executable: {exc.strerror}; "
+        sys.exit(f"trace: error: cannot access input, scratch directory, receipts or executable: {exc.strerror}; "
                  "check paths, permissions and free space")
     except ValueError as exc:
         sys.exit(f"trace: error: {exc}; check the requirement record and source tags")

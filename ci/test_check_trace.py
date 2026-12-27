@@ -39,6 +39,30 @@ class TraceRefusals(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "expected strength"):
                 definitions(record.replace("![](ranks/v4.svg) `V4`", bad))
 
+    def test_import_aliases_keep_group_padding_only(self):
+        alias_id = trace["alias_id"]
+        self.assertEqual(alias_id("FND-01-1"), "REQ-FND01-1")
+        self.assertEqual(alias_id("FND-08-01"), "REQ-FND08-1")
+        _, criteria = definitions((ROOT / RECORD).read_text(encoding="utf-8"))
+        aliases = {alias_id(tag) for tag in criteria}
+        self.assertEqual(len(criteria), 33)
+        self.assertEqual(len(aliases), len(criteria))
+        for alias in aliases:
+            self.assertRegex(alias, r"^REQ-FND[0-9]{2}-[1-9][0-9]*$")
+
+    def test_requirement_after_verification_strengths_has_no_group(self):
+        record = (ROOT / RECORD).read_text(encoding="utf-8")
+        row = next(line for line in record.splitlines() if line.startswith("| FND-09-04 |"))
+        with self.assertRaisesRegex(ValueError, "missing group for requirement"):
+            definitions(record.replace(row, "") + "\n" + row)
+
+    def test_requirement_cannot_resume_after_table_ends(self):
+        record = (ROOT / RECORD).read_text(encoding="utf-8")
+        row = "| FND-09-04 |"
+        for boundary in ("", "Trailing prose.", "#### Notes", "##### Notes"):
+            with self.subTest(boundary=boundary), self.assertRaisesRegex(ValueError, "missing group for requirement"):
+                definitions(record.replace(row, boundary + "\n" + row))
+
     def test_import_preserves_strength_per_id(self):
         expected = {"REQ-FND01-1": "V4", "REQ-FND01-2": "V5"}
         first, second = ({"id": ident, "strength": strength} for ident, strength in expected.items())
@@ -165,6 +189,13 @@ class TraceRefusals(unittest.TestCase):
         self.assertEqual(result.stdout, b"")
         self.assertIn(b"--regen", result.stderr)
         self.assertNotIn(b"private", result.stderr)
+
+    def test_receipts_require_import_tools(self):
+        result = subprocess.run([sys.executable, "-B", "ci/check_trace.py", "--receipts", "receipts"],
+                                cwd=ROOT, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"--regen and --cert", result.stderr)
 
     @unittest.skipUnless(hasattr(signal, "SIGXFSZ"), "requires a process file size limit")
     def test_scratch_write_failure_is_not_stdout(self):

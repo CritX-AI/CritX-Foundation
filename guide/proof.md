@@ -100,13 +100,15 @@ A single sample or row covers only that observation. Check the population and ad
 
 ### Scope of the mechanical checks
 
-The [decision functions](file-formal-rs.md) operate on supplied facts without allocation. The adjacent Kani harnesses check both authority widths, the three-level order, outcome priority, inclusive signed limits and optional 64-bit timing observations. Timing uses saturating subtraction in production and widened addition in the harness. Digest equality and functional agreement enter the decision as Boolean observations.
+Protocol defines 9 Kani harnesses with 28 `kani::cover!` sites. [`formal.rs`](file-formal-rs.md) contains 7 harnesses with 23 sites for the decision functions. [`verification.rs`](file-verification-rs.md) contains 2 harnesses with 5 sites for replay admission, including the effect of a missing unwinding or axiom check.
 
-For a valid decimal scale, each factor of ten adds one trailing zero bit. The conversion applies that many checked shifts by a decimal place. Kani checks scale membership for every unsigned 64-bit value and one decimal shift for every pair of signed 64-bit inputs. It checks composition at all ten scales for every signed 8-bit coefficient and both signed 64-bit endpoints. The shift proof establishes strict order when both results fit.
+The decision functions operate on supplied facts without allocation. The harnesses specify both authority widths, the three-level order, outcome priority, inclusive signed limits and optional 64-bit timing observations. Timing uses saturating subtraction in production and widened addition in the harness. Digest equality and functional agreement enter the decision as Boolean observations.
 
-The [finite agreement tests](file-formal-agreement-rs.md) enumerate the authority bits, three gate statuses, 32 replay inputs, outcome pairs and environment triples. Timing combinations include absent readings, zero through three microseconds and the unsigned maximum, with every positive deadline in that set, every overhead limit, both deadline policies and an omitted budget. Channel checks include one-sided limits and the first values on either side of each signed overflow boundary.
+For a valid decimal scale, each factor of ten adds one trailing zero bit. The conversion applies that many checked shifts by a decimal place. The harnesses quantify over every unsigned 64-bit value for scale membership and every pair of signed 64-bit inputs for one decimal shift. They assert strict order when both results fit. The composition check uses all ten scales for every signed 8-bit coefficient and both signed 64-bit endpoints.
 
-These bounds cover the decisions. The [reader tests](file-instrumentation-equivalence-rs.md) check the extraction of observations from supplied bytes. The [Wire proof results](assurance.md) have a separate input manifest.
+The 4 finite-table agreement tests in [`formal_agreement.rs`](file-formal-agreement-rs.md) enumerate the authority bits, three gate statuses, 32 replay inputs, outcome pairs and environment triples. Timing combinations include absent readings, zero through three microseconds and the unsigned maximum, with every positive deadline in that set, every overhead limit, both deadline policies and an omitted budget. Channel checks include one-sided limits and the first values on either side of each signed overflow boundary.
+
+The [assurance case](assurance.md) binds these Protocol sources as design evidence. To establish execution, examine Kani receipts for proof verdicts and satisfied covers and JUnit reports for completed tests. The [reader tests](file-instrumentation-equivalence-rs.md) check the extraction of observations from supplied bytes. Wire proof results have a separate input manifest.
 
 ## Compare an independent replay
 

@@ -2,18 +2,13 @@
 
 To check a delivery offline, you need to know which bytes a tool examined, which operating conditions it covered and which results remain open. CritX Foundation provides two Rust libraries for that work. `critx-wire` binds original files and bounds decoding. `critx-protocol` checks lifecycle records, verification recipes, target measurements and paired execution traces. Both libraries operate on bytes supplied by the caller.
 
-## Design philosophy: core values and assurance-driven design
+## Core philosophy
 
-Foundation anchors every wire format and protocol validator in two linked principles documented under **Core and values** in the [interactive guide](guide/home.md):
+[Assurance-driven design](guide/assurance-driven-design.md) starts with a claim, its operating assumptions and an observation that would disprove it. The delivery identifies the evidence for that claim so an examiner can check the same originals offline.
 
-- **[Core values](guide/values.md):**
-  - **Integrity:** Bind every artifact reference to exact UTF-8 or binary sequences and keep failed, refused, and unexamined states distinct so gaps remain visible.
-  - **Respect:** Enforce local offline verification, selective-disclosure commitment packets for private identifiers, and non-coercive interfaces with zero behavioral telemetry.
-  - **Discernment:** Separate raw observations from derived verdicts, bounded formal harnesses from universal claims, and automated checks from human authority.
-  - **Balance:** Enforce upfront resource ceilings before untrusted inputs allocate unbounded memory, scaling verification rigor with consequence and reversibility.
-- **[Assurance-driven design](guide/assurance-driven-design.md):** Treat every consequential or severe change as an explicit assurance delta. Freeze the falsifiable claim, operating assumptions, and a discriminating counter-observation before editing code; propagate the change deterministically across [ReGen](https://regen.critx.ai/) projections and [CritX Workflow](https://critx.ai/workflow/) repository graphs; and package the delivery as a non-self-authorizing `critx.add-bundle/1` inventory that [CritX CERT](https://critx.ai/cert/) verifies offline without invoking any producer.
+[`critx-wire`](guide/wire.md) records each file's logical key, length and SHA-256 digest of the raw bytes in an inventory. [`critx-protocol`](crates/critx-protocol/README.md) provides the schemas and readers for the records that use those bindings. The [`critx.add-bundle/1` reader](crates/critx-protocol/src/add.rs) checks gate declarations and evidence references while keeping Domain Acceptance and release authorization separate from the results.
 
-See [Engineering culture](https://critx.ai/guidelines/culture/) in the CritX development guidelines for the team, interface, and review practices built on these principles.
+The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/).
 
 ## Core intention and use cases
 
@@ -163,7 +158,7 @@ test equal_length_originals_bind_only_to_their_own_digest ... ok
 | --- | --- | --- |
 | ![](docs/ranks/v2.svg) `V2` | Protocol scenarios check selected views, reviews, delivery, ADD handoffs, release authorization, measurements and paired traces. The standalone consumer checks golden encodings. | [Protocol tests](crates/critx-protocol/tests/), [consumer](fixtures/consumer/) |
 | ![](docs/ranks/v3.svg) `V3` | Boundary tests exercise parser and inventory limits. Five libFuzzer targets cover `json`, `inventory`, `packet`, `codec`, and `lifecycle`. Native suites include consumer runs with and without `arbitrary_precision`. | [Wire tests](crates/critx-wire/tests/), [fuzz/run.sh](fuzz/run.sh), [ci.yml](.github/workflows/ci.yml) |
-| ![](docs/ranks/v4.svg) `V4` | Kani 0.68.0 proved all 158 selections across 96 harnesses. The 62 kernel harnesses passed both standalone and in the full Wire module graph. | [Wire proof guide](crates/critx-wire/proofs/README.md), [kani.tsv](crates/critx-wire/proofs/results/kani.tsv) |
+| ![](docs/ranks/v4.svg) `V4` | On the frozen Wire inputs, Kani 0.68.0 proved the assertions in 158 selections across 96 harnesses. Only 25 primitive selections record satisfied covers, 72 in total. | [Wire proof guide](crates/critx-wire/proofs/README.md), [kani.tsv](crates/critx-wire/proofs/results/kani.tsv) |
 | ![](docs/ranks/v5.svg) `V5` | Lean 4.33.0 checked 153 theorems and 82 examples without `sorryAx`. Rust and Lean agreed on all 1,982,450 cases across 30 enumerated domains, including refusals. | [lean.tsv](crates/critx-wire/proofs/results/lean.tsv), [agreement.tsv](crates/critx-wire/proofs/results/agreement.tsv) |
 
 **Verification strengths:** ![](docs/ranks/v2.svg) `V2` — Example-tested; ![](docs/ranks/v3.svg) `V3` — Systematically tested; ![](docs/ranks/v4.svg) `V4` — Bounded proof; ![](docs/ranks/v5.svg) `V5` — Tied model proof ([CritX guidelines](https://critx.ai/guidelines/assurance/#verification-strength)).
@@ -172,13 +167,19 @@ Workspace, documentation, and consumer tests ran on Linux x86_64 (kernel 7.3, gl
 
 `ArtifactSet::bind_bytes` checks the original at the expected key against its recorded byte length and SHA-256 digest; `ArtifactSet::bind` also validates format-ID syntax. Callers select typed decoders and limits explicitly, authenticate authors or signers, decide Domain Acceptance, and authorize or execute releases.
 
-Kani checks primitives and kernel functions on constructed inputs, excluding full Serde parsing, packet adapters, and SHA-256 computation. Lean proves model properties that transfer to Rust only where the enumerated agreement suite exhausts the stated domain; it does not supply a general Rust refinement proof.
+For goal `G13`, solution `Sn21` binds the [`wire-ascii` reference proof](crates/critx-wire/proofs/results/kani-wire-ascii-proved.json) through 257 bytes with label `field`. Its 5 satisfied covers count toward the 72 above. The other 133 selections record zero satisfied covers.
 
-Revision 12 of the [assurance case](assurance-case.json) links 48 solutions to design, tests and proof records. The [Wire proof manifest](crates/critx-wire/proofs/results/inputs.sha256) identifies the frozen inputs. The [shared schemas](guide/wire.md) and [evidence decisions](guide/proof.md) live in Protocol. Their [criteria](docs/requirements.md) retain V2 evidence. The design case excludes target-platform release execution, Domain Acceptance and publication under `AoU-5`.
+The new `kani::cover!` witnesses in [`custody.rs`](crates/critx-wire/src/kernel/custody.rs) and [`bounded.rs`](crates/critx-wire/src/bounded.rs) and the remaining standalone kernel harnesses await fresh Linux Kani replay under [`proof-tools.toml`](proof-tools.toml). V4 reachability across all 158 selections remains open.
+
+Kani checks constructed inputs to primitives and kernel functions. Full Serde parsing, packet adapters and SHA-256 computation lie outside those bounds. Lean results transfer to Rust only where the agreement suite exhausts the stated domain.
+
+Revision 13 of the [assurance case](assurance-case.json) links 48 solutions to design, tests and proof records. The [Wire proof manifest](crates/critx-wire/proofs/results/inputs.sha256) identifies the frozen inputs. The design case excludes target-platform release execution, Domain Acceptance and publication under `AoU-5`.
+
+Protocol defines 9 Kani harnesses with 28 `kani::cover!` sites. [`formal.rs`](crates/critx-protocol/src/formal.rs) contains 7 harnesses with 23 sites for the decision functions. [`verification.rs`](crates/critx-protocol/src/verification.rs) contains 2 harnesses with 5 sites for replay admission. [`formal_agreement.rs`](crates/critx-protocol/tests/formal_agreement.rs) defines 4 finite-table agreement tests. The case binds these sources as design evidence. Establishing execution requires separate Kani and JUnit receipts. The [Protocol criteria](docs/requirements.md) retain V2 strength.
 
 ## Build the offline interactive guide
 
-The [offline guide](guide/home.md) presents Foundation's design philosophy, core values, assurance-driven design loop, enabling mechanisms, GSN assurance diagram, downloadable fixture originals, and browser-free text inventory (`agents/all.txt`).
+The [offline guide](guide/home.md) presents Foundation's design philosophy, assurance-driven design loop, enabling mechanisms, GSN assurance diagram, downloadable fixture originals, and browser-free text inventory (`agents/all.txt`).
 
 Prerequisites: the pinned Rust toolchain, a populated Cargo cache, and ReGen 2.2+ (default features, or at least `documentation` and `scss`). Replace `REGEN_BIN` with the ReGen executable and `NEW_STAGE` with a directory that does not yet exist under an existing parent.
 
@@ -226,6 +227,8 @@ Run both consumer configurations on each tested system; neither crate has platfo
 - **Requirement trace (`ci/check_trace.py`)** requires Python 3.11+ and Git. It checks Rust `Implements:` and `Verifies:` tags and the module mappings for proof-bound Wire sources against `docs/requirements.md`. It scans tracked and non-ignored untracked Rust files outside `target/` and `.dd-12/`, so you can check new modules and tests before staging them. It rejects misplaced tags, gaps in numbering, invalid verification strengths, and missing links.
 
   In import and audit mode (`--regen` with default features or `imports`, and `--cert` with the `cli` feature), ReGen imports the Markdown requirement rows and generated ID map into a requirement set. The checker compares each imported ID and strength with the record. CritX CERT audits the scratch inventory and checks the imported set's source and mapping bindings.
+
+  Add `--receipts NEW_DIR` to retain the mapping, imported set, inventory, policies and JSON audit and assessment records in a new directory. CI archives these files alongside the trace output and the CERT examinations of the JUnit reports and assurance case. Treat partial files from a failed run as diagnostics.
 
   Neither mode establishes test execution, freshness, or achieved strength. The checker exits with `0` on completion, `1` on a mismatch, tool failure, or I/O error, and `2` on invalid arguments. On failure, disregard partial stdout and read stderr.
 

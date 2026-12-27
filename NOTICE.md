@@ -10,8 +10,7 @@ See each crate's `NOTICE.md` for its package contents. Upstream components retai
 their own licenses and attributions. This notice grants no trademark rights or
 publication authority.
 
-The Foundation guide chapters — including core values adapted from
-`jan.toennemann.net/about` — are first-party works by Jan Toennemann under
+The Foundation guide chapters are first-party works by Jan Toennemann under
 the [Sustainable Use License 1.0](LICENSE).
 
 The [guide shell](guide/shell/NOTICE.txt) adapts MIT-licensed shell code from

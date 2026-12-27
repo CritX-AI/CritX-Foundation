@@ -1,6 +1,6 @@
 # Foundation assurance case
 
-Revision 12 of [assurance-case.json](file-assurance-case.md) links 48 solutions (`Sn1` through `Sn48`) to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
+Revision 13 of [assurance-case.json](file-assurance-case.md) links 48 solutions (`Sn1` through `Sn48`) to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
 
 ## Scope and authority boundaries
 

@@ -20,9 +20,9 @@ Select a file in the diagram to inspect its neighbors. Double-click, double-tap,
 
 ## How byte comparison enables the rest of Foundation
 
-Exact byte identity is the lowest-level mechanism behind CritX's [design philosophy](home.md), [core values](values.md), and [assurance-driven design](assurance-driven-design.md). Once two equal-value files retain distinct digests, higher-level readers can verify multi-file deliveries without trusting intermediate producers:
+In [assurance-driven design](assurance-driven-design.md), the same comparison ties a claim to the files an examiner checked. If any file changes, the recorded digest lets the next examiner identify which evidence needs review.
 
-- Use `critx-wire` to [seal flat inventories or selective-disclosure packets](wire.md) under [upfront parser limits](limits.md).
-- Add `critx-protocol` to [trace multi-view decisions and ADD handoffs](lifecycle.md), [check quoted review spans](review.md), or [decode pinned proof receipts](proof.md).
+- Use `critx-wire` to [record SHA-256 digests of the raw bytes in an inventory](wire.md) under [explicit reader limits](limits.md).
+- Use the schemas and readers in `critx-protocol` to [trace decisions and `critx.add-bundle/1` handoffs](lifecycle.md), [check quoted review spans](review.md) or [decode proof receipts](proof.md).
 
-These pages bind Foundation's golden test fixtures. Matching bytes confirm that a file equals the original a record names; callers still choose the expected reader, judge the technical evidence, and decide whether an action is authorized.
+The caller selects the reader and judges whether the evidence supports the claim. See Foundation's [design philosophy](home.md) and the CritX guidelines on [core values and engineering culture](https://critx.ai/guidelines/culture/).

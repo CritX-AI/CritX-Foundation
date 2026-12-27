@@ -414,7 +414,6 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
     };
     for (id, title) in [
         ("home", "Design philosophy and use cases"),
-        ("values", "Core values"),
         ("assurance-driven-design", "Assurance-driven design"),
         ("compare", "Compare two files"),
         ("wire", "Inventories and packets"),

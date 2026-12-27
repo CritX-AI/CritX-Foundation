@@ -1,13 +1,14 @@
 # Design philosophy and use cases
 
-Engineering teams building dependable software face a compounding verification gap: requirements and deployment models fracture across incompatible tools, coding agents generate and reformat code faster than reviewers can inspect it, and green pipeline summaries routinely mask skipped tests or unstated operating bounds. CritX Foundation (`critx-wire` and `critx-protocol`) anchors the CritX suite around one premise: system and agent capabilities should scale only as fast as teams can verify them against unmodified original bytes, while keeping technical judgment and release authority strictly human.
+To reuse a review or a test result, you need to know which files it covered and whether the delivery still contains those exact bytes. Foundation lets you check both the originals and the records that refer to them offline.
 
-## Core philosophy: values and assurance-driven design
+## Core philosophy
 
-Two linked chapters under **Core and values** define why Foundation separates raw byte identity, bounded decoding, verification evidence, and human authority:
+In [assurance-driven design](assurance-driven-design.md), state the claim, its operating assumptions and an observation that would overturn it before changing the implementation. Record which checks address the claim and which questions remain open.
 
-- [Core values](values.md) ground every contract in **Integrity** (unmodified byte bindings and distinct failure, refusal, and unexamined states), **Respect** (local offline custody, selective-disclosure commitment vaults, and non-coercive tooling), **Discernment** (strict boundaries between automated observations, bounded formal proofs, and human decisions), and **Balance** (upfront parser budgets and rigor scaled to consequence).
-- [Assurance-driven design](assurance-driven-design.md) turns those values into an operational engineering loop: state a falsifiable claim, explicit assumptions, and a discriminating counter-observation before editing code; propagate changes deterministically across projections and repository graphs; and examine the sealed [`critx.add-bundle/1`](file-add-bundle.md) delivery offline without trusting producer assertions.
+`critx-wire` binds each original in an [inventory](wire.md) by logical key, byte length and SHA-256 of the raw bytes. `critx-protocol` defines the schemas and readers for records such as [`critx.add-bundle/1`](file-add-bundle.md). Its reader checks gate declarations and evidence references. Domain Acceptance and release authorization remain with the responsible people.
+
+The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/) behind these practices.
 
 ```regen-diagram
 {
@@ -83,7 +84,7 @@ The remainder of this guide is organized around the concrete mechanisms in `crit
 | Cross-view lifecycles | [Trace a decision](lifecycle.md) | How plans, critic verdicts, runs, `critx.add-bundle/1` handoffs, and release authorizations stay distinct across baseline, attempt, and delivery views. |
 | Quoted human reviews | [Check a saved review](review.md) | How `critx.review/1` ties findings and waivers to exact file revisions and quoted regions so unreviewed edits cannot inherit prior sign-off. |
 | Verification and target evidence | [Examine recorded results](proof.md) | Match reports to recipes, check scaled samples and compare instrumented and uninstrumented traces for the same stimuli. |
-| Self-applied argument | [Assurance case](assurance.md) | How revision 12 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |
+| Self-applied argument | [Assurance case](assurance.md) | How revision 13 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |
 | Complete fixture audit | [Evidence gaps](gaps.md) and [All files](catalog.md) | Every `Match`, `Stale`, and `Missing` binding across the selected originals, paired with downloadable raw bytes and `agents/all.txt`. |
 
-See [Engineering culture](https://critx.ai/guidelines/culture/) in the CritX development guidelines for the daily team, interface, and review practices built on this foundation. CritX Foundation is licensed under the [Sustainable Use License 1.0](../LICENSE).
+CritX Foundation is licensed under the [Sustainable Use License 1.0](../LICENSE).

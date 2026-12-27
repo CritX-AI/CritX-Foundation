@@ -139,7 +139,7 @@ def check_case(args: argparse.Namespace) -> None:
     if args.input is not None:
         inv_key = validate_rel_key(args.input)
         subprocess.run(
-            [cert, "assurance-case-check", case_key, "--input", inv_key, "--format", "text"],
+            [cert, "assurance-case-check", case_key, "--input", inv_key, "--format", args.format],
             cwd=repo,
             check=True,
         )
@@ -159,7 +159,7 @@ def check_case(args: argparse.Namespace) -> None:
             encoding="utf-8",
         )
         subprocess.run(
-            [cert, "assurance-case-check", case_key, "--input", "inventory.json", "--format", "text"],
+            [cert, "assurance-case-check", case_key, "--input", "inventory.json", "--format", args.format],
             cwd=stage,
             check=True,
         )
@@ -180,7 +180,7 @@ def check_junit(args: argparse.Namespace) -> None:
         shutil.copyfile(discovery, stage / "discovery.json")
         shutil.copyfile(report, stage / "junit.xml")
         subprocess.run(
-            [cert, "test", "junit.xml", "--reader", "junit", "--discovery", "discovery.json", "--format", "text"],
+            [cert, "test", "junit.xml", "--reader", "junit", "--discovery", "discovery.json", "--format", args.format],
             cwd=stage,
             check=True,
         )
@@ -204,6 +204,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_case = sub.add_parser("case", help="Check a Dialectical GSN /2 assurance case offline")
     p_case.add_argument("--cert", type=Path, help="critx-cert executable path")
+    p_case.add_argument("--format", choices=("text", "json"), default="text")
     p_case.add_argument("--repo", type=Path, default=Path("."), help="repository root")
     p_case.add_argument("--case", default="assurance-case.json", help="relative case path")
     p_case.add_argument("--input", help="existing relative critx.inventory/1 path")
@@ -212,6 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_junit = sub.add_parser("junit", help="Check JUnit execution report against test discovery")
     p_junit.add_argument("--cert", type=Path, help="critx-cert executable path")
+    p_junit.add_argument("--format", choices=("text", "json"), default="text")
     p_junit.add_argument("--discovery", type=Path, required=True, help="nextest JSON or critx.test-discovery/1 file")
     p_junit.add_argument("--report", type=Path, required=True, help="JUnit XML report")
     p_junit.set_defaults(func=check_junit)

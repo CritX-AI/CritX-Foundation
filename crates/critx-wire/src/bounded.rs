@@ -481,6 +481,18 @@ mod proofs {
             failure: RefCell::new(None),
         };
         let result = budget.node::<Rejected>(depth);
+        kani::cover!(
+            result.is_ok() && remaining > 0 && budget.remaining.get() == remaining - 1,
+            "admission charges one node"
+        );
+        kani::cover!(
+            result.is_err() && depth > maximum_depth && remaining > 0,
+            "depth ceiling"
+        );
+        kani::cover!(
+            result.is_err() && depth <= maximum_depth && remaining == 0,
+            "node budget exhausted"
+        );
         if depth <= maximum_depth && remaining > 0 {
             assert!(result.is_ok());
             assert_eq!(budget.remaining.get(), remaining - 1);

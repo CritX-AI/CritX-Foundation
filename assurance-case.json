@@ -6,8 +6,8 @@
     "subject": "Original bindings, bounded decoders, shared schemas, lifecycle validation and evidence decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 12,
-      "predecessor_sha256": "sha256:26f8bb9aff0f830bc9d1a23ca9a6478964334464598f04b51dd3fa4ffaa086b6"
+      "number": 13,
+      "predecessor_sha256": "sha256:28ce46f09efa7b15da23fd45e9cf9d4a2542c91809909e4bfd0f22cfcea46f09"
     },
     "modules": []
   },
@@ -32,7 +32,7 @@
     {
       "id": "C3",
       "kind": "context",
-      "statement": "Wire proof results apply to the frozen inputs listed in the Wire manifest. The Protocol case binds the decision code, Kani harnesses and finite agreement tests as design evidence. Their scope excludes observation provenance, physical probe isolation, target qualification, Domain Acceptance and AoU-5 publication.",
+      "statement": "Wire proof results apply to the frozen inputs in the recorded manifest. For G22 and G26, the case binds Protocol source code for 9 Kani harnesses with 28 cover sites and 4 finite-table agreement tests as design evidence. It contains no Protocol Kani or JUnit run receipts. The scope excludes observation provenance, physical probe isolation, target qualification, Domain Acceptance and AoU-5 publication.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
@@ -227,7 +227,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-wire/src/bounded.rs",
-        "sha256": "sha256:f35ac9f6373c46a5f3cf962953155aed12e53ad6007c755c63dc925ba6f2b850",
+        "sha256": "sha256:b782c8132f94bcc7d24b2f387eaa03e28ea6bf7b0f5bfe29489520967b398a50",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -393,7 +393,7 @@
     {
       "id": "Sn25",
       "kind": "solution",
-      "statement": "VerificationRecipe and its authority boundary omit public deserialization. The reader checks caller limits, tool pins, formal obligations and consistent bindings before projecting inputs and recorded outputs. Replay admission requires five positive observations.",
+      "statement": "VerificationRecipe and its authority boundary omit public deserialization. The reader checks caller limits, tool pins, formal obligations and consistent bindings before projecting inputs and recorded outputs. Two Kani harnesses with 5 cover sites in verification.rs specify the five observations required for replay admission and the effect of missing unwinding or axiom checks.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -762,7 +762,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "docs/requirements.md",
-        "sha256": "sha256:727ded1f7f38e7c6f210fdc64a4a1e49c53ac990d3537891186e36c3ce1f532f",
+        "sha256": "sha256:c069ca67a8e7beed5b396d1f6e11f892dffa2ebab2eb89fc1cb9bdfdff1cd5d8",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -777,7 +777,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "ci/check_trace.py",
-        "sha256": "sha256:7244215f7c2bedea16e91e1c5472a6dac2071cad5f93a0114dad28bb0d74e0a8",
+        "sha256": "sha256:d1af8c96f79ab11aee4fa7962ef5fffe70d1a34fceef6178a816d4645ba1c849",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -939,7 +939,7 @@
     {
       "id": "Sn47",
       "kind": "solution",
-      "statement": "The allocation-free predicates and adjacent Kani harnesses cover both flag widths, all environment levels, signed limits, every signed 64-bit decimal step, composition for signed 8-bit values and both 64-bit endpoints at ten scales, and optional unsigned 64-bit timing observations.",
+      "statement": "The design in formal.rs defines 7 Kani harnesses with 23 cover sites for both flag widths, all environment levels, signed limits, every signed 64-bit decimal step, composition for signed 8-bit values and both 64-bit endpoints at ten scales, and optional unsigned 64-bit timing observations.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -954,7 +954,7 @@
     {
       "id": "Sn48",
       "kind": "solution",
-      "statement": "Finite tables compare gate and replay combinations, the environment order, inclusive bounds and scaled products with independent expectations. Paired rows cover equal and distinct digests, functional divergence, missing times, both deadline policies and widened overhead arithmetic.",
+      "statement": "The 4 finite-table agreement tests in formal_agreement.rs specify independent expectations for gate and replay combinations, environment order, inclusive bounds and scaled products. Paired rows address equal and distinct digests, functional divergence, missing times, both deadline policies and widened overhead arithmetic.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
