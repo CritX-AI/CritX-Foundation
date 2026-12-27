@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="308" viewBox="0 0 720 308" role="img" aria-labelledby="title desc">
+  <title id="title">Offline examination</title>
+  <desc id="desc">The examiner matches reports, measurements, and paired traces to independently selected originals and policy without running the producer.</desc>
+  <style>
+    text { font: 15px Arial, sans-serif; text-anchor: middle; fill: #141a21; }
+    rect { fill: #eceff3; stroke: #768596; stroke-width: 1.25; }
+    .heading { font-size: 16px; font-weight: 700; }
+    .focus, .flow { stroke: #0a5870; stroke-width: 2; }
+    .flow { fill: none; stroke-linejoin: round; marker-end: url(#arrow); }
+    .accent { fill: #0a5870; font-weight: 700; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f3f6fa; }
+      rect { fill: #151a21; stroke: #637283; }
+      .focus, .flow { stroke: #76ddff; }
+      .accent { fill: #76ddff; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path class="accent" d="M0 0 9 5 0 10Z"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="12" y="12" width="212" height="56" rx="6"/>
+    <text class="heading" x="118" y="46">Verification recipe</text>
+    <path class="flow" d="M225 40H258"/>
+    <rect x="260" y="12" width="218" height="56" rx="6"/>
+    <text x="369" y="45">Reports &amp; proof receipts</text>
+  </g>
+  <g>
+    <rect x="12" y="88" width="212" height="56" rx="6"/>
+    <text class="heading" x="118" y="122">Measurement campaign</text>
+    <path class="flow" d="M225 116H258"/>
+    <rect x="260" y="88" width="218" height="56" rx="6"/>
+    <text x="369" y="111">Sample counts</text>
+    <text x="369" y="131">&amp; channel limits</text>
+  </g>
+  <g>
+    <rect x="12" y="164" width="212" height="56" rx="6"/>
+    <text class="heading" x="118" y="198">Paired builds</text>
+    <path class="flow" d="M225 192H258"/>
+    <rect x="260" y="164" width="218" height="56" rx="6"/>
+    <text x="369" y="197">Paired trace comparison</text>
+  </g>
+  <g>
+    <rect x="12" y="240" width="212" height="56" rx="6"/>
+    <text class="heading" x="118" y="263">Selected inventory</text>
+    <text class="heading" x="118" y="283">&amp; policy</text>
+    <path class="flow" d="M225 268H258"/>
+    <rect x="260" y="240" width="218" height="56" rx="6"/>
+    <text x="369" y="273">Match original bindings</text>
+  </g>
+  <path class="flow" d="M479 40H510V268H479 M479 116H510 M479 192H510 M510 154H540"/>
+  <rect class="focus" x="542" y="111" width="166" height="86" rx="6"/>
+  <text class="heading accent" x="625" y="149">Offline</text>
+  <text class="heading accent" x="625" y="170">examination</text>
+</svg>

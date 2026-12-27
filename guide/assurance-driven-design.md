@@ -6,134 +6,13 @@ A passing host test can establish a software property while leaving the target d
 
 For each change, trace the affected claims to requirements, implementation and evidence. Keep unresolved target assumptions visible when deciding what the delivery supports.
 
-```regen-diagram
-{
-  "format": "regen.diagram/1",
-  "id": "foundation-add-process",
-  "title": "The assurance-driven engineering loop",
-  "description": "Select any stage to see how claims, criticism, implementation, independent examination, and human judgment connect.",
-  "root": "loop",
-  "views": [
-    {
-      "id": "loop",
-      "title": "Closed-loop engineering process",
-      "description": "Design scope is bounded up front by what the team can challenge, trace, and independently verify.",
-      "size": "fit",
-      "layout": {"kind": "architecture", "direction": "right"},
-      "nodes": [
-        {"id": "frame", "label": "01 Frame claim & bounds", "description": "Name the system or software property that must hold, the operating environment it assumes, the required verification tier (V1–V5), and an observation that would prove it wrong."},
-        {"id": "challenge", "label": "02 Challenge the plan", "description": "An independent critic examines whether the proposed architecture and checks expose plausible failure modes before implementation begins."},
-        {"id": "build", "label": "03 Build & propagate", "description": "Implement the change, project specifications and deployments deterministically, and trace affected callers and design notes across the repository graph."},
-        {"id": "examine", "label": "04 Verify & examine", "description": "Execute proportionate tests, static analyzers, model checkers, or proofs, then reconcile full populations and open obligations over unmodified original bytes."},
-        {"id": "decide", "label": "05 Weigh & decide", "description": "Accountable domain engineers inspect verified software facts alongside open hardware or operational assumptions to decide acceptance or release."}
-      ],
-      "edges": [
-        {"id": "e1", "from": "frame", "to": "challenge", "description": "Frozen claim & risk floor"},
-        {"id": "e2", "from": "challenge", "to": "build", "description": "Approved plan & counter-checks"},
-        {"id": "e3", "from": "build", "to": "examine", "description": "Original bytes & verification recipe"},
-        {"id": "e4", "from": "examine", "to": "decide", "description": "Examined facts & visible open gaps"},
-        {"id": "e5", "from": "decide", "to": "frame", "description": "New target bounds & residual risks"}
-      ]
-    }
-  ]
-}
-```
+![Five-step assurance-driven engineering loop: frame claim and bounds, challenge the plan, build and propagate, verify and examine, and weigh and decide.](../diagrams/foundation-add-process.svg)
 
 ## 01 Separate software verification from system and hardware bounds
 
 Separate the control logic from the physical conditions it assumes. A simulation can exercise the logic under a prescribed input sequence. Checking bus latency, sensor drift or execution time requires observations from an environment that can expose the relevant failure.
 
-```regen-diagram
-{
-  "format": "regen.diagram/1",
-  "id": "foundation-add-system-split",
-  "title": "System and software claim decomposition",
-  "description": "Drill into the software verification branch, the target-environment branch, or the non-self-authorizing handoff.",
-  "root": "system",
-  "views": [
-    {
-      "id": "system",
-      "title": "System delivery argument",
-      "description": "A system claim requires both verified software behavior and substantiated target-environment bounds.",
-      "size": "fit",
-      "layout": {"kind": "assurance_case"},
-      "nodes": [
-        {"id": "Top", "label": "System change is safe to integrate", "focal": true, "data": {"kind": "goal", "statement": "The delivered change satisfies its functional and safety obligations within the declared operating envelope.", "status": "in_progress"}},
-        {"id": "Env", "label": "Declared operating envelope", "data": {"kind": "context", "statement": "Target platform, timing budget, resource ceilings, and physical or operational preconditions are stated explicitly in the claim."}},
-        {"id": "Split", "label": "Argue software and target bounds separately", "data": {"kind": "strategy", "statement": "Establish software correctness through proportionate V1–V5 checks while tracking hardware, timing, and operational measurements as distinct obligations.", "status": "in_progress"}},
-        {"id": "Sw", "label": "Software logic meets specification", "child": "software", "data": {"kind": "goal", "statement": "Implementation satisfies functional invariants, resource bounds, and failure-handling rules across all affected entry points.", "status": "supported"}},
-        {"id": "Hw", "label": "Target & operational bounds hold", "child": "target", "data": {"kind": "goal", "statement": "Installed execution timing, hardware interfaces, and site operating assumptions are measured on the target system.", "status": "in_progress"}},
-        {"id": "Pkg", "label": "Handoff preserves independent auditability", "child": "handoff", "data": {"kind": "goal", "statement": "Every check, transformation, and review binds to unmodified original bytes without self-asserting human release authority.", "status": "supported"}}
-      ],
-      "edges": [
-        {"id": "c1", "from": "Top", "to": "Env", "relation": "in_context_of"},
-        {"id": "s1", "from": "Top", "to": "Split", "relation": "supported_by"},
-        {"id": "g1", "from": "Split", "to": "Sw", "relation": "supported_by"},
-        {"id": "g2", "from": "Split", "to": "Hw", "relation": "supported_by"},
-        {"id": "g3", "from": "Split", "to": "Pkg", "relation": "supported_by"}
-      ]
-    },
-    {
-      "id": "software",
-      "title": "Proportionate software verification",
-      "description": "Combine complementary verification pillars and challenge silent skips or unexercised paths.",
-      "size": "fit",
-      "layout": {"kind": "assurance_case"},
-      "nodes": [
-        {"id": "Sw", "label": "Software logic meets specification", "focal": true, "data": {"kind": "goal", "statement": "Implementation satisfies functional invariants, resource bounds, and failure-handling rules across all affected entry points.", "status": "supported"}},
-        {"id": "Tier", "label": "Verification tier matched to risk", "data": {"kind": "context", "statement": "Routine changes run targeted tests and static checks (V2–V3); high-consequence kernels add bounded model checking or mechanized proofs (V4–V5)."}},
-        {"id": "Tests", "label": "Behavioral & boundary tests pass", "data": {"kind": "solution", "statement": "Discovered unit, integration, and negative control suites execute completely and match recorded outcomes.", "status": "supported"}},
-        {"id": "Analysis", "label": "Static & formal checks hold", "data": {"kind": "solution", "statement": "Static analyzers, bounded model checkers, or theorem provers establish absence of targeted fault classes within stated bounds.", "status": "supported"}},
-        {"id": "SkipDef", "label": "Missing toolchain skips a test binary", "data": {"kind": "goal", "statement": "If a runner lacks an optional compiler or exits early, unexecuted suites could hide behind passing checks.", "status": "challenged"}},
-        {"id": "PopCheck", "label": "Independent population reconciliation", "data": {"kind": "solution", "statement": "Offline examination compares independently discovered test populations against executed runs and flags any omitted suite.", "status": "supported"}}
-      ],
-      "edges": [
-        {"id": "sw-c", "from": "Sw", "to": "Tier", "relation": "in_context_of"},
-        {"id": "sw-1", "from": "Sw", "to": "Tests", "relation": "supported_by"},
-        {"id": "sw-2", "from": "Sw", "to": "Analysis", "relation": "supported_by"},
-        {"id": "sw-d", "from": "SkipDef", "to": "Tests", "relation": "challenges"},
-        {"id": "sw-r", "from": "SkipDef", "to": "PopCheck", "relation": "supported_by"}
-      ]
-    },
-    {
-      "id": "target",
-      "title": "Target and operational bounds",
-      "description": "Keep unmeasured physical, timing, and clinical or field obligations visibly open until target testing closes them.",
-      "size": "fit",
-      "layout": {"kind": "assurance_case"},
-      "nodes": [
-        {"id": "Hw", "label": "Target & operational bounds hold", "focal": true, "data": {"kind": "goal", "statement": "Installed execution timing, hardware interfaces, and site operating assumptions are measured on the target system.", "status": "in_progress"}},
-        {"id": "HostTrap", "label": "Host simulation cannot measure physical drift", "data": {"kind": "assumption", "statement": "Host runners validate control logic but cannot observe target bus latency, sensor wear, or environmental friction."}},
-        {"id": "Timing", "label": "Worst-case target timing measured", "data": {"kind": "goal", "statement": "Hardware-in-the-loop execution confirms deadline margins under peak load.", "status": "not_run", "undeveloped": true}},
-        {"id": "Field", "label": "Operational preconditions confirmed", "data": {"kind": "goal", "statement": "Deployment environment, calibration state, and operator procedures match the frozen assumptions.", "status": "not_run", "undeveloped": true}}
-      ],
-      "edges": [
-        {"id": "hw-a", "from": "Hw", "to": "HostTrap", "relation": "in_context_of"},
-        {"id": "hw-1", "from": "Hw", "to": "Timing", "relation": "supported_by"},
-        {"id": "hw-2", "from": "Hw", "to": "Field", "relation": "supported_by"}
-      ]
-    },
-    {
-      "id": "handoff",
-      "title": "Non-self-authorizing handoff",
-      "description": "Bind plans, transformations, graph freshness, and reviews to raw bytes while reserving sign-off for humans.",
-      "size": "fit",
-      "layout": {"kind": "assurance_case"},
-      "nodes": [
-        {"id": "Pkg", "label": "Handoff preserves independent auditability", "focal": true, "data": {"kind": "goal", "statement": "Every check, transformation, and review binds to unmodified original bytes without self-asserting human release authority.", "status": "supported"}},
-        {"id": "Human", "label": "Accountable human sign-off", "data": {"kind": "context", "statement": "Domain Acceptance and release authorization are recorded by named human owners outside producer payloads."}},
-        {"id": "Bundle", "label": "Sealed inventory & ADD bundle", "data": {"kind": "solution", "statement": "critx.inventory/1 and critx.add-bundle/1 reconcile trace counts, stale notes, open challenges, and SHA-256 bindings.", "status": "supported"}},
-        {"id": "Offline", "label": "Producer-free examination & replay", "data": {"kind": "solution", "statement": "CritX CERT verifies recorded artifacts offline and optionally repeats pinned verification recipes in an isolated workspace.", "status": "supported"}}
-      ],
-      "edges": [
-        {"id": "pk-c", "from": "Pkg", "to": "Human", "relation": "in_context_of"},
-        {"id": "pk-1", "from": "Pkg", "to": "Bundle", "relation": "supported_by"},
-        {"id": "pk-2", "from": "Pkg", "to": "Offline", "relation": "supported_by"}
-      ]
-    }
-  ]
-}
-```
+![System delivery argument splitting software verification, target and operational bounds, and non-self-authorizing handoff auditability.](../diagrams/foundation-add-system-split.svg)
 
 ## 02 Keep specifications, transformations, and code aligned as systems evolve
 

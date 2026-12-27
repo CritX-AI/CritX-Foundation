@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="298" viewBox="0 0 720 298" role="img" aria-labelledby="title desc">
+  <title id="title">Evidence and release authority</title>
+  <desc id="desc">The run and review inform the delivery decision. The ADD bundle carries evidence for offline examination. Only the release owner supplies the answer for the selected candidate.</desc>
+  <style>
+    text { font: 15px Arial, sans-serif; text-anchor: middle; fill: #141a21; }
+    rect { fill: #eceff3; stroke: #768596; stroke-width: 1.25; }
+    .heading { font-size: 16px; font-weight: 700; }
+    .focus, .flow { stroke: #0a5870; stroke-width: 2; }
+    .flow { fill: none; stroke-linejoin: round; marker-end: url(#arrow); }
+    .accent { fill: #0a5870; font-weight: 700; }
+    @media (prefers-color-scheme: dark) {
+      text { fill: #f3f6fa; }
+      rect { fill: #151a21; stroke: #637283; }
+      .focus, .flow { stroke: #76ddff; }
+      .accent { fill: #76ddff; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path class="accent" d="M0 0 9 5 0 10Z"/>
+    </marker>
+  </defs>
+  <rect x="16" y="16" width="194" height="54" rx="6"/>
+  <text class="heading" x="113" y="49">Plan (baseline)</text>
+  <path class="flow" d="M211 43H260"/>
+  <rect x="263" y="16" width="194" height="54" rx="6"/>
+  <text class="heading" x="360" y="49">Run (attempt)</text>
+  <path class="flow" d="M458 43H507"/>
+  <rect x="510" y="16" width="194" height="54" rx="6"/>
+  <text class="heading" x="607" y="49">Review (delivery)</text>
+  <path class="flow" d="M607 71V96H113V119"/>
+  <path class="flow" d="M360 71V119"/>
+  <circle class="accent" cx="360" cy="96" r="4"/>
+  <rect x="16" y="122" width="194" height="54" rx="6"/>
+  <text class="heading" x="113" y="155">AddBundle</text>
+  <path class="flow" d="M113 177V225"/>
+  <rect class="focus" x="16" y="228" width="194" height="54" rx="6"/>
+  <text class="heading accent" x="113" y="261">Offline examination</text>
+  <rect x="263" y="122" width="194" height="54" rx="6"/>
+  <text class="heading" x="360" y="155">Decision (delivery)</text>
+  <rect x="510" y="122" width="194" height="54" rx="6"/>
+  <text class="heading" x="607" y="155">Release owner</text>
+  <path class="flow" d="M360 177V202H428V225"/>
+  <path class="flow" d="M607 177V202H539V225"/>
+  <rect class="focus" x="349" y="228" width="269" height="54" rx="6"/>
+  <text class="heading accent" x="483.5" y="261">ReleaseAuthorization</text>
+</svg>

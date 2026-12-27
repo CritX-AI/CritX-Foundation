@@ -2,43 +2,7 @@
 
 To assess a reported result offline, match the supplied originals to an independently selected inventory. A recipe identifies the expected work. A measurement campaign ties observations to a target or simulation. Paired traces let you check whether probes changed the recorded behavior.
 
-```regen-diagram
-{
-  "format": "regen.diagram/1",
-  "id": "offline-evidence",
-  "title": "Offline examination",
-  "description": "Examine recorded evidence without executing a supplied binary.",
-  "root": "evidence",
-  "views": [{
-    "id": "evidence",
-    "title": "Evidence for one revision",
-    "description": "The examiner chooses the inventory, readers and obligations independently of the records.",
-    "layout": {"kind": "architecture", "direction": "right"},
-    "size": "fit",
-    "nodes": [
-      {"id": "recipe", "label": "Verification recipe", "description": "Identify each step's inputs, tool pin, requested strength and recorded output."},
-      {"id": "campaign", "label": "Device or simulation campaign", "description": "Bind the image or model, stimulus, clock domain and sample stream."},
-      {"id": "pair", "label": "Builds with and without probes", "description": "Bind distinct artifacts and a trace for each build against a common stimulus corpus."},
-      {"id": "reports", "label": "Reports and proof receipts", "description": "Match the recorded results to the intended steps, population and obligations."},
-      {"id": "samples", "label": "Sample counts and channel limits", "description": "Check the environment floor, sample sequence, timestamps and scaled measurements."},
-      {"id": "traces", "label": "Paired trace comparison", "description": "Compare the six functional fields per stimulus. Evaluate timing overhead separately."},
-      {"id": "inventory", "label": "Selected inventory and policy", "description": "Verify the original bytes and require all independently selected obligations."},
-      {"id": "bindings", "label": "Match original bindings", "description": "Resolve each key in the selected inventory and compare length and SHA-256."},
-      {"id": "examine", "label": "Offline examination", "focal": true, "description": "Read the matched originals as data. Keep failed obligations and missing observations distinct."}
-    ],
-    "edges": [
-      {"id": "outputs", "from": "recipe", "to": "reports", "description": "Resolve expected outputs by role."},
-      {"id": "stream", "from": "campaign", "to": "samples", "description": "Apply the declared scale and limits to the bound stream."},
-      {"id": "stimuli", "from": "pair", "to": "traces", "description": "Match each trace to the same stimulus IDs."},
-      {"id": "result", "from": "reports", "to": "examine", "description": "Account for incomplete or missing results."},
-      {"id": "observations", "from": "samples", "to": "examine", "description": "Limit the finding to the observed environment."},
-      {"id": "equivalence", "from": "traces", "to": "examine", "description": "Separate behavioral changes from probe overhead."},
-      {"id": "requirements", "from": "inventory", "to": "bindings", "description": "Check each original against the selected binding and policy."},
-      {"id": "matched", "from": "bindings", "to": "examine", "description": "Credit evidence only for matching originals."}
-    ]
-  }]
-}
-```
+![Verification recipes, measurement campaigns, paired probe builds, and selected inventories converge in producer-free offline examination.](../diagrams/offline-evidence.svg)
 
 ## Declare the work
 

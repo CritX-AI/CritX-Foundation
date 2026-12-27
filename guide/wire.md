@@ -6,40 +6,7 @@ An inventory identifies the original files in a delivery. A packet records how s
 
 Resolve each logical key in the selected view and check its byte length and SHA-256. Two documents can have the same canonical JSON and different original digests. Substituting a canonical encoding for the supplied envelope would lose that distinction.
 
-```regen-diagram
-{
-  "format": "regen.diagram/1",
-  "id": "wire-admission",
-  "title": "Envelope identity and decoding",
-  "description": "Original bytes keep their inventory identity through bounded decoding.",
-  "root": "admission",
-  "views": [{
-    "id": "admission",
-    "title": "Wire admission",
-    "description": "The caller selects the inventory, envelope contract and limits independently.",
-    "layout": {"kind": "architecture", "direction": "down"},
-    "size": "fit",
-    "nodes": [
-      {"id": "input", "label": "Untrusted envelope bytes", "description": "Keep the exact critx-native/2 document, including escapes and whitespace."},
-      {"id": "inventory", "label": "Sealed inventory entry", "description": "The selected inventory fixes the logical key, length in bytes and SHA-256 digest."},
-      {"id": "bind", "label": "Match key, length and SHA-256", "focal": true, "description": "ArtifactSet binds the original in the selected view."},
-      {"id": "contract", "label": "Expected kind, schema and limits", "description": "The caller pins the header contract and supported capabilities."},
-      {"id": "decode", "label": "Check envelope and payload", "description": "Enforce JSON budgets, unique keys, the pinned schema and the payload reader's rules."},
-      {"id": "refuse", "label": "Refuse the input", "description": "Keep the refusal code, location and next action. Give no credit for a missing or changed member."},
-      {"id": "canonical", "label": "Canonical JSON bytes", "description": "Encode the checked value with sorted object keys. Preserve the binding to the original bytes separately."}
-    ],
-    "edges": [
-      {"id": "source", "from": "input", "to": "bind", "description": "Supply the original bytes."},
-      {"id": "identity", "from": "inventory", "to": "bind", "description": "Supply the expected binding."},
-      {"id": "match", "from": "bind", "to": "decode", "description": "All three fields match."},
-      {"id": "mismatch", "from": "bind", "to": "refuse", "description": "An original is missing or differs."},
-      {"id": "policy", "from": "contract", "to": "decode", "description": "Select the reader independently."},
-      {"id": "invalid", "from": "decode", "to": "refuse", "description": "A limit, header or payload check fails."},
-      {"id": "encode", "from": "decode", "to": "canonical", "description": "Encode a checked value when a deterministic representation is needed."}
-    ]
-  }]
-}
-```
+![Wire admission matches raw envelope bytes against the sealed inventory entry before enforcing limits, schema, and payload checks or refusing invalid input.](../diagrams/wire-admission.svg)
 
 For a native record, select the expected kind, schema digest, release binding and supported capabilities before reading the header. Check the [reader limits](limits.md) and pass the payload to the selected reader. A matching inventory entry alone says nothing about the payload's validity.
 

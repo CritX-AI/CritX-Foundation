@@ -14,8 +14,6 @@ Open [literal.bytes.json](file-literal-bytes.md) and follow its `key`. The reade
 inventory
 ```
 
-Select a file in the diagram to inspect its neighbors. Double-click, double-tap, or press Shift+Enter on a node to open its record, and use Back to return to your place.
-
 [Inspect the inventory](file-inventory.md) or [browse all files](catalog.md) to trace every reference. Each file page lists the bindings declared in that original alongside the records that cite it.
 
 ## How byte comparison enables the rest of Foundation

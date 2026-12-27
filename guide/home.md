@@ -10,37 +10,7 @@ In [assurance-driven design](assurance-driven-design.md), state the claim, its o
 
 The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/) behind these practices.
 
-```regen-diagram
-{
-  "format": "regen.diagram/1",
-  "id": "foundation-architecture",
-  "title": "From falsifiable claim to offline verification",
-  "description": "Select a stage to see how Foundation binds claims, artifacts, and authority boundaries across the lifecycle.",
-  "root": "flow",
-  "views": [
-    {
-      "id": "flow",
-      "title": "Philosophy to enabling mechanisms",
-      "description": "Foundation keeps raw byte identity, protocol consistency, offline examination, and human sign-off distinct.",
-      "size": "fit",
-      "layout": {"kind": "architecture", "direction": "right"},
-      "nodes": [
-        {"id": "claim", "label": "01 Claim & challenge", "description": "Freeze the operating assumptions, falsifying observation, and independent critic verdict before dispatch (critx.plan/1, critx.critic-verdict/1)."},
-        {"id": "wire", "label": "02 Raw-byte bindings", "description": "Bind every original by logical key, exact byte length, and SHA-256 under upfront parser budgets (critx-wire ArtifactSet, Limits)."},
-        {"id": "protocol", "label": "03 Multi-view records", "description": "Reconcile baseline, attempt, and delivery views, quoted reviews, proof receipts, and ADD gates (critx-protocol, critx.add-bundle/1)."},
-        {"id": "exam", "label": "04 Offline examination", "description": "Verify inventories, derived policies, test populations, and GSN arguments without running producers (CritX CERT)."},
-        {"id": "owner", "label": "05 Human authority", "description": "Accountable domain owners judge residual risk and issue explicit release authorization outside self-asserted payloads."}
-      ],
-      "edges": [
-        {"id": "e1", "from": "claim", "to": "wire", "description": "Fix expected originals and limits"},
-        {"id": "e2", "from": "wire", "to": "protocol", "description": "Verify cross-view bindings"},
-        {"id": "e3", "from": "protocol", "to": "exam", "description": "Seal non-self-authorizing bundle"},
-        {"id": "e4", "from": "exam", "to": "owner", "description": "Report examined facts and gaps"}
-      ]
-    }
-  ]
-}
-```
+![Five-stage sequence from claim and challenge through raw-byte bindings, multi-view records, and offline examination to human authority.](../diagrams/foundation-architecture.svg)
 
 ## Core intention and use cases
 
