@@ -6,7 +6,41 @@ An inventory identifies the original files in a delivery. A packet records how s
 
 Resolve each logical key in the selected view and check its byte length and SHA-256. Two documents can have the same canonical JSON and different original digests. Substituting a canonical encoding for the supplied envelope would lose that distinction.
 
-![Wire admission matches raw envelope bytes against the sealed inventory entry before enforcing limits, schema, and payload checks or refusing invalid input.](../diagrams/wire-admission.svg)
+```regen-diagram
+{
+  "format": "regen.diagram/1",
+  "id": "wire-admission",
+  "title": "Envelope identity and decoding",
+  "description": "Original bytes keep their inventory identity through bounded decoding.",
+  "root": "admission",
+  "interactive": false,
+  "views": [{
+    "id": "admission",
+    "title": "Wire admission",
+    "description": "The caller selects the inventory, envelope contract, and limits independently.",
+    "layout": {"kind": "architecture", "direction": "down"},
+    "size": "fit",
+    "nodes": [
+      {"id": "input", "label": "Untrusted envelope bytes"},
+      {"id": "inventory", "label": "Sealed inventory entry"},
+      {"id": "bind", "label": "Match key, length, and SHA-256", "focal": true},
+      {"id": "contract", "label": "Expected kind, schema, and limits"},
+      {"id": "decode", "label": "Check envelope and payload"},
+      {"id": "refuse", "label": "Refuse input"},
+      {"id": "canonical", "label": "Canonical JSON bytes", "focal": true}
+    ],
+    "edges": [
+      {"id": "source", "from": "input", "to": "bind"},
+      {"id": "identity", "from": "inventory", "to": "bind"},
+      {"id": "match", "from": "bind", "to": "decode", "label": "MATCH"},
+      {"id": "mismatch", "from": "bind", "to": "refuse", "label": "MISMATCH"},
+      {"id": "policy", "from": "contract", "to": "decode"},
+      {"id": "invalid", "from": "decode", "to": "refuse", "label": "INVALID"},
+      {"id": "encode", "from": "decode", "to": "canonical", "label": "VALID"}
+    ]
+  }]
+}
+```
 
 For a native record, select the expected kind, schema digest, release binding and supported capabilities before reading the header. Check the [reader limits](limits.md) and pass the payload to the selected reader. A matching inventory entry alone says nothing about the payload's validity.
 

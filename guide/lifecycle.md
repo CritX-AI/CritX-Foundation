@@ -6,7 +6,43 @@ A delivery decision depends on the plan's baseline, the selected run and the del
 
 The baseline fixes the plan and its inputs. An attempt records what one run consumed and produced. The delivery view holds the snapshot, review and decision. When a run overwrites an input, supply the original in the separate `AttemptInputs` view.
 
-![Baseline plan, attempt run, and delivery review feed both the offline ADD bundle examination and the owner-authorized ReleaseAuthorization record.](../diagrams/lifecycle-views.svg)
+```regen-diagram
+{
+  "format": "regen.diagram/1",
+  "id": "lifecycle-views",
+  "title": "Evidence and release authority",
+  "description": "The technical decision and the owner's answer have different sources.",
+  "root": "views",
+  "interactive": false,
+  "views": [{
+    "id": "views",
+    "title": "Baseline, attempt, and delivery",
+    "description": "A release answer needs an owner and a specific candidate. An ADD handoff carries evidence for examination.",
+    "layout": {"kind": "architecture", "direction": "down"},
+    "size": "fit",
+    "nodes": [
+      {"id": "plan", "label": "Plan (baseline)"},
+      {"id": "run", "label": "Run (attempt)"},
+      {"id": "review", "label": "Review (delivery)"},
+      {"id": "bundle", "label": "AddBundle"},
+      {"id": "decision", "label": "Decision (delivery)", "focal": true},
+      {"id": "examine", "label": "Offline examination"},
+      {"id": "owner", "label": "Release owner"},
+      {"id": "answer", "label": "ReleaseAuthorization", "focal": true}
+    ],
+    "edges": [
+      {"id": "basis", "from": "plan", "to": "run"},
+      {"id": "subject", "from": "run", "to": "review"},
+      {"id": "result", "from": "run", "to": "decision"},
+      {"id": "judgment", "from": "review", "to": "decision"},
+      {"id": "handoff", "from": "review", "to": "bundle"},
+      {"id": "offline", "from": "bundle", "to": "examine"},
+      {"id": "scope", "from": "decision", "to": "answer"},
+      {"id": "authority", "from": "owner", "to": "answer"}
+    ]
+  }]
+}
+```
 
 ## Inspect the selected run
 
@@ -30,7 +66,7 @@ The [critic verdict](file-critic-verdict.md) cites the [critic run](file-critic-
 
 The tests construct both source bodies in memory. The [evidence gaps](gaps.md) show which comparisons you cannot make from these files alone.
 
-## Trace an Assurance-Driven Design handoff
+## Trace an assurance-driven design handoff
 
 Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level (see [Assurance-driven design](assurance-driven-design.md) for the full loop). Five references identify three originals. The example supplies only the declarations, so the [gap list](gaps.md) shows which bodies you still need.
 

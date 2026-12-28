@@ -6,16 +6,16 @@ To check a delivery offline, you need to know which bytes a tool examined, which
 
 [Assurance-driven design](guide/assurance-driven-design.md) starts with a claim, its operating assumptions and an observation that would disprove it. The delivery identifies the evidence for that claim so an examiner can check the same originals offline.
 
-[`critx-wire`](guide/wire.md) records each file's logical key, length and SHA-256 digest of the raw bytes in an inventory. [`critx-protocol`](crates/critx-protocol/README.md) provides the schemas and readers for the records that use those bindings. The [`critx.add-bundle/1` reader](crates/critx-protocol/src/add.rs) checks gate declarations and evidence references while keeping Domain Acceptance and release authorization separate from the results.
+[`critx-wire`](guide/wire.md) records each file's logical key, length and SHA-256 digest of the raw bytes in an inventory. [`critx-protocol`](crates/critx-protocol/README.md) provides the schemas and readers for the records that use those bindings. The [`critx.add-bundle/1` reader](crates/critx-protocol/src/add.rs) checks gate declarations and evidence references while keeping domain acceptance and release authorization separate from the results.
 
 The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/).
 
 ## Core intention and use cases
 
-1. **01 High-velocity agentic engineering without silent drift:** Writers, isolated cross-family critics, and human reviewers collaborate across Git worktrees while `ArtifactSet` and `RecordRef` ensure that formatters, refactors, or coding agents cannot alter whitespace, escapes, or neighboring lines without invalidating stale approvals.
-2. **02 Cyber-physical and regulated operating envelopes:** Aerospace, automotive, medical-device, and robotics teams bind software requirements, `V4` Kani / `V5` Lean proof receipts, and target constraints into Dialectical GSN arguments where passing host checks never masquerade as physical-envelope or clinical sign-off.
-3. **03 Deterministic migrations and selective-disclosure supply chains:** Flat inventories (`critx.inventory/1`) and commitment packets (`critx-wire.packet/1`) preserve cryptographic byte provenance across legacy-infrastructure migrations, requirement imports, and PII-redacted supplier disclosures.
-4. **04 Producer-free offline audits and release gates:** External assessors, release boards, and air-gapped CI gates verify complete `critx.add-bundle/1` handoffs, derived policies, and line-quoted reviews from raw bytes alone — with zero build-tool execution or cloud dependency.
+1. **High-velocity agentic engineering without silent drift:** Writers, isolated cross-family critics, and human reviewers collaborate across Git worktrees while `ArtifactSet` and `RecordRef` ensure that formatters, refactors, or coding agents cannot alter whitespace, escapes, or neighboring lines without invalidating stale approvals.
+2. **Cyber-physical and regulated operating envelopes:** Aerospace, automotive, medical-device, and robotics teams bind software requirements, `V4` Kani / `V5` Lean proof receipts, and target constraints into Dialectical GSN arguments where passing host checks never masquerade as physical-envelope or clinical sign-off.
+3. **Deterministic migrations and selective-disclosure supply chains:** Flat inventories (`critx.inventory/1`) and commitment packets (`critx-wire.packet/1`) preserve cryptographic byte provenance across legacy-infrastructure migrations, requirement imports, and PII-redacted supplier disclosures.
+4. **Producer-free offline audits and release gates:** External assessors, release boards, and air-gapped CI gates verify complete `critx.add-bundle/1` handoffs, derived policies, and line-quoted reviews from raw bytes alone — with zero build-tool execution or cloud dependency.
 
 ## How Foundation enables this
 
@@ -165,7 +165,7 @@ test equal_length_originals_bind_only_to_their_own_digest ... ok
 
 Workspace, documentation, and consumer tests ran on Linux x86_64 (kernel 7.3, glibc 2.44), Windows 11 x64 build 26200, and macOS 27 on Apple silicon. Both libraries enforce `#![forbid(unsafe_code)]` equivalents through [workspace lints](Cargo.toml) and perform no ambient filesystem or network I/O.
 
-`ArtifactSet::bind_bytes` checks the original at the expected key against its recorded byte length and SHA-256 digest; `ArtifactSet::bind` also validates format-ID syntax. Callers select typed decoders and limits explicitly, authenticate authors or signers, decide Domain Acceptance, and authorize or execute releases.
+`ArtifactSet::bind_bytes` checks the original at the expected key against its recorded byte length and SHA-256 digest; `ArtifactSet::bind` also validates format-ID syntax. Callers select typed decoders and limits explicitly, authenticate authors or signers, decide domain acceptance, and authorize or execute releases.
 
 For goal `G13`, solution `Sn21` binds the [`wire-ascii` reference proof](crates/critx-wire/proofs/results/kani-wire-ascii-proved.json) through 257 bytes with label `field`. Its 5 satisfied covers count toward the 72 above. The other 133 selections record zero satisfied covers.
 
@@ -173,7 +173,7 @@ The new `kani::cover!` witnesses in [`custody.rs`](crates/critx-wire/src/kernel/
 
 Kani checks constructed inputs to primitives and kernel functions. Full Serde parsing, packet adapters and SHA-256 computation lie outside those bounds. Lean results transfer to Rust only where the agreement suite exhausts the stated domain.
 
-Revision 13 of the [assurance case](assurance-case.json) links 48 solutions to design, tests and proof records. The [Wire proof manifest](crates/critx-wire/proofs/results/inputs.sha256) identifies the frozen inputs. The design case excludes target-platform release execution, Domain Acceptance and publication under `AoU-5`.
+Revision 14 of the [assurance case](assurance-case.json) links 48 solutions to design, tests and proof records. The [Wire proof manifest](crates/critx-wire/proofs/results/inputs.sha256) identifies the frozen inputs. The design case excludes target-platform release execution, domain acceptance and publication under `AoU-5`.
 
 Protocol defines 9 Kani harnesses with 28 `kani::cover!` sites. [`formal.rs`](crates/critx-protocol/src/formal.rs) contains 7 harnesses with 23 sites for the decision functions. [`verification.rs`](crates/critx-protocol/src/verification.rs) contains 2 harnesses with 5 sites for replay admission. [`formal_agreement.rs`](crates/critx-protocol/tests/formal_agreement.rs) defines 4 finite-table agreement tests. The case binds these sources as design evidence. Establishing execution requires separate Kani and JUnit receipts. The [Protocol criteria](docs/requirements.md) retain V2 strength.
 

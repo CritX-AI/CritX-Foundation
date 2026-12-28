@@ -2,8 +2,9 @@ CritX Foundation reading shell
 
 Based on the CritX development guidelines HTML Guide Shell 1.0.0,
 regen/shell-library in CritX-AI/critx-guidelines. The template, styles
-and reading controls are adapted for Foundation. The byte icon is new.
-This copy omits the upstream platform icons. The header uses bytes.svg.
+and reading controls are adapted for Foundation. The header uses the Foundation
+Möbius strip and pixel vortex (bytes.svg). This copy omits the upstream
+platform icons.
 The browser uses the unmodified CritX R1 tile (r1-tile.svg) and its
 favicon.ico fallback under LicenseRef-CritX-Artwork.
 

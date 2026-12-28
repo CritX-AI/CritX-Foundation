@@ -1,5 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
-  <rect width="44" height="44" rx="8" fill="#284988"/>
-  <path fill="none" stroke="#f5f7fa" stroke-width="2.5" d="M15 10h-5v24h5m14 0h5V10h-5M15 18h14m-14 8h7"/>
-  <path fill="#ffb49a" d="M25 24h4v4h-4z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">CritX Foundation</title>
+  <desc id="desc">A continuous silver Möbius strip turning above a vortex of square pixels.</desc>
+  <!-- One half-twist, with three visible patches meeting on the projected folds. -->
+  <defs>
+    <linearGradient id="well" gradientUnits="userSpaceOnUse" x1="10" y1="42" x2="86" y2="27">
+      <stop offset="0" stop-color="#2b577b"/><stop offset="0.24" stop-color="#5c94b6"/><stop offset="0.48" stop-color="#c1e3f3"/><stop offset="0.71" stop-color="#487c9c"/><stop offset="1" stop-color="#194064"/>
+    </linearGradient>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="69" y1="16" x2="113" y2="73">
+      <stop offset="0" stop-color="#658bac"/><stop offset="0.2" stop-color="#d6eafa"/><stop offset="0.38" stop-color="#ffffff"/><stop offset="0.56" stop-color="#b1cfe0"/><stop offset="0.8" stop-color="#7299ba"/><stop offset="1" stop-color="#d4f1ff"/>
+    </linearGradient>
+    <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="16" y1="53" x2="51" y2="70">
+      <stop offset="0" stop-color="#235474"/><stop offset="0.26" stop-color="#438fb9"/><stop offset="0.56" stop-color="#71d7fa"/><stop offset="0.8" stop-color="#d3f7ff"/><stop offset="1" stop-color="#70b8dd"/>
+    </linearGradient>
+    <path id="edge1" d="M13.62 33.9C12.96 31.64 14.36 29.44 17.01 26.71C19.65 23.98 23.57 20.63 28.61 17.2C33.64 13.76 39.91 10.35 46.42 8.36C52.94 6.38 59.56 5.92 64.87 7.37C70.18 8.83 74.15 12.14 76.9 16.58C79.35 20.53 82.36 24.44 85.87 28.27C89.38 32.09 93.37 35.82 97.68 39.46C90.64 33.54 82.05 29.05 72.74 27.37C63.44 25.69 53.26 26.93 44.38 30.57C35.5 34.21 28.27 40.11 23.98 45.4C19.68 50.7 18.06 55.13 18.26 57.59C17.94 53.73 17.35 49.62 16.54 45.59C15.73 41.56 14.72 37.61 13.62 33.9Z"/>
+    <path id="edge2" d="M97.68 39.46C103.78 44.58 108.7 50.77 111.04 56.34C113.37 61.92 112.94 66.75 109.54 69.3C106.14 71.86 99.91 72.07 92.43 70.37C84.95 68.68 76.33 65.23 67.56 61.49C65.38 60.56 63.37 59.78 61.67 59.24C59.98 58.71 58.59 58.42 57.55 58.38C62.6 58.56 66.59 59.51 70.45 59.44C74.32 59.36 78.05 57.86 80.4 53.79C82.75 49.71 83.52 43.18 82.83 36.23C82.15 29.29 80.3 22.07 76.9 16.58C79.35 20.53 82.36 24.44 85.87 28.27C89.38 32.09 93.37 35.82 97.68 39.46Z"/>
+    <path id="edge3" d="M67.56 61.49C59.11 57.89 50.41 54.06 42.42 50.59C34.42 47.13 27.22 43.98 22.17 41.23C17.11 38.47 14.28 36.13 13.62 33.9C14.72 37.61 15.73 41.56 16.54 45.59C17.35 49.62 17.94 53.73 18.26 57.59C18.46 60.05 20.49 60.76 24.41 60.72C28.33 60.69 34.28 59.95 40.47 59.32C46.67 58.68 52.73 58.21 57.55 58.38C58.59 58.42 59.98 58.71 61.67 59.24C63.37 59.78 65.38 60.56 67.56 61.49Z"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round" transform="translate(128 0) scale(-1 1)">
+    <use href="#edge1" fill="url(#well)"/>
+    <path d="M14.21 35.93C13.62 33.83 14.98 31.68 17.56 28.91C20.15 26.13 24 22.67 29.03 19.15C34.07 15.63 40.38 12.17 46.97 10.19C53.55 8.22 60.23 7.83 65.67 9.35C71.1 10.86 75.26 14.23 78.28 18.71M18.06 55.48C17.82 53.19 19.41 49.04 23.56 43.89C27.71 38.74 34.71 32.84 43.42 29.1C52.12 25.36 62.16 23.97 71.25 25.55C80.33 27.13 88.62 31.57 95.39 37.48" fill="none" stroke="#edfbff" stroke-width="1.28" opacity="0.46"/>
+    <path d="M14.55 37.18C14.01 35.18 15.34 33.04 17.89 30.24C20.44 27.43 24.26 23.89 29.3 20.32C34.34 16.74 40.69 13.26 47.32 11.3C53.94 9.34 60.68 8.99 66.19 10.55C71.7 12.1 75.99 15.5 79.17 20.01M17.92 54.18C17.65 51.96 19.23 47.98 23.31 42.92C27.38 37.87 34.26 31.98 42.86 28.19C51.46 24.4 61.41 22.91 70.37 24.43C79.33 25.96 87.42 30.36 94.01 36.27" fill="none" stroke="#1c5476" stroke-width=".5" opacity=".55"/>
+    <use href="#edge1" fill="none" stroke="#183955" stroke-width="1.05"/>
+    <use href="#edge2" fill="url(#silver)"/>
+    <path d="M95.39 37.48C101.29 42.64 106.05 48.91 108.34 54.61C110.63 60.3 110.24 65.27 106.95 67.94C103.66 70.62 97.61 70.94 90.39 69.36C83.17 67.79 74.87 64.5 66.4 61M78.28 18.71C81.95 24.16 84.2 31.28 85.15 38.1C86.11 44.92 85.47 51.29 83.05 55.22C80.63 59.16 76.63 60.52 72.36 60.4C68.09 60.27 63.57 59.01 58.14 58.43" fill="none" stroke="#edfbff" stroke-width="1.28" opacity="0.76"/>
+    <path d="M94.01 36.27C99.79 41.45 104.45 47.77 106.7 53.54C108.95 59.3 108.58 64.36 105.36 67.11C102.14 69.86 96.21 70.24 89.15 68.75C82.09 67.25 73.99 64.07 65.71 60.72M79.17 20.01C83 25.44 85.49 32.5 86.6 39.24C87.71 45.98 87.13 52.26 84.66 56.1C82.19 59.94 78.04 61.23 73.53 60.98C69.02 60.74 64.19 59.3 58.54 58.48" fill="none" stroke="#1c5476" stroke-width=".5" opacity=".55"/>
+    <use href="#edge2" fill="none" stroke="#183955" stroke-width="1.05"/>
+    <use href="#edge3" fill="url(#ice)"/>
+    <path d="M66.4 61C58.27 57.65 49.85 54.13 42.08 50.99C34.3 47.85 27.28 45.04 22.38 42.58C17.49 40.11 14.79 38.02 14.21 35.93M58.14 58.43C52.98 57.87 46.74 57.86 40.46 58.09C34.18 58.31 28.2 58.7 24.25 58.55C20.31 58.41 18.29 57.7 18.06 55.48" fill="none" stroke="#edfbff" stroke-width="1.28" opacity="0.76"/>
+    <path d="M65.71 60.72C57.77 57.52 49.52 54.2 41.88 51.27C34.24 48.33 27.32 45.73 22.52 43.44C17.71 41.15 15.1 39.2 14.55 37.18M58.54 58.48C53.18 57.69 46.81 57.4 40.47 57.38C34.13 57.36 28.12 57.53 24.15 57.27C20.18 57 18.17 56.28 17.92 54.18" fill="none" stroke="#1c5476" stroke-width=".5" opacity=".55"/>
+    <use href="#edge3" fill="none" stroke="#183955" stroke-width="1.05"/>
+  </g>
+  <g stroke="#224a68" stroke-width=".55">
+    <path fill="#497ca2" d="M36.5 76.5h5v5h-5ZM47.5 75.5h5v5h-5ZM58.5 75.5h5v5h-5ZM69.5 76.5h5v5h-5Z"/>
+    <path fill="#4eadd5" d="M25 79h6v6h-6ZM80.5 77.5h5v5h-5ZM91 80h6v6h-6ZM35.5 89.5h5v5h-5ZM44.5 85.5h5v5h-5ZM53.5 84.5h5v5h-5ZM62.5 85.5h5v5h-5ZM51.5 110.5h5v5h-5ZM62.5 121.5h3v3h-3Z"/>
+    <path fill="#70caf0" d="M26 89h6v6h-6ZM101 84h6v6h-6ZM106 93h6v6h-6ZM48.5 100.5h7v7h-7ZM39 97h6v6h-6ZM71.5 87.5h5v5h-5ZM79.5 92.5h5v5h-5ZM52.5 92.5h5v5h-5ZM59.5 114h5v5h-5Z"/>
+    <path fill="#ade9fc" d="M14.5 84.5h7v7h-7ZM95.5 98.5h7v7h-7ZM84 101h8v8h-8ZM72 103h8v8h-8ZM60 103h8v8h-8ZM70.5 95.5h5v5h-5ZM61.5 94.5h5v5h-5ZM68.5 114.5h5v5h-5Z"/>
+  </g>
 </svg>

@@ -6,8 +6,8 @@
     "subject": "Original bindings, bounded decoders, shared schemas, lifecycle validation and evidence decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 13,
-      "predecessor_sha256": "sha256:28ce46f09efa7b15da23fd45e9cf9d4a2542c91809909e4bfd0f22cfcea46f09"
+      "number": 14,
+      "predecessor_sha256": "sha256:e8fff2f9d451d29f07b7d0b2cc4dbbff92cc6c0e48ceb3cbddb1d64e54a12915"
     },
     "modules": []
   },
@@ -32,7 +32,7 @@
     {
       "id": "C3",
       "kind": "context",
-      "statement": "Wire proof results apply to the frozen inputs in the recorded manifest. For G22 and G26, the case binds Protocol source code for 9 Kani harnesses with 28 cover sites and 4 finite-table agreement tests as design evidence. It contains no Protocol Kani or JUnit run receipts. The scope excludes observation provenance, physical probe isolation, target qualification, Domain Acceptance and AoU-5 publication.",
+      "statement": "Wire proof results apply to the frozen inputs in the recorded manifest. For G22 and G26, the case binds Protocol source code for 9 Kani harnesses with 28 cover sites and 4 finite-table agreement tests as design evidence. It contains no Protocol Kani or JUnit run receipts. The scope excludes observation provenance, physical probe isolation, target qualification, domain acceptance and AoU-5 publication.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
@@ -291,7 +291,7 @@
       "id": "G21",
       "kind": "goal",
       "claim_kind": "design_goal",
-      "statement": "The FND-06 reader bounds critx.add-bundle/1 decoding within 1 MiB, checks declared count totals, rejects passing graph or challenge gates when stale_forged_notes or unresolved_challenges is nonzero, requires J-DEFERRED: notes on deferred gates, enforces one original and role format per key, and omits public serde::Deserialize so authority_boundary cannot self-assert Domain Acceptance or AoU-5 release authorization.",
+      "statement": "The FND-06 reader bounds critx.add-bundle/1 decoding within 1 MiB, checks declared count totals, rejects passing graph or challenge gates when stale_forged_notes or unresolved_challenges is nonzero, requires J-DEFERRED: notes on deferred gates, enforces one original and role format per key, and omits public serde::Deserialize so authority_boundary cannot self-assert domain acceptance or AoU-5 release authorization.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
@@ -762,7 +762,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "docs/requirements.md",
-        "sha256": "sha256:c069ca67a8e7beed5b396d1f6e11f892dffa2ebab2eb89fc1cb9bdfdff1cd5d8",
+        "sha256": "sha256:6153037114ae259e57f8c61981eddee80cc250722017d510fba6154ecd9eab47",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"

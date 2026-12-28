@@ -1,10 +1,10 @@
 # Foundation assurance case
 
-Revision 13 of [assurance-case.json](file-assurance-case.md) links 48 solutions (`Sn1` through `Sn48`) to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
+Revision 14 of [assurance-case.json](file-assurance-case.md) links 48 solutions (`Sn1` through `Sn48`) to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
 
 ## Scope and authority boundaries
 
-Workflow and CERT share readers. The examiner independently selects the expected originals, policy, reader and tool (`C1`, `A1`). The Wire proof records (`Sn21`, `Sn22`) cover the frozen Wire inputs. The Linux `x86_64` Kani checks cover ASCII references through 257 bytes with the label `"field"`. The Rust-to-Lean comparison covers 1,982,450 vectors. The case binds the Protocol harnesses and finite tables as design evidence. Target qualification, Domain Acceptance and publication remain separate decisions (`C3`).
+Workflow and CERT share readers. The examiner independently selects the expected originals, policy, reader and tool (`C1`, `A1`). The Wire proof records (`Sn21`, `Sn22`) cover the frozen Wire inputs. The Linux `x86_64` Kani checks cover ASCII references through 257 bytes with the label `"field"`. The Rust-to-Lean comparison covers 1,982,450 vectors. The case binds the Protocol harnesses and finite tables as design evidence. Target qualification, domain acceptance and publication remain separate decisions (`C3`).
 
 ## Identify the governing schema
 

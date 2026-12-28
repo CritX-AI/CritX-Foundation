@@ -2,7 +2,44 @@
 
 To assess a reported result offline, match the supplied originals to an independently selected inventory. A recipe identifies the expected work. A measurement campaign ties observations to a target or simulation. Paired traces let you check whether probes changed the recorded behavior.
 
-![Verification recipes, measurement campaigns, paired probe builds, and selected inventories converge in producer-free offline examination.](../diagrams/offline-evidence.svg)
+```regen-diagram
+{
+  "format": "regen.diagram/1",
+  "id": "offline-evidence",
+  "title": "Offline examination",
+  "description": "Examine recorded evidence without executing a supplied binary.",
+  "root": "evidence",
+  "interactive": false,
+  "views": [{
+    "id": "evidence",
+    "title": "Evidence for one revision",
+    "description": "The examiner chooses the inventory, readers, and obligations independently of the records.",
+    "layout": {"kind": "architecture", "direction": "right"},
+    "size": "fit",
+    "nodes": [
+      {"id": "recipe", "label": "Verification recipe"},
+      {"id": "campaign", "label": "Measurement campaign"},
+      {"id": "pair", "label": "Paired builds"},
+      {"id": "reports", "label": "Reports & proof receipts"},
+      {"id": "samples", "label": "Sample counts & channel limits"},
+      {"id": "traces", "label": "Paired trace comparison"},
+      {"id": "inventory", "label": "Selected inventory & policy"},
+      {"id": "bindings", "label": "Match original bindings"},
+      {"id": "examine", "label": "Offline examination", "focal": true}
+    ],
+    "edges": [
+      {"id": "outputs", "from": "recipe", "to": "reports"},
+      {"id": "stream", "from": "campaign", "to": "samples"},
+      {"id": "stimuli", "from": "pair", "to": "traces"},
+      {"id": "result", "from": "reports", "to": "examine"},
+      {"id": "observations", "from": "samples", "to": "examine"},
+      {"id": "equivalence", "from": "traces", "to": "examine"},
+      {"id": "requirements", "from": "inventory", "to": "bindings"},
+      {"id": "matched", "from": "bindings", "to": "examine"}
+    ]
+  }]
+}
+```
 
 ## Declare the work
 

@@ -1,4 +1,4 @@
-# Design philosophy and use cases
+# CritX Foundation: design philosophy and wire contracts
 
 To reuse a review or a test result, you need to know which files it covered and whether the delivery still contains those exact bytes. Foundation lets you check both the originals and the records that refer to them offline.
 
@@ -6,11 +6,36 @@ To reuse a review or a test result, you need to know which files it covered and 
 
 In [assurance-driven design](assurance-driven-design.md), state the claim, its operating assumptions and an observation that would overturn it before changing the implementation. Record which checks address the claim and which questions remain open.
 
-`critx-wire` binds each original in an [inventory](wire.md) by logical key, byte length and SHA-256 of the raw bytes. `critx-protocol` defines the schemas and readers for records such as [`critx.add-bundle/1`](file-add-bundle.md). Its reader checks gate declarations and evidence references. Domain Acceptance and release authorization remain with the responsible people.
+`critx-wire` binds each original in an [inventory](wire.md) by logical key, byte length and SHA-256 of the raw bytes. `critx-protocol` defines the schemas and readers for records such as [`critx.add-bundle/1`](file-add-bundle.md). Its reader checks gate declarations and evidence references. Domain acceptance and release authorization remain with the responsible people.
 
 The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/) behind these practices.
 
-![Five-stage sequence from claim and challenge through raw-byte bindings, multi-view records, and offline examination to human authority.](../diagrams/foundation-architecture.svg)
+```regen-diagram
+{
+  "format": "regen.diagram/1",
+  "id": "foundation-architecture",
+  "title": "From claim to release authority",
+  "description": "Follow a claim from independent challenge through byte identity, lifecycle records, and offline verification to the release owner.",
+  "root": "flow",
+  "interactive": false,
+  "views": [
+    {
+      "id": "flow",
+      "title": "Philosophy to enabling mechanisms",
+      "description": "Foundation keeps raw byte identity, protocol consistency, offline examination, and human sign-off distinct.",
+      "size": "fit",
+      "layout": {"kind": "steps", "direction": "down"},
+      "nodes": [
+        {"id": "claim", "label": "Claim & challenge", "description": "Define what would disprove the claim and seek independent review.", "data": {"kind": "stage_step", "number": "01"}},
+        {"id": "wire", "label": "Raw-byte bindings", "description": "Bind each original by logical key, byte length, and SHA-256.", "data": {"kind": "stage_step", "number": "02"}},
+        {"id": "protocol", "label": "Multi-view records", "description": "Trace the baseline plan, the run, and the delivery to their originals.", "data": {"kind": "stage_step", "number": "03"}},
+        {"id": "exam", "label": "Offline examination", "description": "Check the inventory, evidence, and gaps without running the producer.", "data": {"kind": "stage_step", "number": "04"}},
+        {"id": "owner", "label": "Human authority", "focal": true, "description": "The release owner weighs residual risk and decides whether to release.", "data": {"kind": "stage_step", "number": "05"}}
+      ]
+    }
+  ]
+}
+```
 
 ## Core intention and use cases
 
@@ -22,7 +47,7 @@ Coding agents, formatters, and refactoring scripts frequently rewrite whitespace
 
 ### 02 Cyber-physical and regulated operating envelopes
 
-Across aerospace, automotive, medical-device, and robotics projects, passing host tests routinely sit beside open physical-envelope, timing, or clinical obligations. Foundation's Dialectical GSN records, `V1`–`V5` verification receipts, and explicit gap states let teams prove bounded software kernels (`V4` Kani, `V5` Rust-to-Lean agreement) while keeping unmeasured target assumptions visibly open until domain testing closes them.
+Across aerospace, automotive, medical-device, and robotics projects, passing host tests routinely sit beside open physical-envelope, timing, or clinical obligations. Foundation's Dialectical GSN records, [`V1`–`V5` verification receipts](https://critx.ai/guidelines/assurance/) (from host checks up to target measurements and formal proofs), and explicit gap states let teams prove bounded software kernels (`V4` Kani, `V5` Rust-to-Lean agreement) while keeping unmeasured target assumptions visibly open until domain testing closes them.
 
 ### 03 Deterministic migrations and selective-disclosure supply chains
 
@@ -38,9 +63,9 @@ Use a [verification recipe](proof.md) to identify the inputs, tool and expected 
 
 ## Stepwise adoption
 
-1. **01 Bind individual files and receipts:** Embed `critx-wire` or use `regen` and `critx-cert` on existing repositories to catch byte drift, enforce deterministic JSON limits, and audit JUnit, SARIF, or SBOM outputs without changing build systems.
-2. **02 Connect multi-view plans, graphs, and reviews:** Add `critx-protocol` records via `critx-workflow` to link baseline, attempt, and delivery views, invalidate stale review quotes automatically, and derive deterministic CERT policies from requirements and repository maps.
-3. **03 Seal full assurance-driven handoffs:** Package candidate and release deliveries as `critx.add-bundle/1` inventories backed by linked GSN arguments, reserving Domain Acceptance and `AoU-5` release authorization for accountable human owners.
+1. **Bind individual files and receipts:** Embed `critx-wire` or use `regen` and `critx-cert` on existing repositories to catch byte drift, enforce deterministic JSON limits, and audit JUnit, SARIF, or SBOM outputs without changing build systems.
+2. **Connect multi-view plans, graphs, and reviews:** Add `critx-protocol` records via `critx-workflow` to link baseline, attempt, and delivery views, invalidate stale review quotes automatically, and derive deterministic CERT policies from requirements and repository maps.
+3. **Seal full assurance-driven handoffs:** Package candidate and release deliveries as `critx.add-bundle/1` inventories backed by linked GSN arguments, reserving domain acceptance and human release authorization (`AoU-5`) for accountable owners.
 
 ## How Foundation enables this
 
@@ -54,7 +79,7 @@ The remainder of this guide is organized around the concrete mechanisms in `crit
 | Cross-view lifecycles | [Trace a decision](lifecycle.md) | How plans, critic verdicts, runs, `critx.add-bundle/1` handoffs, and release authorizations stay distinct across baseline, attempt, and delivery views. |
 | Quoted human reviews | [Check a saved review](review.md) | How `critx.review/1` ties findings and waivers to exact file revisions and quoted regions so unreviewed edits cannot inherit prior sign-off. |
 | Verification and target evidence | [Examine recorded results](proof.md) | Match reports to recipes, check scaled samples and compare instrumented and uninstrumented traces for the same stimuli. |
-| Self-applied argument | [Assurance case](assurance.md) | How revision 13 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |
+| Self-applied argument | [Assurance case](assurance.md) | How revision 14 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |
 | Complete fixture audit | [Evidence gaps](gaps.md) and [All files](catalog.md) | Every `Match`, `Stale`, and `Missing` binding across the selected originals, paired with downloadable raw bytes and `agents/all.txt`. |
 
 CritX Foundation is licensed under the [Sustainable Use License 1.0](../LICENSE).

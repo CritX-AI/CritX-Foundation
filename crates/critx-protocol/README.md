@@ -1,6 +1,6 @@
 # critx-protocol 0.3.0
 
-Use `critx-protocol` when you need to check a proof receipt against a pinned contract or confirm that lifecycle records (plans, runs, verdicts, and release decisions) match the exact artifact bytes you received. For a runnable example that decodes an enveloped proof receipt and verifies its kind, schema, and record ID against a pinned contract, see [Read a pinned proof receipt](https://github.com/CritX-AI/critx-foundation/blob/main/README.md#read-a-pinned-proof-receipt) in the root README.
+Use `critx-protocol` when you need to check a proof receipt against a pinned contract or confirm that lifecycle records (plans, runs, verdicts, and release decisions) match the exact artifact bytes you received. For a runnable example that decodes an enveloped proof receipt and verifies its kind, schema, and record ID against a pinned contract, see [Read a pinned proof receipt](https://github.com/CritX-AI/CritX-Foundation/blob/main/README.md#read-a-pinned-proof-receipt) in the root README.
 
 Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codecs, binding validation, and packaged schemas. `formats()` binds each registered record ID to its exact packaged schema bytes. Select the ADD, recipe, measurement, equivalence and review readers explicitly. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
 
@@ -39,7 +39,7 @@ Workflow can bind ReGen transformation records, reviews, a graph forge record an
 
 `decode` applies the caller's JSON limits and a 1 MiB ceiling. Use `from_payload` only after a bounded parse that rejects duplicate keys. The [Draft 2020-12 schema](schemas/add-bundle.schema.json) is available as `add::ADD_BUNDLE_SCHEMA`. The reader also checks integer spellings, the policy floor of 1.3.0, strict ordering and trace counts. `encode` validates before emitting canonical JSON.
 
-A deferred gate needs a note beginning with `J-DEFERRED: `. Stale forged notes preclude a graph-impact pass, and unresolved challenges preclude a challenge pass. Both `authority_boundary` flags must be false even if every gate passes. Domain Acceptance and release authorization under `AoU-5` remain separate human decisions.
+A deferred gate needs a note beginning with `J-DEFERRED: `. Stale forged notes preclude a graph-impact pass, and unresolved challenges preclude a challenge pass. Both `authority_boundary` flags must be false even if every gate passes. Domain acceptance and release authorization under `AoU-5` remain separate human decisions.
 
 ## Check a verification recipe
 
@@ -121,7 +121,7 @@ Supply the release description in the promoted plan's baseline and the environme
 
 `checks::ProofReceipt::decode` reads a bounded, closed `critx-proof-receipt/1` from supplied bytes; for a native envelope, verify the header against the caller's pinned spec before decoding the proof payload. `ProofReceipt::validate` checks declared shape and relationships without executing a tool or establishing a theorem, and a proof artifact's `id` is not an inventory path.
 
-The [Wire proof records](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md) identify the verified sources and give the bounds of all 158 passing Kani selections. The [reference proof](https://github.com/CritX-AI/critx-foundation/blob/main/crates/critx-wire/proofs/README.md#ascii-reference-validation) covers ASCII inputs through 257 bytes with field label `field` and a 256-byte limit. Protocol tests exercise the receipt decoder separately.
+The [Wire proof records](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md) identify the verified sources and give the bounds of all 158 passing Kani selections. The [reference proof](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md#ascii-reference-validation) covers ASCII inputs through 257 bytes with field label `field` and a 256-byte limit. Protocol tests exercise the receipt decoder separately.
 
 ## Refusals and boundaries
 

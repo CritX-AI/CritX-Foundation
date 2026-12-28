@@ -10,6 +10,12 @@ See each crate's `NOTICE.md` for its package contents. Upstream components retai
 their own licenses and attributions. This notice grants no trademark rights or
 publication authority.
 
+The rights holder licenses the generated field and constraint table
+`regen-formats/contracts/foundation-shapes.json` in ReGen under Apache-2.0 (SHA-256:
+bfa23491e6d273bb3fb92954b6bfbb219229d20dabea5d61bc35a9a601294e8e).
+This grant covers that table only. It does not extend to the CritX Foundation
+implementation, source schemas, fixtures, marks or fonts.
+
 The Foundation guide chapters are first-party works by Jan Toennemann under
 the [Sustainable Use License 1.0](LICENSE).
 

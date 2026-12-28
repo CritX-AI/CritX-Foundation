@@ -226,97 +226,57 @@ fn comparison(files: &[FileRecord]) -> Result<String> {
     Ok(md)
 }
 
-// The two small selections share a three-column grid. Only the layout is
-// authored: the catalog decides which bindings exist and match.
-fn graph(
-    stage: &Path,
-    files: &[FileRecord],
-    name: &str,
-    alt: &str,
-    height: u16,
-    nodes: &[(&str, u16, u16)],
-) -> Result<String> {
-    let mut svg = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="720" height="{height}" viewBox="0 0 720 {height}" role="img" aria-labelledby="title desc">
-  <title id="title">Matching {name} bindings</title>
-  <desc id="desc">Each record shows its byte count and SHA-256 prefix. Arrows point from the named field to the matching original.</desc>
-  <style>
-    text {{ font: 15px Arial, sans-serif; text-anchor: middle; fill: #141a21; }}
-    rect {{ fill: #eceff3; stroke: #768596; stroke-width: 1.25; }}
-    .name {{ font-size: 18px; font-weight: 700; }}
-    .digest, .field {{ font: 14px Menlo, monospace; }}
-    .field, marker path {{ fill: #0a5870; }}
-    .flow {{ fill: none; stroke: #0a5870; stroke-width: 2; stroke-linejoin: round; marker-end: url(#arrow); }}
-    @media (prefers-color-scheme: dark) {{
-      text {{ fill: #f3f6fa; }}
-      rect {{ fill: #151a21; stroke: #637283; }}
-      .field, marker path {{ fill: #76ddff; }}
-      .flow {{ stroke: #76ddff; }}
-    }}
-  </style>
-  <defs>
-    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0 0 9 5 0 10Z"/>
-    </marker>
-  </defs>
-"##
-    );
-    for &(id, x, y) in nodes {
-        let file = find(files, id)?;
-        writeln!(
-            svg,
-            r#"  <g transform="translate({x} {y})">
-    <rect x="-97" width="194" height="86" rx="6"/>
-    <text class="name" y="25">{}</text>
-    <text y="49">{}</text>
-    <text class="digest" y="71">SHA-256 {:.12}</text>
-  </g>"#,
-            file.name().trim_end_matches(".json"),
-            byte_count(file.text.len() as u64),
-            file.digest.as_str()
-        )?;
+fn graph(files: &[FileRecord], id: &str, title: &str, ids: &[&str]) -> Result<String> {
+    let mut nodes = Vec::new();
+    let mut edges = Vec::new();
+    for &item_id in ids {
+        let file = find(files, item_id)?;
+        nodes.push(json!({
+            "id": item_id,
+            "label": file.name().trim_end_matches(".json"),
+            "technical": format!("{}, {:.12}", byte_count(file.text.len() as u64), file.digest.as_str()),
+        }));
         for edge in &file.links {
-            if edge.state != "Match" {
-                continue;
+            if edge.state == "Match"
+                && let Some(to) = &edge.target
+                && ids.contains(&to.as_str())
+            {
+                let short_field = if edge.field.chars().count() <= 14 {
+                    edge.field.as_str()
+                } else {
+                    edge.field.trim_start_matches('/')
+                };
+                let mut rel = serde_json::Map::from_iter([
+                    ("id".into(), json!(format!("edge-{}", edges.len()))),
+                    ("from".into(), json!(item_id)),
+                    ("to".into(), json!(to)),
+                ]);
+                if !short_field.is_empty() && short_field.chars().count() <= 14 {
+                    rel.insert("label".into(), json!(short_field));
+                }
+                edges.push(serde_json::Value::Object(rel));
             }
-            let Some(to) = edge.target.as_deref() else {
-                continue;
-            };
-            if !nodes.iter().any(|&(target, _, _)| target == to) {
-                continue;
-            }
-            // Route the arrow and place its JSON pointer clear of adjacent paths.
-            let (path, label_x, label_y) = match (id, to) {
-                ("file-inventory", "file-literal") => ("M300 101V140H172V180", 236, 131),
-                ("file-inventory", "file-escaped") => ("M420 101V140H548V180", 484, 131),
-                ("file-literal-bytes", "file-literal") => ("M68 101V180", 108, 146),
-                ("file-escaped-bytes", "file-escaped") => ("M652 101V180", 612, 146),
-                ("file-decision", "file-review") => ("M300 101V132H115V180", 232, 155),
-                ("file-decision", "file-run") => ("M360 101V180", 476, 162),
-                ("file-decision", "file-plan") => ("M420 101V132H605V180", 512, 122),
-                ("file-run", "file-plan") => ("M458 225H506", 482, 216),
-                ("file-run", "file-report") => ("M300 269V306H115V348", 208, 297),
-                ("file-run", "file-inputs") => ("M360 269V348", 401, 293),
-                ("file-inputs", "file-plan") => ("M420 349V313H532V270", 476, 335),
-                ("file-plan", "file-profile") => ("M560 269V348", 637, 314),
-                _ => return Err(format!("graph: missing route from {id} to {to}").into()),
-            };
-            let field = edge
-                .field
-                .replace('&', "&amp;")
-                .replace('<', "&lt;")
-                .replace('>', "&gt;");
-            writeln!(
-                svg,
-                r#"  <path class="flow" d="{path}"/>
-  <text class="field" x="{label_x}" y="{label_y}">{field}</text>"#
-            )?;
         }
     }
-    svg.push_str("</svg>\n");
-    let path = format!("diagrams/{name}-bindings.svg");
-    stage_io(fs::write(stage.join(&path), svg), "write", &path)?;
-    Ok(format!("![{alt}](../{path})\n"))
+    let description = "Each record shows its byte count and SHA-256 prefix; arrows link each named field to its matching original.";
+    let book = json!({
+        "format": "regen.diagram/1",
+        "id": format!("{id}-bindings"),
+        "title": title,
+        "description": description,
+        "root": "records",
+        "interactive": false,
+        "views": [{
+            "id": "records",
+            "title": title,
+            "description": description,
+            "size": "fit",
+            "layout": {"kind": "architecture", "direction": "down"},
+            "nodes": nodes,
+            "edges": edges,
+        }]
+    });
+    Ok(format!("```regen-diagram\n{book}\n```\n"))
 }
 
 fn limits() -> String {
@@ -426,7 +386,6 @@ fn prepare(stage: &Path, regen: &Path) -> Result<()> {
 
 fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
     for directory in [
-        "diagrams",
         "originals",
         "pages",
         "shell/scripts",
@@ -442,12 +401,6 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
     for path in [
         "regen.project.json",
         "inventory.txt",
-        "diagrams/foundation-add-process.svg",
-        "diagrams/foundation-add-system-split.svg",
-        "diagrams/foundation-architecture.svg",
-        "diagrams/lifecycle-views.svg",
-        "diagrams/offline-evidence.svg",
-        "diagrams/wire-admission.svg",
         "shell/library.json",
         "shell/bytes.svg",
         "shell/favicon.ico",
@@ -543,36 +496,32 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         (
             "inventory",
             graph(
-                stage,
                 files,
                 "inventory",
-                "Record bindings from inventory.json, literal.bytes.json, and escaped.bytes.json to literal.json and escaped.json.",
-                282,
+                "Matching inventory bindings",
                 &[
-                    ("file-inventory", 360, 14),
-                    ("file-literal-bytes", 115, 14),
-                    ("file-escaped-bytes", 605, 14),
-                    ("file-literal", 115, 182),
-                    ("file-escaped", 605, 182),
+                    "file-inventory",
+                    "file-literal-bytes",
+                    "file-escaped-bytes",
+                    "file-literal",
+                    "file-escaped",
                 ],
             )?,
         ),
         (
             "decision",
             graph(
-                stage,
                 files,
                 "decision",
-                "Lifecycle record bindings from decision.json to review.json, run.json, and plan.json, with run.json linking to report.json, inputs.json, and plan.json, inputs.json linking to plan.json, and plan.json linking to profile.json.",
-                450,
+                "From decision to verification inputs",
                 &[
-                    ("file-decision", 360, 14),
-                    ("file-review", 115, 182),
-                    ("file-run", 360, 182),
-                    ("file-plan", 605, 182),
-                    ("file-report", 115, 350),
-                    ("file-inputs", 360, 350),
-                    ("file-profile", 605, 350),
+                    "file-decision",
+                    "file-review",
+                    "file-run",
+                    "file-inputs",
+                    "file-report",
+                    "file-plan",
+                    "file-profile",
                 ],
             )?,
         ),

@@ -7,7 +7,7 @@ version = "0.3.0"
 edition = "2024"
 rust-version = "1.98"
 license = "SUL-1.0"
-repository = "https://github.com/CritX-AI/critx-foundation"
+repository = "https://github.com/CritX-AI/CritX-Foundation"
 publish = ["crates-io"]
 
 [workspace.dependencies]
