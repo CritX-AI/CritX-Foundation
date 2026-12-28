@@ -2,7 +2,7 @@
 
 To reuse a review or a test result, you need to know which files it covered and whether the delivery still contains those exact bytes. Foundation lets you check both the originals and the records that refer to them offline.
 
-## Core philosophy
+## Core concepts
 
 In [assurance-driven design](assurance-driven-design.md), state the claim, its operating assumptions and an observation that would overturn it before changing the implementation. Record which checks address the claim and which questions remain open.
 

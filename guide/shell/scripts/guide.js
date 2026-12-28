@@ -24,13 +24,6 @@
     }
   };
 
-  const effectiveTheme = (pref) => {
-    if (pref === "dark" || pref === "light") return pref;
-    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  };
-
   const prefs = readPrefs();
   const params = new URLSearchParams(window.location.search);
   const urlTheme = params.get("theme");
@@ -38,8 +31,6 @@
     prefs.theme = urlTheme;
   }
 
-  const toggleBtn = document.querySelector("[data-theme-toggle]");
-  const toggleLabel = document.querySelector("[data-theme-label]");
   const optionsDetails = document.querySelector("[data-reading-options]");
   const optionsForm = optionsDetails ? optionsDetails.querySelector("form") : null;
 
@@ -62,17 +53,6 @@
       root.removeAttribute("data-reading-focus");
     }
 
-    const active = effectiveTheme(prefs.theme);
-    if (toggleLabel) {
-      toggleLabel.textContent = active === "dark" ? "Dark" : "Light";
-    }
-    if (toggleBtn) {
-      toggleBtn.setAttribute(
-        "aria-label",
-        active === "dark" ? "Switch to light appearance" : "Switch to dark appearance"
-      );
-    }
-
     if (optionsForm) {
       const themeSelect = optionsForm.elements.namedItem("theme");
       const spacingSelect = optionsForm.elements.namedItem("spacing");
@@ -82,16 +62,6 @@
       if (focusInput) focusInput.checked = Boolean(prefs.focus);
     }
   };
-
-  if (toggleBtn) {
-    toggleBtn.hidden = false;
-    toggleBtn.addEventListener("click", () => {
-      const next = effectiveTheme(prefs.theme) === "dark" ? "light" : "dark";
-      prefs.theme = next;
-      writePrefs(prefs);
-      applyPrefs();
-    });
-  }
 
   if (optionsDetails && optionsForm) {
     optionsDetails.hidden = false;
@@ -114,21 +84,19 @@
         applyPrefs();
       }, 0);
     });
-    document.addEventListener("click", (event) => {
-      if (optionsDetails.open && !optionsDetails.contains(event.target)) {
-        optionsDetails.open = false;
-      }
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && optionsDetails.open) {
-        optionsDetails.open = false;
-      }
-    });
   }
 
-  if (window.matchMedia) {
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (!prefs.theme) applyPrefs();
+  for (const menu of document.querySelectorAll(".reading-options, .doc-assurance-menu")) {
+    const dismissOutside = (event) => {
+      if (menu.open && !menu.contains(event.target)) menu.open = false;
+    };
+    document.addEventListener("click", dismissOutside);
+    document.addEventListener("focusin", dismissOutside);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) {
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      }
     });
   }
 
@@ -152,86 +120,8 @@
   desktopTocMq.addEventListener("change", syncDisclosures);
   syncDisclosures();
 
-  // Live chapter filter in header
-  const searchForm = document.querySelector("[data-guide-search]");
-  const files = navDetails ? navDetails.querySelector("[data-file-list]") : null;
-  const hasCurrentFile = Boolean(files && files.querySelector('[aria-current="page"]'));
-  if (hasCurrentFile) {
-    files.open = true;
-  }
-  if (searchForm && navDetails) {
-    const input = searchForm.querySelector("input[type='search']");
-    const status = searchForm.querySelector("[role='status']");
-    const navLists = Array.from(navDetails.querySelectorAll("ul[data-nav-list]"));
-    searchForm.hidden = false;
-
-    const filterChapters = () => {
-      const query = (input.value || "").trim().toLowerCase();
-      let visibleCount = 0;
-
-      for (const ul of navLists) {
-        const key = ul.getAttribute("data-nav-list");
-        const heading = navDetails.querySelector(`[data-nav-group="${key}"]`);
-        let groupVisible = 0;
-        for (const li of ul.querySelectorAll("li")) {
-          const text = (li.textContent || "").toLowerCase();
-          const match = !query || text.includes(query);
-          li.hidden = !match;
-          if (match) {
-            groupVisible += 1;
-            visibleCount += 1;
-          }
-        }
-        if (heading) {
-          heading.hidden = groupVisible === 0;
-        }
-      }
-
-      if (files) {
-        files.open = Boolean(query) || hasCurrentFile;
-        files.hidden = files.querySelector("summary").hidden;
-      }
-      if (query) {
-        status.textContent = visibleCount
-          ? `${visibleCount} ${visibleCount === 1 ? "match" : "matches"}`
-          : "No matches. Clear the filter to see all files.";
-        if (!desktopNavMq.matches) {
-          navDetails.open = true;
-        }
-      } else {
-        status.textContent = "";
-      }
-    };
-
-    input.addEventListener("input", filterChapters);
-    searchForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const firstVisible = navDetails.querySelector("ul[data-nav-list] li:not([hidden]) a");
-      if (firstVisible) {
-        window.location.href = firstVisible.href;
-      }
-    });
-
-    document.addEventListener("keydown", (event) => {
-      const tag = event.target && event.target.tagName;
-      if (
-        event.key === "/" &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        tag !== "INPUT" &&
-        tag !== "TEXTAREA" &&
-        tag !== "SELECT"
-      ) {
-        event.preventDefault();
-        input.focus();
-      } else if (event.key === "Escape" && document.activeElement === input) {
-        input.value = "";
-        filterChapters();
-        input.blur();
-      }
-    });
-  }
+  const files = navDetails?.querySelector("[data-file-list]");
+  if (files?.querySelector('[aria-current="page"]')) files.open = true;
 
   // Ensure every bare article table sits inside a horizontal scroll wrapper
   for (const table of document.querySelectorAll(".guide-article table")) {
@@ -243,42 +133,269 @@
     wrapper.appendChild(table);
   }
 
-  // Wrap fenced code blocks with a non-scrolling toolbar for the copy button
-  if (navigator.clipboard) {
-    for (const pre of document.querySelectorAll(".guide-article pre")) {
-      if (pre.closest(".rgd-book") || pre.closest(".code-block")) continue;
-      const code = pre.querySelector("code");
-      if (!code) continue;
-      const wrapper = document.createElement("div");
-      wrapper.className = "code-block";
-      const bar = document.createElement("div");
-      bar.className = "code-block-bar";
-      const syntax = (code.getAttribute("data-syntax") || "").trim();
-      if (syntax) {
-        const lang = document.createElement("span");
-        lang.className = "code-block-lang";
-        lang.textContent = syntax;
-        bar.appendChild(lang);
-      }
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "code-copy-btn";
-      btn.textContent = "Copy";
-      btn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(code.textContent || "");
-          btn.textContent = "Copied";
-          window.setTimeout(() => {
-            btn.textContent = "Copy";
-          }, 1600);
-        } catch {
-          btn.textContent = "Copy failed";
+  // Keep the highlighted source intact for search and original-file downloads.
+  // Each logical line remembers its first character, including a bare newline.
+  const codeLines = (code, language) => {
+    const shell = ["sh", "shell", "bash", "zsh", "console"].includes(language);
+    let escape = "";
+    if (shell) escape = "\\";
+    else if (["powershell", "pwsh", "ps1"].includes(language)) escape = "`";
+    else if (["cmd", "bat"].includes(language)) escape = "^";
+    const transcript = code.querySelector(".tk-prompt");
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    const lines = [];
+    let line;
+    for (let node; (node = walker.nextNode());) {
+      const token = node.parentElement;
+      for (let offset = 0; offset < node.length;) {
+        if (!line) {
+          line = { node, offset, text: "" };
+          lines.push(line);
         }
-      });
-      bar.appendChild(btn);
-      pre.parentNode.insertBefore(wrapper, pre);
-      wrapper.appendChild(bar);
-      wrapper.appendChild(pre);
+        const end = node.data.indexOf("\n", offset);
+        const text = node.data.slice(offset, end < 0 ? node.length : end);
+        if (transcript && token.closest(".tk-prompt")) {
+          line.prompt = true;
+        } else if (transcript && token.closest(".tk-out")) {
+          line.output = true;
+        } else {
+          // Only an operator token can start a heredoc. Quoted "<<" is data.
+          if (shell && token.matches(".tk-op") && /^\d*<<(?!<)/.test(text)) {
+            line.here = line.text.length;
+          }
+          line.text += text;
+        }
+        if (end < 0) break;
+        offset = end + 1;
+        line = null;
+      }
+    }
+
+    if (!transcript && !escape) return lines;
+    let heredoc;
+    lines.forEach((row, index) => {
+      if (heredoc) {
+        const value = heredoc.tabs ? row.text.replace(/^\t+/, "") : row.text;
+        if (value === heredoc.delimiter) {
+          for (let i = heredoc.start; i < index; i++) lines[i].joins = true;
+          heredoc = null;
+        }
+      } else if (row.here != null) {
+        const match = /^\d*<<(-?)[ \t]*(?:'([^']+)'|"([^"]+)"|\\?([^\s;&|<>()]+))/.exec(row.text.slice(row.here));
+        if (match) {
+          heredoc = { start: index, tabs: match[1], delimiter: match[2] ?? match[3] ?? match[4] };
+        }
+      }
+      if (row.prompt) row.text = row.text.trimStart();
+      let end = row.text.length;
+      while (end && row.text[end - 1] === escape) end--;
+      row.joins = (row.text.length - end) % 2 === 1 && !lines[index + 1]?.output;
+    });
+    return lines;
+  };
+
+  const copyText = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Local guides can lack the async clipboard API.
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.readOnly = true;
+      area.style.cssText = "position:fixed;inset:0 auto auto 0;opacity:0";
+      const focused = document.activeElement;
+      document.body.append(area);
+      area.select();
+      try {
+        return document.execCommand("copy");
+      } catch {
+        return false;
+      } finally {
+        area.remove();
+        focused?.focus({ preventScroll: true });
+      }
+    }
+  };
+
+  const listings = new Map();
+  let active;
+  for (const code of document.querySelectorAll(".guide-article pre > code")) {
+    if (code.closest(".rgd-book, [data-rgd], [data-rge-exploration], [data-regen-showcase], .structured-explorer")) {
+      continue;
+    }
+    const pre = code.parentElement;
+    pre.id ||= `code-${listings.size + 1}`;
+    const tools = document.createElement("span");
+    tools.className = "code-tools";
+    const status = document.createElement("span");
+    status.className = "sr-only";
+    status.dataset.codeState = "";
+    status.setAttribute("role", "status");
+    const syntax = document.createElement("span");
+    syntax.textContent = code.dataset.syntax || code.className.match(/(?:^|\s)language-([\w+#.-]+)/)?.[1] || "";
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy";
+    tools.append(status, syntax, copy);
+    pre.append(tools);
+    pre.dataset.codeTools = "";
+
+    const lines = codeLines(code, syntax.textContent.toLowerCase());
+    if (lines.length > 1) copy.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown Escape");
+    let marked;
+    let timer;
+    let revision = 0;
+
+    // Measure the start of the next logical line to include all soft wraps.
+    const range = document.createRange();
+    const lineTop = (index) => {
+      if (index === 0) return code.getBoundingClientRect().top;
+      if (index === lines.length) return code.getBoundingClientRect().bottom;
+      const { node, offset } = lines[index];
+      range.setStart(node, offset);
+      range.setEnd(node, offset + 1);
+      const rect = range.getBoundingClientRect();
+      return rect.top - (parseFloat(getComputedStyle(pre).lineHeight) - rect.height) / 2;
+    };
+
+    const paint = (reveal = false) => {
+      if (!marked) {
+        pre.style.removeProperty("--mark-top");
+        pre.style.removeProperty("--mark-size");
+        return;
+      }
+      const top = lineTop(marked.first);
+      const bottom = lineTop(marked.last + 1);
+      const origin = pre.getBoundingClientRect().top + pre.clientTop;
+      pre.style.setProperty("--mark-top", `${top - origin}px`);
+      pre.style.setProperty("--mark-size", `${bottom - top}px`);
+      if (reveal) {
+        const header = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+        if (top < header || bottom > window.innerHeight) {
+          const space = window.innerHeight - header - (bottom - top);
+          window.scrollBy(0, top - header - Math.max(0, space / 2));
+        }
+      }
+    };
+
+    const settle = () => {
+      if (marked) {
+        const { first, last } = marked;
+        pre.dataset.codeMark = "linked";
+        copy.textContent = first === last ? "Copy line" : "Copy command";
+        status.textContent = first === last ? `Line ${first + 1}` : `Lines ${first + 1} to ${last + 1}`;
+      } else {
+        delete pre.dataset.codeMark;
+        copy.textContent = "Copy";
+        status.textContent = "";
+      }
+    };
+
+    const mark = (index, reveal) => {
+      clearTimeout(timer);
+      revision++;
+      if (index == null) {
+        marked = null;
+        active = null;
+      } else {
+        let first = index;
+        let last = index;
+        while (first && lines[first - 1].joins) first--;
+        while (last + 1 < lines.length && lines[last].joins) last++;
+        marked = { index, first, last };
+        active = listing;
+      }
+      settle();
+      paint(reveal);
+    };
+
+    const clear = () => {
+      if (location.hash === `#${pre.id}-L${marked.index + 1}`) {
+        history.replaceState(history.state, "", location.pathname + location.search);
+      }
+      mark(null);
+    };
+
+    const select = (index, reveal = false) => {
+      if (!lines[index] || lines[index].output) return;
+      if (active && active !== listing) active.clear();
+      // Replacing a search fragment does not fire ReGen's hashchange handler.
+      if (location.hash.startsWith("#find=")) CSS.highlights?.delete("guide-match");
+      mark(index, reveal);
+      history.replaceState(history.state, "", `#${pre.id}-L${index + 1}`);
+    };
+
+    const listing = { pre, copy, clear, mark, lines, paint };
+    listings.set(pre.id, listing);
+
+    copy.addEventListener("click", async () => {
+      clearTimeout(timer);
+      const request = ++revision;
+      const rows = marked ? lines.slice(marked.first, marked.last + 1) : lines;
+      const text = rows.filter((row) => !row.output).map((row) => row.text).join("\n");
+      const copied = await copyText(text);
+      if (request !== revision) return;
+      if (copied) pre.dataset.codeMark = "copied";
+      copy.textContent = copied ? "Copied" : "Copy failed";
+      status.textContent = copied ? "Copied" : "Copy failed. Select the text to copy it.";
+      timer = setTimeout(settle, 2200);
+    });
+
+    pre.addEventListener("click", (event) => {
+      if (tools.contains(event.target) || !window.getSelection()?.isCollapsed || lines.length < 2) return;
+      const y = event.clientY;
+      if (y < lineTop(0) || y >= lineTop(lines.length)) return;
+      // Binary search keeps a click near the end of a long record inexpensive.
+      let first = 0;
+      let end = lines.length;
+      while (first + 1 < end) {
+        const mid = Math.floor((first + end) / 2);
+        if (lineTop(mid) <= y) first = mid;
+        else end = mid;
+      }
+      if (lines[first].output) return;
+      copy.focus({ preventScroll: true });
+      if (marked?.index === first) clear();
+      else select(first);
+    });
+
+    pre.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && marked) clear();
+      if (lines.length < 2 || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      let index = direction > 0 ? (marked?.last ?? -1) + 1 : (marked?.first ?? lines.length) - 1;
+      while (lines[index]?.output) index += direction;
+      select(index, true);
+    });
+  }
+
+  if (listings.size) {
+    document.addEventListener("click", (event) => {
+      if (active && !active.pre.contains(event.target)) active.clear();
+    }, true);
+    const followLine = () => {
+      const match = /^#(.+)-L([1-9]\d*)$/.exec(location.hash);
+      const listing = match && listings.get(match[1]);
+      if (active) active.mark(null);
+      if (!listing) return;
+      const index = Number(match[2]) - 1;
+      if (!listing.lines[index] || listing.lines[index].output) return;
+      for (let parent = listing.pre.parentElement; parent; parent = parent.parentElement) {
+        if (parent.tagName === "DETAILS") parent.open = true;
+      }
+      listing.mark(index, true);
+      listing.copy.focus({ preventScroll: true });
+    };
+    window.addEventListener("hashchange", followLine);
+    followLine();
+    const refresh = () => active?.paint();
+    if ("ResizeObserver" in window) {
+      const observer = new ResizeObserver(refresh);
+      for (const { pre } of listings.values()) observer.observe(pre);
+    } else {
+      window.addEventListener("resize", refresh);
     }
   }
 
