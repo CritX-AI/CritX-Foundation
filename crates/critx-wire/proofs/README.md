@@ -12,7 +12,7 @@ The [recorded manifest](results/inputs.sha256) binds the Rust sources, embedded 
 
 The Kani, job and agreement tables identify this manifest in `inputs_sha256`. Each Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs. The Rust–Lean comparison is a separate test.
 
-The [replay manifest](replay-inputs.sha256) lists the same paths for the next Linux run. Only the Kani modules in `bounded.rs` and `kernel/custody.rs` and the pins in `proof-tools.toml` changed. The recorded run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof. The new witnesses await replay.
+The [replay manifest](replay-inputs.sha256) lists the same paths for the next Linux run. Since the recorded run, the Kani modules in `bounded.rs` and `kernel/custody.rs`, the pins in `proof-tools.toml`, and the repository URL in the root `Cargo.toml` have changed. The recorded run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof. The new witnesses await replay.
 
 CI checks the replay manifest against the checkout. To reproduce that manifest from the repository root with GNU coreutils, use the recorded path order and write the result to standard output.
 
