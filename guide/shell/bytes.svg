@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128" role="img" aria-labelledby="fnd-title fnd-desc">
   <title id="fnd-title">CritX Foundation</title>
-  <desc id="fnd-desc">A continuous Argent silver and iris Möbius cantilever turning above a three-turn vortex of extruded 3D iris and patina byte prisms.</desc>
+  <desc id="fnd-desc">From an Argent silver Möbius strip, 69 byte prisms descend in three narrowing turns. Iris catches the front faces and patina shades the inner turn.</desc>
   <style>
     .ink, #fnd-ink:target ~ .settled { display: none }
     #fnd-ink:target ~ .ink { display: inline }
@@ -17,7 +17,7 @@
   <view id="fnd-ink" viewBox="0 0 128 128"/>
   <defs>
     <linearGradient id="fnd-wire" gradientUnits="userSpaceOnUse" x1="19" y1="20" x2="99" y2="91">
-      <stop offset="0" stop-color="#78889c"/><stop offset="0.17" stop-color="#f1f5fa"/><stop offset="0.29" stop-color="#9ca8c2"/><stop offset="0.46" stop-color="#f5f7fa"/><stop offset="0.64" stop-color="#889ab0"/><stop offset="0.76" stop-color="#dcd2fc"/><stop offset="0.88" stop-color="#f5f7fa"/><stop offset="1" stop-color="#667a90"/>
+      <stop offset="0" stop-color="#8b9bad"/><stop offset="0.17" stop-color="#f5f8fc"/><stop offset="0.29" stop-color="#b5bfd3"/><stop offset="0.46" stop-color="#fafbfd"/><stop offset="0.64" stop-color="#9eb0c2"/><stop offset="0.76" stop-color="#e6e4f2"/><stop offset="0.88" stop-color="#fafbfd"/><stop offset="1" stop-color="#7c8fa3"/>
     </linearGradient>
     <path id="fnd-outline" d="M91 24C72 0 60 30 23 39C16.83 40.5 16 51 14 59C11 71 43 67 63 70C77 72 90 80 95 90C100 100 120 73 109 48C104 38 99.55 34.8 91 24Z"/>
     <mask id="fnd-bevel-fade" style="forced-color-adjust:none">
@@ -25,7 +25,7 @@
       <g fill="none" stroke="black" stroke-width="7.5" stroke-linecap="round"><path d="M91 24C99.55 34.8 104 38 109 48"/><path d="M23 39C16.83 40.5 16 51 14 59"/><path d="M95 90C90 80 77 72 63 70"/></g>
     </mask>
     <linearGradient id="fnd-silver" gradientUnits="userSpaceOnUse" x1="22" y1="51" x2="94" y2="12">
-      <stop offset="0" stop-color="#586c80"/><stop offset="0.14" stop-color="#8ba0b4"/><stop offset="0.28" stop-color="#dce7f0"/><stop offset="0.35" stop-color="#f5f7fa"/><stop offset="0.49" stop-color="#96aab9"/><stop offset="0.58" stop-color="#6e8296"/><stop offset="0.68" stop-color="#93a7b9"/><stop offset="0.82" stop-color="#e3edf5"/><stop offset="0.9" stop-color="#b2c3d2"/><stop offset="1" stop-color="#708498"/>
+      <stop offset="0" stop-color="#788b9e"/><stop offset="0.14" stop-color="#adc0d1"/><stop offset="0.27" stop-color="#eef4f9"/><stop offset="0.36" stop-color="#fbfcfe"/><stop offset="0.49" stop-color="#bdccd9"/><stop offset="0.58" stop-color="#93a6b8"/><stop offset="0.68" stop-color="#b9c9d7"/><stop offset="0.82" stop-color="#f2f6fa"/><stop offset="0.91" stop-color="#ccd9e5"/><stop offset="1" stop-color="#899cae"/>
     </linearGradient>
     <path id="fnd-silver-face" d="M91 24C72 0 60 30 23 39C16.83 40.5 16 51 14 59C18 43 95 20 109 48C104 38 99.55 34.8 91 24Z"/>
     <clipPath id="fnd-silver-clip"><use href="#fnd-silver-face"/></clipPath>
@@ -33,7 +33,7 @@
       <stop offset="0" stop-color="#0d151d00"/><stop offset="0.12" stop-color="#0d151d"/><stop offset="0.88" stop-color="#0d151d"/><stop offset="1" stop-color="#0d151d00"/>
     </linearGradient>
     <linearGradient id="fnd-well" gradientUnits="userSpaceOnUse" x1="82" y1="78" x2="109" y2="43">
-      <stop offset="0" stop-color="#1c332e"/><stop offset="0.19" stop-color="#395c53"/><stop offset="0.43" stop-color="#6e9b89"/><stop offset="0.54" stop-color="#c2dfd4"/><stop offset="0.67" stop-color="#75a391"/><stop offset="0.81" stop-color="#3b6057"/><stop offset="0.91" stop-color="#294841"/><stop offset="1" stop-color="#1c342f"/>
+      <stop offset="0" stop-color="#5a6968"/><stop offset="0.18" stop-color="#829391"/><stop offset="0.41" stop-color="#b8c8c4"/><stop offset="0.54" stop-color="#eff5f3"/><stop offset="0.67" stop-color="#bccbc7"/><stop offset="0.82" stop-color="#869795"/><stop offset="0.92" stop-color="#6b7b7a"/><stop offset="1" stop-color="#576665"/>
     </linearGradient>
     <path id="fnd-well-face" d="M95 90C100 100 120 73 109 48C104 38 99.55 34.8 91 24C104.46 41 103 76 63 70C77 72 90 80 95 90Z"/>
     <clipPath id="fnd-well-clip"><use href="#fnd-well-face"/></clipPath>
@@ -41,7 +41,7 @@
       <stop offset="0" stop-color="#0d151d00"/><stop offset="0.12" stop-color="#0d151d"/><stop offset="0.88" stop-color="#0d151d"/><stop offset="1" stop-color="#0d151d00"/>
     </linearGradient>
     <linearGradient id="fnd-iris" gradientUnits="userSpaceOnUse" x1="15" y1="50" x2="84" y2="94">
-      <stop offset="0" stop-color="#362958"/><stop offset="0.22" stop-color="#6d57a6"/><stop offset="0.42" stop-color="#bfa2fd"/><stop offset="0.54" stop-color="#efe7ff"/><stop offset="0.67" stop-color="#c4a9fe"/><stop offset="0.86" stop-color="#7159ab"/><stop offset="1" stop-color="#382a5c"/>
+      <stop offset="0" stop-color="#6e7087"/><stop offset="0.2" stop-color="#9d9fb6"/><stop offset="0.39" stop-color="#d1cee3"/><stop offset="0.53" stop-color="#f7f7fc"/><stop offset="0.66" stop-color="#d5d2e6"/><stop offset="0.85" stop-color="#a1a3b9"/><stop offset="1" stop-color="#717389"/>
     </linearGradient>
     <path id="fnd-iris-face" d="M23 39C36 41.5 82 52 95 90C90 80 77 72 63 70C43 67 11 71 14 59C16 51 16.83 40.5 23 39Z"/>
     <clipPath id="fnd-iris-clip"><use href="#fnd-iris-face"/></clipPath>
@@ -49,105 +49,107 @@
       <stop offset="0" stop-color="#0d151d00"/><stop offset="0.12" stop-color="#0d151d"/><stop offset="0.88" stop-color="#0d151d"/><stop offset="1" stop-color="#0d151d00"/>
     </linearGradient>
     <linearGradient id="fnd-fold-0" gradientUnits="userSpaceOnUse" x1="91" y1="24" x2="109" y2="48">
-      <stop offset="0" stop-color="#e5defd" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#e5defd" stop-opacity=".34"/>
-      <stop offset="1" stop-color="#e5defd" stop-opacity="0"/>
+      <stop offset="0" stop-color="#e6e6f0" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#e6e6f0" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#e6e6f0" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="fnd-fold-1" gradientUnits="userSpaceOnUse" x1="23" y1="39" x2="14" y2="59">
-      <stop offset="0" stop-color="#e5defd" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#e5defd" stop-opacity=".34"/>
-      <stop offset="1" stop-color="#e5defd" stop-opacity="0"/>
+      <stop offset="0" stop-color="#e6e6f0" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#e6e6f0" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#e6e6f0" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="fnd-fold-2" gradientUnits="userSpaceOnUse" x1="95" y1="90" x2="63" y2="70">
-      <stop offset="0" stop-color="#e5defd" stop-opacity="0"/>
-      <stop offset=".5" stop-color="#e5defd" stop-opacity=".34"/>
-      <stop offset="1" stop-color="#e5defd" stop-opacity="0"/>
+      <stop offset="0" stop-color="#e6e6f0" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#e6e6f0" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#e6e6f0" stop-opacity="0"/>
     </linearGradient>
     <g id="fnd-bevel" stroke="none">
-      <path d="M-.5 .5V-.5H.5L.39-.39H-.42V.4Z" fill="#f5f0ff" opacity=".82"/>
-      <path d="M-.5 .5H.5V-.5L.39-.39V.39H-.4Z" fill="#3b2e63" opacity=".46"/>
+      <path d="M-.5 .5V-.5H.5L.39-.39H-.42V.4Z" fill="#f3f3f8" opacity=".8"/>
+      <path d="M-.5 .5H.5V-.5L.39-.39V.39H-.4Z" fill="#383b4d" opacity=".42"/>
     </g>
-    <linearGradient id="fnd-ice-0" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#86b6a0"/><stop offset="0.3" stop-color="#5a8678"/><stop offset="0.68" stop-color="#3a5656"/><stop offset="1" stop-color="#212f36"/></linearGradient>
-    <linearGradient id="fnd-ice-2" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#98c0b0"/><stop offset="0.3" stop-color="#6b8b8e"/><stop offset="0.68" stop-color="#4a5b6f"/><stop offset="1" stop-color="#2a3345"/></linearGradient>
-    <linearGradient id="fnd-ice-11" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#ebeaf7"/><stop offset="0.44" stop-color="#c4aef2"/><stop offset="0.77" stop-color="#9273e0"/><stop offset="1" stop-color="#534287"/></linearGradient>
-    <linearGradient id="fnd-ice-4" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#abc9c0"/><stop offset="0.31" stop-color="#7c90a4"/><stop offset="0.69" stop-color="#5a6188"/><stop offset="1" stop-color="#333653"/></linearGradient>
-    <linearGradient id="fnd-ice-5" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#b4cec8"/><stop offset="0.32" stop-color="#8593af"/><stop offset="0.69" stop-color="#626395"/><stop offset="1" stop-color="#38385b"/></linearGradient>
-    <linearGradient id="fnd-ice-10" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#e2e6ef"/><stop offset="0.41" stop-color="#b8a8e7"/><stop offset="0.75" stop-color="#8a71d3"/><stop offset="1" stop-color="#4f417f"/></linearGradient>
-    <linearGradient id="fnd-ice-8" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#cfdcdf"/><stop offset="0.36" stop-color="#a29dd1"/><stop offset="0.72" stop-color="#7a6bba"/><stop offset="1" stop-color="#463d71"/></linearGradient>
-    <linearGradient id="fnd-ice-12" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#f4efff"/><stop offset="0.47" stop-color="#d1b6fd"/><stop offset="0.79" stop-color="#9a76ec"/><stop offset="1" stop-color="#58448e"/></linearGradient>
-    <linearGradient id="fnd-ice-3" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#a2c4b8"/><stop offset="0.3" stop-color="#738d99"/><stop offset="0.68" stop-color="#525e7c"/><stop offset="1" stop-color="#2f344c"/></linearGradient>
-    <linearGradient id="fnd-ice-6" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#bdd3d0"/><stop offset="0.33" stop-color="#8e96bb"/><stop offset="0.7" stop-color="#6a66a1"/><stop offset="1" stop-color="#3d3a62"/></linearGradient>
+    <linearGradient id="fnd-ice-2" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#b8c3c2"/><stop offset="0.3" stop-color="#8a9497"/><stop offset="0.68" stop-color="#5f696c"/><stop offset="1" stop-color="#353c40"/></linearGradient>
+    <linearGradient id="fnd-ice-11" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#eeeff5"/><stop offset="0.44" stop-color="#c0bdd6"/><stop offset="0.77" stop-color="#8c8aa3"/><stop offset="1" stop-color="#4c4b61"/></linearGradient>
+    <linearGradient id="fnd-ice-0" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#acb9b6"/><stop offset="0.3" stop-color="#7e8b89"/><stop offset="0.68" stop-color="#556160"/><stop offset="1" stop-color="#303839"/></linearGradient>
+    <linearGradient id="fnd-ice-4" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#c4cdcd"/><stop offset="0.31" stop-color="#969da5"/><stop offset="0.69" stop-color="#697078"/><stop offset="1" stop-color="#3a3f48"/></linearGradient>
+    <linearGradient id="fnd-ice-5" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#cad2d3"/><stop offset="0.32" stop-color="#9ca2ac"/><stop offset="0.69" stop-color="#6e747e"/><stop offset="1" stop-color="#3d414b"/></linearGradient>
+    <linearGradient id="fnd-ice-8" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#dce0e4"/><stop offset="0.36" stop-color="#aeb0c1"/><stop offset="0.72" stop-color="#7d7f91"/><stop offset="1" stop-color="#444656"/></linearGradient>
+    <linearGradient id="fnd-ice-10" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#e8eaf0"/><stop offset="0.41" stop-color="#bab9cf"/><stop offset="0.75" stop-color="#87879d"/><stop offset="1" stop-color="#494a5e"/></linearGradient>
+    <linearGradient id="fnd-ice-12" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#f4f4fb"/><stop offset="0.47" stop-color="#c6c2dd"/><stop offset="0.79" stop-color="#918ea9"/><stop offset="1" stop-color="#4e4d65"/></linearGradient>
+    <linearGradient id="fnd-ice-3" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#bec8c7"/><stop offset="0.3" stop-color="#90999e"/><stop offset="0.68" stop-color="#646c72"/><stop offset="1" stop-color="#383d44"/></linearGradient>
+    <linearGradient id="fnd-ice-6" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#d0d7d9"/><stop offset="0.33" stop-color="#a2a7b3"/><stop offset="0.7" stop-color="#737885"/><stop offset="1" stop-color="#3f434f"/></linearGradient>
+    <linearGradient id="fnd-ice-7" x1=".13" y1=".04" x2=".87" y2=".96"><stop offset="0" stop-color="#d6dbde"/><stop offset="0.34" stop-color="#a8abba"/><stop offset="0.71" stop-color="#787b8b"/><stop offset="1" stop-color="#424453"/></linearGradient>
     <g id="fnd-wall">
-      <rect id="fnd-byte-0" x="-1.43" y="-1.43" width="2.85" height="2.85" transform="translate(62.42 77) rotate(9)"/>
-      <rect id="fnd-byte-1" class="wake" x="-1.26" y="-1.26" width="2.53" height="2.53" transform="translate(67.78 72.9) rotate(10)"/>
-      <rect id="fnd-byte-2" x="-1.43" y="-1.43" width="2.85" height="2.85" transform="translate(72.24 79.4) rotate(12)"/>
-      <rect id="fnd-byte-3" class="wake" x="-1.27" y="-1.27" width="2.54" height="2.54" transform="translate(56.19 70.7) rotate(6)"/>
-      <rect id="fnd-byte-4" class="wake" x="-1.27" y="-1.27" width="2.54" height="2.54" transform="translate(78.38 75.8) rotate(14)"/>
-      <rect id="fnd-byte-5" x="-1.44" y="-1.44" width="2.87" height="2.87" transform="translate(50.96 75.1) rotate(5)"/>
-      <rect id="fnd-byte-6" x="-1.44" y="-1.44" width="2.87" height="2.87" transform="translate(80.95 82.6) rotate(15)"/>
-      <rect id="fnd-byte-7" class="wake" x="-1.28" y="-1.28" width="2.56" height="2.56" transform="translate(45.06 69.2) rotate(2)"/>
-      <rect id="fnd-byte-8" x="-1.45" y="-1.45" width="2.89" height="2.89" transform="translate(87.59 86.4) rotate(15)"/>
-      <rect id="fnd-byte-9" class="wake" x="-1.29" y="-1.29" width="2.57" height="2.57" transform="translate(87.59 79.2) rotate(15)"/>
-      <rect id="fnd-byte-10" x="-1.45" y="-1.45" width="2.9" height="2.9" transform="translate(40.23 73.45) rotate(0)"/>
-      <rect id="fnd-byte-11" class="wake" x="-1.31" y="-1.31" width="2.61" height="2.61" transform="translate(34.95 68.6) rotate(-5)"/>
-      <rect id="fnd-byte-12" x="-1.48" y="-1.48" width="2.95" height="2.95" transform="translate(30.77 72.9) rotate(-5)"/>
-      <rect id="fnd-byte-13" class="wake" x="-1.34" y="-1.34" width="2.67" height="2.67" transform="translate(26.38 68.1) rotate(-10)"/>
-      <rect id="fnd-byte-14" x="-1.2" y="-1.2" width="2.39" height="2.39" transform="translate(61.71 98.1) rotate(9)"/>
-      <rect id="fnd-byte-15" class="wake" x="-1.2" y="-1.2" width="2.4" height="2.4" transform="translate(65.19 86.2) rotate(11)"/>
-      <rect id="fnd-byte-16" x="-1.2" y="-1.2" width="2.4" height="2.4" transform="translate(51.21 95.9) rotate(5)"/>
-      <rect id="fnd-byte-17" class="wake" x="-1.2" y="-1.2" width="2.4" height="2.4" transform="translate(51.21 83.6) rotate(6)"/>
-      <rect id="fnd-byte-18" x="-1.22" y="-1.22" width="2.43" height="2.43" transform="translate(72.93 100) rotate(12)"/>
-      <rect id="fnd-byte-19" x="-1.51" y="-1.51" width="3.01" height="3.01" transform="translate(106.6 86) rotate(-11)"/>
-      <rect id="fnd-byte-20" x="-1.22" y="-1.22" width="2.44" height="2.44" transform="translate(41.91 93.3) rotate(0)"/>
-      <rect id="fnd-byte-21" x="-1.52" y="-1.52" width="3.03" height="3.03" transform="translate(22.57 73.6) rotate(-12)"/>
-      <rect id="fnd-byte-22" class="wake" x="-1.24" y="-1.24" width="2.47" height="2.47" transform="translate(38.45 82.6) rotate(0)"/>
-      <rect id="fnd-byte-23" x="-1.25" y="-1.25" width="2.51" height="2.51" transform="translate(81.96 100.9) rotate(14)"/>
-      <rect id="fnd-byte-24" x="-1.54" y="-1.54" width="3.07" height="3.07" transform="translate(110.81 83.3) rotate(-14)"/>
-      <rect id="fnd-byte-25" class="wake" x="-1.38" y="-1.38" width="2.75" height="2.75" transform="translate(19.39 68.8) rotate(-13)"/>
-      <rect id="fnd-byte-26" x="-1.26" y="-1.26" width="2.52" height="2.52" transform="translate(33.63 91.8) rotate(-6)"/>
-      <rect id="fnd-byte-27" x="-1.01" y="-1.01" width="2.03" height="2.03" transform="translate(62.09 108.2) rotate(4)"/>
-      <rect id="fnd-byte-28" x="-1.56" y="-1.56" width="3.11" height="3.11" transform="translate(17.21 70.6) rotate(-13)"/>
-      <rect id="fnd-byte-29" x="-1.03" y="-1.03" width="2.07" height="2.07" transform="translate(52.28 106.5) rotate(-6)"/>
-      <rect id="fnd-byte-30" x="-1.29" y="-1.29" width="2.58" height="2.58" transform="translate(87 101.2) rotate(-9)"/>
-      <rect id="fnd-byte-31" x="-1.05" y="-1.05" width="2.09" height="2.09" transform="translate(72.16 108.9) rotate(12)"/>
-      <rect id="fnd-byte-32" x="-1.3" y="-1.3" width="2.6" height="2.6" transform="translate(28.53 90.7) rotate(-12)"/>
-      <rect id="fnd-byte-33" class="wake" x="-1.07" y="-1.07" width="2.13" height="2.13" transform="translate(48.18 100.8) rotate(-2)"/>
-      <rect id="fnd-byte-34" x="-1.1" y="-1.1" width="2.19" height="2.19" transform="translate(77.17 109.9) rotate(-8)"/>
-      <rect id="fnd-byte-35" x="-1.11" y="-1.11" width="2.21" height="2.21" transform="translate(45.03 105.8) rotate(-11)"/>
-      <rect id="fnd-byte-36" x="-1.6" y="-1.6" width="3.19" height="3.19" transform="translate(115.9 69.55) rotate(-5)"/>
-      <rect id="fnd-byte-37" x="-1.62" y="-1.62" width="3.24" height="3.24" transform="translate(116.37 75.2) rotate(-9)"/>
+      <rect id="fnd-byte-0" x="-1.43" y="-1.43" width="2.85" height="2.85" transform="translate(63.04 77) rotate(10)"/>
+      <rect id="fnd-byte-1" class="wake" x="-1.26" y="-1.26" width="2.53" height="2.53" transform="translate(59.11 69.2) rotate(8)"/>
+      <rect id="fnd-byte-2" class="wake" x="-1.26" y="-1.26" width="2.53" height="2.53" transform="translate(66.97 70.45) rotate(11)"/>
+      <rect id="fnd-byte-3" x="-1.43" y="-1.43" width="2.85" height="2.85" transform="translate(55.19 75.5) rotate(8)"/>
+      <rect id="fnd-byte-4" x="-1.43" y="-1.43" width="2.86" height="2.86" transform="translate(70.87 79.1) rotate(13)"/>
+      <rect id="fnd-byte-5" class="wake" x="-1.27" y="-1.27" width="2.54" height="2.54" transform="translate(50.9 68.55) rotate(5)"/>
+      <rect id="fnd-byte-6" class="wake" x="-1.27" y="-1.27" width="2.54" height="2.54" transform="translate(75.14 73.1) rotate(13)"/>
+      <rect id="fnd-byte-7" x="-1.44" y="-1.44" width="2.87" height="2.87" transform="translate(76.83 82.1) rotate(15)"/>
+      <rect id="fnd-byte-8" x="-1.44" y="-1.44" width="2.87" height="2.87" transform="translate(47.12 74.2) rotate(5)"/>
+      <rect id="fnd-byte-9" class="wake" x="-1.28" y="-1.28" width="2.56" height="2.56" transform="translate(43.43 68.1) rotate(2)"/>
+      <rect id="fnd-byte-10" class="wake" x="-1.28" y="-1.28" width="2.56" height="2.56" transform="translate(82.18 77.4) rotate(15)"/>
+      <rect id="fnd-byte-11" x="-1.44" y="-1.44" width="2.88" height="2.88" transform="translate(82.58 86) rotate(15)"/>
+      <rect id="fnd-byte-12" x="-1.45" y="-1.45" width="2.89" height="2.89" transform="translate(39.86 73.15) rotate(1)"/>
+      <rect id="fnd-byte-13" class="wake" x="-1.46" y="-1.46" width="2.91" height="2.91" transform="translate(88.4 84) rotate(15)"/>
+      <rect id="fnd-byte-14" class="wake" x="-1.3" y="-1.3" width="2.59" height="2.59" transform="translate(35.68 67.7) rotate(-3)"/>
+      <rect id="fnd-byte-15" x="-1.47" y="-1.47" width="2.93" height="2.93" transform="translate(32.1 72.3) rotate(-4)"/>
+      <rect id="fnd-byte-16" class="wake" x="-1.32" y="-1.32" width="2.64" height="2.64" transform="translate(28.75 67.3) rotate(-8)"/>
+      <rect id="fnd-byte-17" class="wake" x="-1.19" y="-1.19" width="2.37" height="2.37" transform="translate(63.37 83.9) rotate(11)"/>
+      <rect id="fnd-byte-18" x="-1.19" y="-1.19" width="2.37" height="2.37" transform="translate(64.26 98.4) rotate(9)"/>
+      <rect id="fnd-byte-19" class="wake" x="-1.19" y="-1.19" width="2.38" height="2.38" transform="translate(54.48 81.7) rotate(8)"/>
+      <rect id="fnd-byte-20" x="-1.19" y="-1.19" width="2.38" height="2.38" transform="translate(53.89 96.2) rotate(5)"/>
+      <rect id="fnd-byte-21" x="-1.5" y="-1.5" width="2.99" height="2.99" transform="translate(24.5 71.3) rotate(-9)"/>
+      <rect id="fnd-byte-22" class="wake" x="-1.2" y="-1.2" width="2.4" height="2.4" transform="translate(72.62 86.5) rotate(13)"/>
+      <rect id="fnd-byte-23" x="-1.2" y="-1.2" width="2.4" height="2.4" transform="translate(74.27 100) rotate(10)"/>
+      <rect id="fnd-byte-24" class="wake" x="-1.05" y="-1.05" width="2.09" height="2.09" transform="translate(45.45 79.8) rotate(4)"/>
+      <rect id="fnd-byte-25" x="-1.21" y="-1.21" width="2.41" height="2.41" transform="translate(45.18 93.95) rotate(0)"/>
+      <rect id="fnd-byte-26" class="wake" x="-1.35" y="-1.35" width="2.69" height="2.69" transform="translate(22.33 66.8) rotate(-13)"/>
+      <rect id="fnd-byte-27" x="-1.24" y="-1.24" width="2.47" height="2.47" transform="translate(38.03 91.85) rotate(-4)"/>
+      <rect id="fnd-byte-28" x="-1.24" y="-1.24" width="2.47" height="2.47" transform="translate(82.77 100.4) rotate(11)"/>
+      <rect id="fnd-byte-29" class="wake" x="-1.08" y="-1.08" width="2.16" height="2.16" transform="translate(37.14 78.25) rotate(-1)"/>
+      <rect id="fnd-byte-30" x="-1.54" y="-1.54" width="3.07" height="3.07" transform="translate(17.57 68) rotate(-13)"/>
+      <rect id="fnd-byte-31" x="-0.98" y="-0.98" width="1.96" height="1.96" transform="translate(61.66 108.85) rotate(4)"/>
+      <rect id="fnd-byte-32" x="-1" y="-1" width="1.99" height="1.99" transform="translate(52.36 106.6) rotate(-6)"/>
+      <rect id="fnd-byte-33" x="-1.28" y="-1.28" width="2.56" height="2.56" transform="translate(89.16 100.6) rotate(-6)"/>
+      <rect id="fnd-byte-34" x="-1" y="-1" width="2" height="2" transform="translate(70.11 110) rotate(5)"/>
+      <rect id="fnd-byte-35" x="-1.28" y="-1.28" width="2.56" height="2.56" transform="translate(31.17 89.2) rotate(-6)"/>
+      <rect id="fnd-byte-36" x="-1.03" y="-1.03" width="2.07" height="2.07" transform="translate(74.92 109.9) rotate(-6)"/>
+      <rect id="fnd-byte-37" class="wake" x="-1.15" y="-1.15" width="2.3" height="2.3" transform="translate(28.9 76.9) rotate(-7)"/>
+      <rect id="fnd-byte-38" x="-1.05" y="-1.05" width="2.1" height="2.1" transform="translate(44.97 105.6) rotate(-7)"/>
+      <rect id="fnd-byte-39" class="wake" x="-1.06" y="-1.06" width="2.11" height="2.11" transform="translate(44.75 102) rotate(-2)"/>
     </g>
     <g id="fnd-front">
-      <rect id="fnd-byte-38" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(116.72 80.87) rotate(-13)"/>
-      <rect id="fnd-byte-39" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(13.48 66.67) rotate(13)"/>
-      <rect id="fnd-byte-40" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(41.35 106.57) rotate(15)"/>
-      <rect id="fnd-byte-41" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(24.29 90.07) rotate(15)"/>
-      <rect id="fnd-byte-42" x="-1.55" y="-1.55" width="3.1" height="3.1" transform="translate(62.4 119.2) rotate(8)"/>
-      <rect id="fnd-byte-43" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(80.7 111.77) rotate(-13)"/>
-      <rect id="fnd-byte-44" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(91.51 103.07) rotate(-13)"/>
-      <rect id="fnd-byte-45" class="middle" x="-1.85" y="-1.85" width="3.7" height="3.7" transform="translate(15.19 73.93) rotate(14)"/>
-      <rect id="fnd-byte-46" x="-1.91" y="-1.91" width="3.82" height="3.82" transform="translate(74.61 113.52) rotate(-5)"/>
-      <rect id="fnd-byte-47" x="-1.93" y="-1.93" width="3.86" height="3.86" transform="translate(48.73 110.06) rotate(13)"/>
-      <rect id="fnd-byte-48" class="middle" x="-1.94" y="-1.94" width="3.87" height="3.87" transform="translate(113.97 89.01) rotate(-15)"/>
-      <rect id="fnd-byte-49" x="-2.07" y="-2.07" width="4.13" height="4.13" transform="translate(66.96 113.54) rotate(2)"/>
-      <rect id="fnd-byte-50" x="-2" y="-2" width="4" height="4" transform="translate(30.35 94.3) rotate(15)"/>
-      <rect id="fnd-byte-51" x="-2.08" y="-2.08" width="4.16" height="4.16" transform="translate(57.55 112.43) rotate(8)"/>
-      <rect id="fnd-byte-52" x="-2.05" y="-2.05" width="4.09" height="4.09" transform="translate(85 105.24) rotate(-6)"/>
-      <rect id="fnd-byte-53" x="-2.26" y="-2.26" width="4.51" height="4.51" transform="translate(38.19 97.75) rotate(13)"/>
-      <rect id="fnd-byte-54" x="-2.22" y="-2.22" width="4.44" height="4.44" transform="translate(21.22 79.71) rotate(15)"/>
-      <rect id="fnd-byte-55" x="-2.28" y="-2.28" width="4.56" height="4.56" transform="translate(77.24 105.24) rotate(-1)"/>
-      <rect id="fnd-byte-56" x="-2.29" y="-2.29" width="4.57" height="4.57" transform="translate(107.5 93.84) rotate(-11)"/>
-      <rect id="fnd-byte-57" x="-2.42" y="-2.42" width="4.84" height="4.84" transform="translate(47.67 100.62) rotate(10)"/>
-      <rect id="fnd-byte-58" x="-2.43" y="-2.43" width="4.86" height="4.86" transform="translate(67.6 104.51) rotate(3)"/>
-      <rect id="fnd-byte-59" x="-2.48" y="-2.48" width="4.95" height="4.95" transform="translate(57.6 102.91) rotate(7)"/>
-      <rect id="fnd-byte-60" x="-2.51" y="-2.51" width="5.01" height="5.01" transform="translate(29.12 83.5) rotate(14)"/>
-      <rect id="fnd-byte-61" x="-2.57" y="-2.57" width="5.13" height="5.13" transform="translate(99.09 95.69) rotate(-6)"/>
-      <rect id="fnd-byte-62" x="-2.73" y="-2.73" width="5.46" height="5.46" transform="translate(38.4 86.35) rotate(11)"/>
-      <rect id="fnd-byte-63" x="-2.77" y="-2.77" width="5.54" height="5.54" transform="translate(89.44 95.25) rotate(-2)"/>
-      <rect id="fnd-byte-64" x="-2.88" y="-2.88" width="5.75" height="5.75" transform="translate(48.21 88.62) rotate(9)"/>
-      <rect id="fnd-byte-65" x="-2.91" y="-2.91" width="5.81" height="5.81" transform="translate(79.4 94.02) rotate(2)"/>
-      <rect id="fnd-byte-66" x="-2.96" y="-2.96" width="5.91" height="5.91" transform="translate(57.88 90.71) rotate(7)"/>
-      <rect id="fnd-byte-67" x="-2.97" y="-2.97" width="5.93" height="5.93" transform="translate(68.72 92.51) rotate(5)"/>
+      <rect id="fnd-byte-40" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(40.05 106.57) rotate(15)"/>
+      <rect id="fnd-byte-41" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(25.99 89.87) rotate(15)"/>
+      <rect id="fnd-byte-42" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(12.24 64.77) rotate(12)"/>
+      <rect id="fnd-byte-43" x="-1.55" y="-1.55" width="3.1" height="3.1" transform="translate(61.6 119.2) rotate(8)"/>
+      <rect id="fnd-byte-44" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(94.41 103.57) rotate(-13)"/>
+      <rect id="fnd-byte-45" class="middle" x="-1.65" y="-1.65" width="3.3" height="3.3" transform="translate(80.38 111.77) rotate(-13)"/>
+      <rect id="fnd-byte-46" class="middle" x="-1.83" y="-1.83" width="3.66" height="3.66" transform="translate(111.57 84.13) rotate(-12)"/>
+      <rect id="fnd-byte-47" class="middle" x="-1.87" y="-1.87" width="3.74" height="3.74" transform="translate(14.08 72.73) rotate(14)"/>
+      <rect id="fnd-byte-48" x="-1.91" y="-1.91" width="3.81" height="3.81" transform="translate(74.4 114.12) rotate(-5)"/>
+      <rect id="fnd-byte-49" x="-1.93" y="-1.93" width="3.86" height="3.86" transform="translate(47.61 110.06) rotate(13)"/>
+      <rect id="fnd-byte-50" x="-1.99" y="-1.99" width="3.97" height="3.97" transform="translate(31.8 94.3) rotate(15)"/>
+      <rect id="fnd-byte-51" x="-2.07" y="-2.07" width="4.13" height="4.13" transform="translate(66.3 113.99) rotate(2)"/>
+      <rect id="fnd-byte-52" x="-2.08" y="-2.08" width="4.16" height="4.16" transform="translate(56.66 112.58) rotate(8)"/>
+      <rect id="fnd-byte-53" x="-2.05" y="-2.05" width="4.09" height="4.09" transform="translate(87.59 105.59) rotate(-6)"/>
+      <rect id="fnd-byte-54" x="-2.17" y="-2.17" width="4.33" height="4.33" transform="translate(106.58 90.87) rotate(-13)"/>
+      <rect id="fnd-byte-55" x="-2.22" y="-2.22" width="4.44" height="4.44" transform="translate(19.74 78.56) rotate(15)"/>
+      <rect id="fnd-byte-56" x="-2.26" y="-2.26" width="4.51" height="4.51" transform="translate(40.09 97.75) rotate(13)"/>
+      <rect id="fnd-byte-57" x="-2.28" y="-2.28" width="4.56" height="4.56" transform="translate(79.72 105.54) rotate(-1)"/>
+      <rect id="fnd-byte-58" x="-2.42" y="-2.42" width="4.85" height="4.85" transform="translate(50.29 100.62) rotate(10)"/>
+      <rect id="fnd-byte-59" x="-2.43" y="-2.43" width="4.86" height="4.86" transform="translate(69.93 104.51) rotate(3)"/>
+      <rect id="fnd-byte-60" x="-2.48" y="-2.48" width="4.95" height="4.95" transform="translate(59.8 103.01) rotate(7)"/>
+      <rect id="fnd-byte-61" x="-2.51" y="-2.51" width="5.01" height="5.01" transform="translate(27.45 82.25) rotate(14)"/>
+      <rect id="fnd-byte-62" x="-2.51" y="-2.51" width="5.01" height="5.01" transform="translate(97.75 94.4) rotate(-6)"/>
+      <rect id="fnd-byte-63" x="-2.74" y="-2.74" width="5.47" height="5.47" transform="translate(36.89 85.1) rotate(12)"/>
+      <rect id="fnd-byte-64" x="-2.75" y="-2.75" width="5.5" height="5.5" transform="translate(87.54 94.35) rotate(-1)"/>
+      <rect id="fnd-byte-65" x="-2.88" y="-2.88" width="5.76" height="5.76" transform="translate(46.52 87.52) rotate(10)"/>
+      <rect id="fnd-byte-66" x="-2.9" y="-2.9" width="5.8" height="5.8" transform="translate(76.99 93.12) rotate(3)"/>
+      <rect id="fnd-byte-67" x="-2.96" y="-2.96" width="5.91" height="5.91" transform="translate(55.98 89.61) rotate(8)"/>
+      <rect id="fnd-byte-68" x="-2.97" y="-2.97" width="5.93" height="5.93" transform="translate(66.58 91.51) rotate(6)"/>
     </g>
     <mask id="fnd-clearance" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128" style="mask-type:luminance;forced-color-adjust:none">
       <rect width="128" height="128" fill="white"/>
@@ -162,52 +164,54 @@
     </mask>
   </defs>
   <g class="settled">
-    <g class="distant" stroke="#0f1c1e" stroke-width=".75" stroke-opacity=".58" stroke-linejoin="round" paint-order="stroke">
-      <use href="#fnd-byte-0" fill="#6e9788" opacity="0.83"/>
-      <use class="wake" href="#fnd-byte-1" fill="#587f71" opacity="0.76"/>
-      <use href="#fnd-byte-2" fill="#6f9989" opacity="0.83"/>
-      <use class="wake" href="#fnd-byte-3" fill="#557c6f" opacity="0.75"/>
-      <use class="wake" href="#fnd-byte-4" fill="#5f8678" opacity="0.78"/>
-      <use href="#fnd-byte-5" fill="#6f9989" opacity="0.83"/>
-      <use href="#fnd-byte-6" fill="#729c8c" opacity="0.84"/>
-      <use class="wake" href="#fnd-byte-7" fill="#587e71" opacity="0.76"/>
-      <use href="#fnd-byte-8" fill="#759f8f" opacity="0.85"/>
-      <use class="wake" href="#fnd-byte-9" fill="#689182" opacity="0.81"/>
-      <use href="#fnd-byte-10" fill="#739d8c" opacity="0.84"/>
-      <use class="wake" href="#fnd-byte-11" fill="#60887a" opacity="0.79"/>
-      <use href="#fnd-byte-12" fill="#79a493" opacity="0.86"/>
-      <use class="wake" href="#fnd-byte-13" fill="#6c9586" opacity="0.82"/>
-      <use href="#fnd-byte-14" fill="#759f8f" opacity="0.85"/>
-      <use class="wake" href="#fnd-byte-15" fill="#759f8e" opacity="0.85"/>
-      <use href="#fnd-byte-16" fill="#78a392" opacity="0.86"/>
-      <use class="wake" href="#fnd-byte-17" fill="#759f8e" opacity="0.85"/>
-      <use href="#fnd-byte-18" fill="#759f8f" opacity="0.85"/>
-      <use href="#fnd-byte-19" fill="#7aa594" opacity="0.86"/>
-      <use href="#fnd-byte-20" fill="#7da897" opacity="0.87"/>
-      <use href="#fnd-byte-21" fill="#82ae9c" opacity="0.89"/>
-      <use class="wake" href="#fnd-byte-22" fill="#7ba695" opacity="0.87"/>
-      <use href="#fnd-byte-23" fill="#78a392" opacity="0.86"/>
-      <use href="#fnd-byte-24" fill="#7da897" opacity="0.87"/>
-      <use class="wake" href="#fnd-byte-25" fill="#7ba695" opacity="0.86"/>
-      <use href="#fnd-byte-26" fill="#85b19f" opacity="0.9"/>
-      <use href="#fnd-byte-27" fill="#75a08f" opacity="0.85"/>
-      <use href="#fnd-byte-28" fill="#8ab7a4" opacity="0.91"/>
-      <use href="#fnd-byte-29" fill="#7da897" opacity="0.87"/>
-      <use href="#fnd-byte-30" fill="#7ca796" opacity="0.87"/>
-      <use href="#fnd-byte-31" fill="#76a08f" opacity="0.85"/>
-      <use href="#fnd-byte-32" fill="#8cb9a6" opacity="0.92"/>
-      <use class="wake" href="#fnd-byte-33" fill="#83ae9c" opacity="0.89"/>
-      <use href="#fnd-byte-34" fill="#7aa594" opacity="0.86"/>
-      <use href="#fnd-byte-35" fill="#89b6a3" opacity="0.91"/>
-      <use href="#fnd-byte-36" fill="#83af9d" opacity="0.89"/>
-      <use href="#fnd-byte-37" fill="#88b4a2" opacity="0.9"/>
+    <g class="distant" stroke="#10181c" stroke-width=".75" stroke-opacity=".58" stroke-linejoin="round" paint-order="stroke">
+      <use href="#fnd-byte-0" fill="#879693" opacity="0.82"/>
+      <use class="wake" href="#fnd-byte-1" fill="#64726f" opacity="0.74"/>
+      <use class="wake" href="#fnd-byte-2" fill="#667472" opacity="0.74"/>
+      <use href="#fnd-byte-3" fill="#879793" opacity="0.83"/>
+      <use href="#fnd-byte-4" fill="#889894" opacity="0.83"/>
+      <use class="wake" href="#fnd-byte-5" fill="#677573" opacity="0.74"/>
+      <use class="wake" href="#fnd-byte-6" fill="#6e7c7a" opacity="0.76"/>
+      <use href="#fnd-byte-7" fill="#8c9c98" opacity="0.84"/>
+      <use href="#fnd-byte-8" fill="#889995" opacity="0.83"/>
+      <use class="wake" href="#fnd-byte-9" fill="#6c7b78" opacity="0.76"/>
+      <use class="wake" href="#fnd-byte-10" fill="#7b8a87" opacity="0.8"/>
+      <use href="#fnd-byte-11" fill="#8fa09c" opacity="0.85"/>
+      <use href="#fnd-byte-12" fill="#8c9c98" opacity="0.84"/>
+      <use class="wake" href="#fnd-byte-13" fill="#8e9e9a" opacity="0.84"/>
+      <use class="wake" href="#fnd-byte-14" fill="#748380" opacity="0.78"/>
+      <use href="#fnd-byte-15" fill="#91a19d" opacity="0.85"/>
+      <use class="wake" href="#fnd-byte-16" fill="#7e8d8a" opacity="0.8"/>
+      <use class="wake" href="#fnd-byte-17" fill="#8d9d99" opacity="0.84"/>
+      <use href="#fnd-byte-18" fill="#90a09c" opacity="0.85"/>
+      <use class="wake" href="#fnd-byte-19" fill="#899996" opacity="0.83"/>
+      <use href="#fnd-byte-20" fill="#93a4a0" opacity="0.86"/>
+      <use href="#fnd-byte-21" fill="#99aaa5" opacity="0.87"/>
+      <use class="wake" href="#fnd-byte-22" fill="#8fa09c" opacity="0.85"/>
+      <use href="#fnd-byte-23" fill="#8fa09c" opacity="0.85"/>
+      <use class="wake" href="#fnd-byte-24" fill="#8b9b97" opacity="0.84"/>
+      <use href="#fnd-byte-25" fill="#98a9a5" opacity="0.87"/>
+      <use class="wake" href="#fnd-byte-26" fill="#8a9b97" opacity="0.83"/>
+      <use href="#fnd-byte-27" fill="#9fb0ac" opacity="0.89"/>
+      <use href="#fnd-byte-28" fill="#92a39f" opacity="0.85"/>
+      <use class="wake" href="#fnd-byte-29" fill="#92a29e" opacity="0.85"/>
+      <use href="#fnd-byte-30" fill="#a3b5b0" opacity="0.9"/>
+      <use href="#fnd-byte-31" fill="#90a19d" opacity="0.85"/>
+      <use href="#fnd-byte-32" fill="#97a8a4" opacity="0.87"/>
+      <use href="#fnd-byte-33" fill="#97a8a4" opacity="0.87"/>
+      <use href="#fnd-byte-34" fill="#90a09c" opacity="0.85"/>
+      <use href="#fnd-byte-35" fill="#a9bbb6" opacity="0.91"/>
+      <use href="#fnd-byte-36" fill="#93a4a0" opacity="0.86"/>
+      <use class="wake" href="#fnd-byte-37" fill="#a5b7b2" opacity="0.9"/>
+      <use href="#fnd-byte-38" fill="#a4b6b1" opacity="0.9"/>
+      <use class="wake" href="#fnd-byte-39" fill="#a5b6b2" opacity="0.9"/>
     </g>
     <g transform="translate(0 -5)" stroke-linejoin="round" stroke-linecap="round">
       <g stroke="#0d151d" stroke-width="4.6" fill="#0d151d"><use href="#fnd-silver-face"/><use href="#fnd-well-face"/><use href="#fnd-iris-face"/></g>
       <use href="#fnd-silver-face" fill="url(#fnd-silver)"/>
       <g class="chasing" clip-path="url(#fnd-silver-clip)" mask="url(#fnd-bevel-fade)">
         <path d="M91 24C72 0 60 30 23 39L22.39 40.36C57.14 30.88 73.56 1.36 92.22 25.63ZM107.78 46.37C93.44 18.64 20.86 42.12 14.61 57.64L14 59C18 43 95 20 109 48Z" fill="#121c29" opacity=".28"/>
-        <path d="M91.76 25.01C72.97 0.84 58.24 30.55 22.62 39.84L22.35 40.44C56.98 30.94 73.66 1.44 92.3 25.73ZM107.7 46.27C93.34 18.56 21.02 42.06 14.65 57.56L14.38 58.16C19.76 42.45 94.03 19.16 108.24 46.99Z" fill="#f3f1ff" opacity=".52"/>
+        <path d="M91.76 25.01C72.97 0.84 58.24 30.55 22.62 39.84L22.35 40.44C56.98 30.94 73.66 1.44 92.3 25.73ZM107.7 46.27C93.34 18.56 21.02 42.06 14.65 57.56L14.38 58.16C19.76 42.45 94.03 19.16 108.24 46.99Z" fill="#f3f3f9" opacity=".52"/>
         <path d="M92.71 26.28C74.19 1.9 56.01 31.24 22.15 40.9M107.29 45.72C92.82 18.1 21.99 41.77 14.86 57.1" fill="none" stroke="#1a2838" stroke-width=".45" opacity=".26"/>
       </g>
       <path d="M109 48C95 20 18 43 14 59" fill="none" stroke="url(#fnd-silver-cut)" stroke-width="3.0"/>
@@ -215,7 +219,7 @@
       <use href="#fnd-well-face" fill="url(#fnd-well)"/>
       <g class="chasing" clip-path="url(#fnd-well-clip)" mask="url(#fnd-bevel-fade)">
         <path d="M95 90C100 100 120 73 109 48L107.78 46.37C118.94 70.82 100.2 98.37 92.82 88.64ZM65.18 71.36C102.8 77.63 105.52 43.18 92.22 25.63L91 24C104.46 41 103 76 63 70Z" fill="#121c29" opacity=".28"/>
-        <path d="M93.66 89.16C100.13 98.99 119.35 71.66 108.24 46.99L107.7 46.27C118.88 70.7 100.22 98.27 92.7 88.56ZM65.3 71.44C102.78 77.73 105.58 43.3 92.3 25.73L91.76 25.01C105.11 42.34 102.87 77.01 64.34 70.84Z" fill="#f3f1ff" opacity=".52"/>
+        <path d="M93.66 89.16C100.13 98.99 119.35 71.66 108.24 46.99L107.7 46.27C118.88 70.7 100.22 98.27 92.7 88.56ZM65.3 71.44C102.78 77.73 105.58 43.3 92.3 25.73L91.76 25.01C105.11 42.34 102.87 77.01 64.34 70.84Z" fill="#f3f3f9" opacity=".52"/>
         <path d="M91.96 88.1C100.29 97.72 118.52 69.96 107.29 45.72M66.04 71.9C102.72 78.28 105.94 44.04 92.71 26.28" fill="none" stroke="#1a2838" stroke-width=".45" opacity=".26"/>
       </g>
       <path d="M63 70C103 76 104.46 41 91 24" fill="none" stroke="url(#fnd-well-cut)" stroke-width="3.0"/>
@@ -223,7 +227,7 @@
       <use href="#fnd-iris-face" fill="url(#fnd-iris)"/>
       <g class="chasing" clip-path="url(#fnd-iris-clip)" mask="url(#fnd-bevel-fade)">
         <path d="M23 39C36 41.5 82 52 95 90L92.82 88.64C79.35 53.02 34.3 43.51 22.39 40.36ZM14.61 57.64C12.7 68.99 45.65 65.98 65.18 71.36L63 70C43 67 11 71 14 59Z" fill="#121c29" opacity=".28"/>
-        <path d="M22.62 39.84C34.95 42.74 80.36 52.63 93.66 89.16L92.7 88.56C79.19 53.08 34.2 43.62 22.35 40.44ZM14.65 57.56C12.8 68.88 45.81 65.92 65.3 71.44L64.34 70.84C44.64 66.37 12.05 69.76 14.38 58.16Z" fill="#f3f1ff" opacity=".52"/>
+        <path d="M22.62 39.84C34.95 42.74 80.36 52.63 93.66 89.16L92.7 88.56C79.19 53.08 34.2 43.62 22.35 40.44ZM14.65 57.56C12.8 68.88 45.81 65.92 65.3 71.44L64.34 70.84C44.64 66.37 12.05 69.76 14.38 58.16Z" fill="#f3f3f9" opacity=".52"/>
         <path d="M22.15 40.9C33.63 44.3 78.3 53.43 91.96 88.1M14.86 57.1C13.38 68.2 46.71 65.58 66.04 71.9" fill="none" stroke="#1a2838" stroke-width=".45" opacity=".26"/>
       </g>
       <path d="M23 39C36 41.5 82 52 95 90" fill="none" stroke="url(#fnd-iris-cut)" stroke-width="3.0"/>
@@ -234,125 +238,121 @@
       <use href="#fnd-outline" fill="none" stroke="url(#fnd-wire)" stroke-width="1.22"/>
     </g>
     <g stroke="#121824" stroke-linejoin="round" paint-order="stroke">
-      <g class="middle" stroke-width="1.14">
-        <g class="chasing" transform="translate(116.72 80.87) rotate(-13)"><path d="M-1.65 -1.65l-0.79 0.47v3.3H0.86L1.65 1.65V-1.65Z" fill="#132724"/>
-        <path d="M-1.65 -1.65l-0.79 0.47v3.3L-1.65 1.65Z" fill="#385e54" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-38" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(116.72 80.87) rotate(-13) scale(3.3)" opacity="0.24"/>
-      </g>
-      <g class="middle" stroke-width="1.14">
-        <g class="chasing" transform="translate(13.48 66.67) rotate(13)"><path d="M1.65 -1.65l0.79 0.47v3.3H-0.86L-1.65 1.65V-1.65Z" fill="#18312d"/>
-        <path d="M1.65 -1.65l0.79 0.47v3.3L1.65 1.65Z" fill="#50776b" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-39" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(13.48 66.67) rotate(13) scale(3.3)" opacity="0.45"/>
+      <g class="middle" stroke-width="1.15">
+        <g class="chasing" transform="translate(40.05 106.57) rotate(15)"><path d="M1.65 -1.65l0.79 0.48v3.3H-0.86L-1.65 1.65V-1.65Z" fill="#232e2e"/>
+        <path d="M1.65 -1.65l0.79 0.48v3.3L1.65 1.65Z" fill="#6a7977" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-40" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(40.05 106.57) rotate(15) scale(3.3)" opacity="0.48"/>
       </g>
       <g class="middle" stroke-width="1.15">
-        <g class="chasing" transform="translate(41.35 106.57) rotate(15)"><path d="M1.65 -1.65l0.79 0.48v3.3H-0.86L-1.65 1.65V-1.65Z" fill="#19322e"/>
-        <path d="M1.65 -1.65l0.79 0.48v3.3L1.65 1.65Z" fill="#527b6e" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-40" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(41.35 106.57) rotate(15) scale(3.3)" opacity="0.48"/>
+        <g class="chasing" transform="translate(25.99 89.87) rotate(15)"><path d="M1.65 -1.65l0.79 0.47v3.3H-0.86L-1.65 1.65V-1.65Z" fill="#232e2e"/>
+        <path d="M1.65 -1.65l0.79 0.47v3.3L1.65 1.65Z" fill="#687775" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-41" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(25.99 89.87) rotate(15) scale(3.3)" opacity="0.46"/>
       </g>
       <g class="middle" stroke-width="1.15">
-        <g class="chasing" transform="translate(24.29 90.07) rotate(15)"><path d="M1.65 -1.65l0.79 0.47v3.3H-0.86L-1.65 1.65V-1.65Z" fill="#19322d"/>
-        <path d="M1.65 -1.65l0.79 0.47v3.3L1.65 1.65Z" fill="#51796c" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-41" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(24.29 90.07) rotate(15) scale(3.3)" opacity="0.46"/>
+        <g class="chasing" transform="translate(12.24 64.77) rotate(12)"><path d="M1.65 -1.65l0.79 0.48v3.3H-0.86L-1.65 1.65V-1.65Z" fill="#232e2e"/>
+        <path d="M1.65 -1.65l0.79 0.48v3.3L1.65 1.65Z" fill="#6a7977" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-42" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(12.24 64.77) rotate(12) scale(3.3)" opacity="0.48"/>
       </g>
       <g stroke-width="1.34">
-        <g class="chasing" transform="translate(62.4 119.2) rotate(8)"><path d="M-1.55 -1.55l0 0.71v3.1H1.55L1.55 1.55V-1.55Z" fill="#254b43"/>
-        <path d="M-1.55 -1.55l0 0.71v3.1L-1.55 1.55Z" fill="#8ab7a5" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-42" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(62.4 119.2) rotate(8) scale(3.1)" opacity="0.98"/>
+        <g class="chasing" transform="translate(61.6 119.2) rotate(8)"><path d="M-1.55 -1.55l0 0.71v3.1H1.55L1.55 1.55V-1.55Z" fill="#334140"/>
+        <path d="M-1.55 -1.55l0 0.71v3.1L-1.55 1.55Z" fill="#a9bbb6" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-43" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(61.6 119.2) rotate(8) scale(3.1)" opacity="0.98"/>
+      </g>
+      <g class="middle" stroke-width="1.17">
+        <g class="chasing" transform="translate(94.41 103.57) rotate(-13)"><path d="M-1.65 -1.65l-0.78 0.51v3.3H0.87L1.65 1.65V-1.65Z" fill="#1c2526"/>
+        <path d="M-1.65 -1.65l-0.78 0.51v3.3L-1.65 1.65Z" fill="#4c5a59" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-44" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(94.41 103.57) rotate(-13) scale(3.3)" opacity="0.24"/>
       </g>
       <g class="middle" stroke-width="1.2">
-        <g class="chasing" transform="translate(80.7 111.77) rotate(-13)"><path d="M-1.65 -1.65l-0.76 0.54v3.3H0.89L1.65 1.65V-1.65Z" fill="#132825"/>
-        <path d="M-1.65 -1.65l-0.76 0.54v3.3L-1.65 1.65Z" fill="#396055" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-43" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(80.7 111.77) rotate(-13) scale(3.3)" opacity="0.25"/>
-      </g>
-      <g class="middle" stroke-width="1.18">
-        <g class="chasing" transform="translate(91.51 103.07) rotate(-13)"><path d="M-1.65 -1.65l-0.78 0.52v3.3H0.87L1.65 1.65V-1.65Z" fill="#132724"/>
-        <path d="M-1.65 -1.65l-0.78 0.52v3.3L-1.65 1.65Z" fill="#385e54" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-44" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(91.51 103.07) rotate(-13) scale(3.3)" opacity="0.24"/>
+        <g class="chasing" transform="translate(80.38 111.77) rotate(-13)"><path d="M-1.65 -1.65l-0.76 0.54v3.3H0.89L1.65 1.65V-1.65Z" fill="#1c2626"/>
+        <path d="M-1.65 -1.65l-0.76 0.54v3.3L-1.65 1.65Z" fill="#4e5c5b" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-45" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(80.38 111.77) rotate(-13) scale(3.3)" opacity="0.25"/>
       </g>
       <g class="middle" stroke-width="1.19">
-        <g class="chasing" transform="translate(15.19 73.93) rotate(14)"><path d="M1.85 -1.85l0.86 0.6v3.7H-0.99L-1.85 1.85V-1.85Z" fill="#1d3a34"/>
-        <path d="M1.85 -1.85l0.86 0.6v3.7L1.85 1.85Z" fill="#638c7e" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-45" fill="url(#fnd-ice-4)"/><use class="chasing" href="#fnd-bevel" transform="translate(15.19 73.93) rotate(14) scale(3.7)" opacity="0.62"/>
+        <g class="chasing" transform="translate(111.57 84.13) rotate(-12)"><path d="M-1.83 -1.83l-0.85 0.59v3.66H0.98L1.83 1.83V-1.83Z" fill="#1c2526"/>
+        <path d="M-1.83 -1.83l-0.85 0.59v3.66L-1.83 1.83Z" fill="#4c5a59" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-46" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(111.57 84.13) rotate(-12) scale(3.66)" opacity="0.24"/>
+      </g>
+      <g class="middle" stroke-width="1.2">
+        <g class="chasing" transform="translate(14.08 72.73) rotate(14)"><path d="M1.87 -1.87l0.86 0.62v3.74H-1.01L-1.87 1.87V-1.87Z" fill="#283434"/>
+        <path d="M1.87 -1.87l0.86 0.62v3.74L1.87 1.87Z" fill="#7e8e8b" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-47" fill="url(#fnd-ice-4)"/><use class="chasing" href="#fnd-bevel" transform="translate(14.08 72.73) rotate(14) scale(3.74)" opacity="0.63"/>
       </g>
       <g stroke-width="1.29">
-        <g class="chasing" transform="translate(74.61 113.52) rotate(-5)"><path d="M-1.91 -1.91l-0.6 0.79v3.82H1.31L1.91 1.91V-1.91Z" fill="#1e3c36"/>
-        <path d="M-1.91 -1.91l-0.6 0.79v3.82L-1.91 1.91Z" fill="#689283" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-46" fill="url(#fnd-ice-5)"/><use class="chasing" href="#fnd-bevel" transform="translate(74.61 113.52) rotate(-5) scale(3.82)" opacity="0.67"/>
+        <g class="chasing" transform="translate(74.4 114.12) rotate(-5)"><path d="M-1.91 -1.91l-0.61 0.79v3.81H1.3L1.91 1.91V-1.91Z" fill="#293535"/>
+        <path d="M-1.91 -1.91l-0.61 0.79v3.81L-1.91 1.91Z" fill="#81918e" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-48" fill="url(#fnd-ice-5)"/><use class="chasing" href="#fnd-bevel" transform="translate(74.4 114.12) rotate(-5) scale(3.81)" opacity="0.66"/>
       </g>
       <g stroke-width="1.3">
-        <g class="chasing" transform="translate(48.73 110.06) rotate(13)"><path d="M1.93 -1.93l0.58 0.81v3.86H-1.35L-1.93 1.93V-1.93Z" fill="#244941"/>
-        <path d="M1.93 -1.93l0.58 0.81v3.86L1.93 1.93Z" fill="#86b2a0" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-47" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(48.73 110.06) rotate(13) scale(3.86)" opacity="0.94"/>
-      </g>
-      <g class="middle" stroke-width="1.21">
-        <g class="chasing" transform="translate(113.97 89.01) rotate(-15)"><path d="M-1.94 -1.94l-0.88 0.66v3.87H1.06L1.94 1.94V-1.94Z" fill="#142a26"/>
-        <path d="M-1.94 -1.94l-0.88 0.66v3.87L-1.94 1.94Z" fill="#3e645a" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-48" fill="url(#fnd-ice-0)"/><use class="chasing" href="#fnd-bevel" transform="translate(113.97 89.01) rotate(-15) scale(3.87)" opacity="0.29"/>
-      </g>
-      <g stroke-width="1.33">
-        <g class="chasing" transform="translate(66.96 113.54) rotate(2)"><path d="M-2.07 -2.07l-0.27 0.94v4.13H1.8L2.07 2.07V-2.07Z" fill="#234740"/>
-        <path d="M-2.07 -2.07l-0.27 0.94v4.13L-2.07 2.07Z" fill="#81ad9b" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-49" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(66.96 113.54) rotate(2) scale(4.13)" opacity="0.89"/>
+        <g class="chasing" transform="translate(47.61 110.06) rotate(13)"><path d="M1.93 -1.93l0.58 0.81v3.86H-1.35L-1.93 1.93V-1.93Z" fill="#32403f"/>
+        <path d="M1.93 -1.93l0.58 0.81v3.86L1.93 1.93Z" fill="#a4b6b1" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-49" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(47.61 110.06) rotate(13) scale(3.86)" opacity="0.94"/>
       </g>
       <g stroke-width="1.25">
-        <g class="chasing" transform="translate(30.35 94.3) rotate(15)"><path d="M2 -2l0.79 0.77v4H-1.21L-2 2V-2Z" fill="#22433d"/>
-        <path d="M2 -2l0.79 0.77v4L2 2Z" fill="#79a594" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-50" fill="url(#fnd-ice-8)"/><use class="chasing" href="#fnd-bevel" transform="translate(30.35 94.3) rotate(15) scale(4)" opacity="0.82"/>
+        <g class="chasing" transform="translate(31.8 94.3) rotate(15)"><path d="M1.99 -1.99l0.79 0.76v3.97H-1.2L-1.99 1.99V-1.99Z" fill="#2e3b3a"/>
+        <path d="M1.99 -1.99l0.79 0.76v3.97L1.99 1.99Z" fill="#95a6a2" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-50" fill="url(#fnd-ice-8)"/><use class="chasing" href="#fnd-bevel" transform="translate(31.8 94.3) rotate(15) scale(3.97)" opacity="0.82"/>
+      </g>
+      <g stroke-width="1.33">
+        <g class="chasing" transform="translate(66.3 113.99) rotate(2)"><path d="M-2.07 -2.07l-0.27 0.94v4.13H1.8L2.07 2.07V-2.07Z" fill="#313e3d"/>
+        <path d="M-2.07 -2.07l-0.27 0.94v4.13L-2.07 2.07Z" fill="#9fb0ac" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-51" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(66.3 113.99) rotate(2) scale(4.13)" opacity="0.89"/>
       </g>
       <g stroke-width="1.34">
-        <g class="chasing" transform="translate(57.55 112.43) rotate(8)"><path d="M2.08 -2.08l0.19 0.95v4.16H-1.89L-2.08 2.08V-2.08Z" fill="#264c44"/>
-        <path d="M2.08 -2.08l0.19 0.95v4.16L2.08 2.08Z" fill="#8dbaa7" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-51" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(57.55 112.43) rotate(8) scale(4.16)" opacity="1"/>
+        <g class="chasing" transform="translate(56.66 112.58) rotate(8)"><path d="M2.08 -2.08l0.19 0.95v4.16H-1.89L-2.08 2.08V-2.08Z" fill="#344241"/>
+        <path d="M2.08 -2.08l0.19 0.95v4.16L2.08 2.08Z" fill="#acbeb9" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-52" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(56.66 112.58) rotate(8) scale(4.16)" opacity="1"/>
       </g>
       <g stroke-width="1.26">
-        <g class="chasing" transform="translate(85 105.24) rotate(-6)"><path d="M-2.05 -2.05l-0.77 0.8v4.09H1.28L2.05 2.05V-2.05Z" fill="#1a3631"/>
-        <path d="M-2.05 -2.05l-0.77 0.8v4.09L-2.05 2.05Z" fill="#598275" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-52" fill="url(#fnd-ice-3)"/><use class="chasing" href="#fnd-bevel" transform="translate(85 105.24) rotate(-6) scale(4.09)" opacity="0.54"/>
+        <g class="chasing" transform="translate(87.59 105.59) rotate(-6)"><path d="M-2.05 -2.05l-0.77 0.8v4.09H1.28L2.05 2.05V-2.05Z" fill="#253031"/>
+        <path d="M-2.05 -2.05l-0.77 0.8v4.09L-2.05 2.05Z" fill="#72817f" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-53" fill="url(#fnd-ice-3)"/><use class="chasing" href="#fnd-bevel" transform="translate(87.59 105.59) rotate(-6) scale(4.09)" opacity="0.54"/>
+      </g>
+      <g stroke-width="1.24">
+        <g class="chasing" transform="translate(106.58 90.87) rotate(-13)"><path d="M-2.17 -2.17l-0.9 0.8v4.33H1.27L2.17 2.17V-2.17Z" fill="#222c2d"/>
+        <path d="M-2.17 -2.17l-0.9 0.8v4.33L-2.17 2.17Z" fill="#647371" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-54" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(106.58 90.87) rotate(-13) scale(4.33)" opacity="0.43"/>
+      </g>
+      <g stroke-width="1.25">
+        <g class="chasing" transform="translate(19.74 78.56) rotate(15)"><path d="M2.22 -2.22l0.9 0.83v4.44H-1.32L-2.22 2.22V-2.22Z" fill="#2e3a3a"/>
+        <path d="M2.22 -2.22l0.9 0.83v4.44L2.22 2.22Z" fill="#93a3a0" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-55" fill="url(#fnd-ice-8)"/><use class="chasing" href="#fnd-bevel" transform="translate(19.74 78.56) rotate(15) scale(4.44)" opacity="0.8"/>
       </g>
       <g stroke-width="1.3">
-        <g class="chasing" transform="translate(38.19 97.75) rotate(13)"><path d="M2.26 -2.26l0.64 0.96v4.51H-1.62L-2.26 2.26V-2.26Z" fill="#254a42"/>
-        <path d="M2.26 -2.26l0.64 0.96v4.51L2.26 2.26Z" fill="#88b4a2" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-53" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(38.19 97.75) rotate(13) scale(4.51)" opacity="0.95"/>
-      </g>
-      <g stroke-width="1.25">
-        <g class="chasing" transform="translate(21.22 79.71) rotate(15)"><path d="M2.22 -2.22l0.9 0.83v4.44H-1.32L-2.22 2.22V-2.22Z" fill="#21423c"/>
-        <path d="M2.22 -2.22l0.9 0.83v4.44L2.22 2.22Z" fill="#76a291" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-54" fill="url(#fnd-ice-8)"/><use class="chasing" href="#fnd-bevel" transform="translate(21.22 79.71) rotate(15) scale(4.44)" opacity="0.8"/>
+        <g class="chasing" transform="translate(40.09 97.75) rotate(13)"><path d="M2.26 -2.26l0.64 0.96v4.51H-1.62L-2.26 2.26V-2.26Z" fill="#33403f"/>
+        <path d="M2.26 -2.26l0.64 0.96v4.51L2.26 2.26Z" fill="#a6b8b3" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-56" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(40.09 97.75) rotate(13) scale(4.51)" opacity="0.95"/>
       </g>
       <g stroke-width="1.31">
-        <g class="chasing" transform="translate(77.24 105.24) rotate(-1)"><path d="M-2.28 -2.28l-0.61 0.98v4.56H1.67L2.28 2.28V-2.28Z" fill="#203f39"/>
-        <path d="M-2.28 -2.28l-0.61 0.98v4.56L-2.28 2.28Z" fill="#709b8b" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-55" fill="url(#fnd-ice-6)"/><use class="chasing" href="#fnd-bevel" transform="translate(77.24 105.24) rotate(-1) scale(4.56)" opacity="0.74"/>
-      </g>
-      <g stroke-width="1.25">
-        <g class="chasing" transform="translate(107.5 93.84) rotate(-11)"><path d="M-2.29 -2.29l-0.9 0.88v4.57H1.39L2.29 2.29V-2.29Z" fill="#1a342f"/>
-        <path d="M-2.29 -2.29l-0.9 0.88v4.57L-2.29 2.29Z" fill="#557e71" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-56" fill="url(#fnd-ice-2)"/><use class="chasing" href="#fnd-bevel" transform="translate(107.5 93.84) rotate(-11) scale(4.57)" opacity="0.5"/>
+        <g class="chasing" transform="translate(79.72 105.54) rotate(-1)"><path d="M-2.28 -2.28l-0.61 0.98v4.56H1.67L2.28 2.28V-2.28Z" fill="#2c3838"/>
+        <path d="M-2.28 -2.28l-0.61 0.98v4.56L-2.28 2.28Z" fill="#8b9c98" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-57" fill="url(#fnd-ice-6)"/><use class="chasing" href="#fnd-bevel" transform="translate(79.72 105.54) rotate(-1) scale(4.56)" opacity="0.74"/>
       </g>
       <g stroke-width="1.33">
-        <g class="chasing" transform="translate(47.67 100.62) rotate(10)"><path d="M2.42 -2.42l0.36 1.09v4.84H-2.06L-2.42 2.42V-2.42Z" fill="#264c44"/>
-        <path d="M2.42 -2.42l0.36 1.09v4.84L2.42 2.42Z" fill="#8dbaa7" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-57" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(47.67 100.62) rotate(10) scale(4.84)" opacity="1"/>
+        <g class="chasing" transform="translate(50.29 100.62) rotate(10)"><path d="M2.42 -2.42l0.34 1.1v4.85H-2.08L-2.42 2.42V-2.42Z" fill="#344241"/>
+        <path d="M2.42 -2.42l0.34 1.1v4.85L2.42 2.42Z" fill="#acbeb9" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-58" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(50.29 100.62) rotate(10) scale(4.85)" opacity="1"/>
       </g>
       <g stroke-width="1.33">
-        <g class="chasing" transform="translate(67.6 104.51) rotate(3)"><path d="M-2.43 -2.43l-0.32 1.1v4.86H2.11L2.43 2.43V-2.43Z" fill="#234740"/>
-        <path d="M-2.43 -2.43l-0.32 1.1v4.86L-2.43 2.43Z" fill="#81ad9b" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-58" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(67.6 104.51) rotate(3) scale(4.86)" opacity="0.89"/>
+        <g class="chasing" transform="translate(69.93 104.51) rotate(3)"><path d="M-2.43 -2.43l-0.32 1.1v4.86H2.11L2.43 2.43V-2.43Z" fill="#313e3d"/>
+        <path d="M-2.43 -2.43l-0.32 1.1v4.86L-2.43 2.43Z" fill="#9fb0ac" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-59" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(69.93 104.51) rotate(3) scale(4.86)" opacity="0.89"/>
       </g>
       <g stroke-width="1.34">
-        <g class="chasing" transform="translate(57.6 102.91) rotate(7)"><path d="M2.48 -2.48l0.02 1.14v4.95H-2.46L-2.48 2.48V-2.48Z" fill="#264b43"/>
-        <path d="M2.48 -2.48l0.02 1.14v4.95L2.48 2.48Z" fill="#8bb8a5" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-59" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(57.6 102.91) rotate(7) scale(4.95)" opacity="0.98"/>
+        <g class="chasing" transform="translate(59.8 103.01) rotate(7)"><path d="M2.48 -2.48l0.02 1.14v4.95H-2.46L-2.48 2.48V-2.48Z" fill="#334140"/>
+        <path d="M2.48 -2.48l0.02 1.14v4.95L2.48 2.48Z" fill="#aabbb7" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-60" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(59.8 103.01) rotate(7) scale(4.95)" opacity="0.98"/>
       </g>
       <g stroke-width="1.28">
-        <g class="chasing" transform="translate(29.12 83.5) rotate(14)"><path d="M2.51 -2.51l0.84 1.03v5.01H-1.67L-2.51 2.51V-2.51Z" fill="#244740"/>
-        <path d="M2.51 -2.51l0.84 1.03v5.01L2.51 2.51Z" fill="#83af9d" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-60" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(29.12 83.5) rotate(14) scale(5.01)" opacity="0.91"/>
+        <g class="chasing" transform="translate(27.45 82.25) rotate(14)"><path d="M2.51 -2.51l0.84 1.03v5.01H-1.67L-2.51 2.51V-2.51Z" fill="#313e3e"/>
+        <path d="M2.51 -2.51l0.84 1.03v5.01L2.51 2.51Z" fill="#a0b2ad" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-61" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(27.45 82.25) rotate(14) scale(5.01)" opacity="0.91"/>
       </g>
-      <g stroke-width="1.29">
-        <g class="chasing" transform="translate(99.09 95.69) rotate(-6)"><path d="M-2.57 -2.57l-0.81 1.07v5.13H1.76L2.57 2.57V-2.57Z" fill="#1e3c36"/>
-        <path d="M-2.57 -2.57l-0.81 1.07v5.13L-2.57 2.57Z" fill="#689283" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-61" fill="url(#fnd-ice-5)"/><use class="chasing" href="#fnd-bevel" transform="translate(99.09 95.69) rotate(-6) scale(5.13)" opacity="0.67"/>
+      <g stroke-width="1.28">
+        <g class="chasing" transform="translate(97.75 94.4) rotate(-6)"><path d="M-2.51 -2.51l-0.84 1.03v5.01H1.67L2.51 2.51V-2.51Z" fill="#283434"/>
+        <path d="M-2.51 -2.51l-0.84 1.03v5.01L-2.51 2.51Z" fill="#7e8e8b" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-62" fill="url(#fnd-ice-4)"/><use class="chasing" href="#fnd-bevel" transform="translate(97.75 94.4) rotate(-6) scale(5.01)" opacity="0.63"/>
       </g>
       <g stroke-width="1.31">
-        <g class="chasing" transform="translate(38.4 86.35) rotate(11)"><path d="M2.73 -2.73l0.67 1.19v5.46H-2.06L-2.73 2.73V-2.73Z" fill="#254b43"/>
-        <path d="M2.73 -2.73l0.67 1.19v5.46L2.73 2.73Z" fill="#8ab7a4" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-62" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(38.4 86.35) rotate(11) scale(5.46)" opacity="0.97"/>
+        <g class="chasing" transform="translate(36.89 85.1) rotate(12)"><path d="M2.74 -2.74l0.67 1.19v5.47H-2.07L-2.74 2.74V-2.74Z" fill="#334140"/>
+        <path d="M2.74 -2.74l0.67 1.19v5.47L2.74 2.74Z" fill="#a9bbb6" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-63" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(36.89 85.1) rotate(12) scale(5.47)" opacity="0.98"/>
       </g>
-      <g stroke-width="1.32">
-        <g class="chasing" transform="translate(89.44 95.25) rotate(-2)"><path d="M-2.77 -2.77l-0.62 1.22v5.54H2.15L2.77 2.77V-2.77Z" fill="#21423c"/>
-        <path d="M-2.77 -2.77l-0.62 1.22v5.54L-2.77 2.77Z" fill="#76a291" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-63" fill="url(#fnd-ice-8)"/><use class="chasing" href="#fnd-bevel" transform="translate(89.44 95.25) rotate(-2) scale(5.54)" opacity="0.8"/>
-      </g>
-      <g stroke-width="1.33">
-        <g class="chasing" transform="translate(48.21 88.62) rotate(9)"><path d="M2.88 -2.88l0.45 1.29v5.75H-2.43L-2.88 2.88V-2.88Z" fill="#264c44"/>
-        <path d="M2.88 -2.88l0.45 1.29v5.75L2.88 2.88Z" fill="#8dbaa7" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-64" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(48.21 88.62) rotate(9) scale(5.75)" opacity="1"/>
+      <g stroke-width="1.31">
+        <g class="chasing" transform="translate(87.54 94.35) rotate(-1)"><path d="M-2.75 -2.75l-0.65 1.2v5.5H2.1L2.75 2.75V-2.75Z" fill="#2d3a39"/>
+        <path d="M-2.75 -2.75l-0.65 1.2v5.5L-2.75 2.75Z" fill="#91a29e" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-64" fill="url(#fnd-ice-7)"/><use class="chasing" href="#fnd-bevel" transform="translate(87.54 94.35) rotate(-1) scale(5.5)" opacity="0.78"/>
       </g>
       <g stroke-width="1.33">
-        <g class="chasing" transform="translate(79.4 94.02) rotate(2)"><path d="M-2.91 -2.91l-0.38 1.32v5.81H2.53L2.91 2.91V-2.91Z" fill="#234740"/>
-        <path d="M-2.91 -2.91l-0.38 1.32v5.81L-2.91 2.91Z" fill="#81ad9b" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-65" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(79.4 94.02) rotate(2) scale(5.81)" opacity="0.89"/>
+        <g class="chasing" transform="translate(46.52 87.52) rotate(10)"><path d="M2.88 -2.88l0.44 1.3v5.76H-2.44L-2.88 2.88V-2.88Z" fill="#344241"/>
+        <path d="M2.88 -2.88l0.44 1.3v5.76L2.88 2.88Z" fill="#acbeb9" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-65" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(46.52 87.52) rotate(10) scale(5.76)" opacity="1"/>
+      </g>
+      <g stroke-width="1.33">
+        <g class="chasing" transform="translate(76.99 93.12) rotate(3)"><path d="M-2.9 -2.9l-0.4 1.31v5.8H2.5L2.9 2.9V-2.9Z" fill="#313e3d"/>
+        <path d="M-2.9 -2.9l-0.4 1.31v5.8L-2.9 2.9Z" fill="#9eb0ab" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-66" fill="url(#fnd-ice-10)"/><use class="chasing" href="#fnd-bevel" transform="translate(76.99 93.12) rotate(3) scale(5.8)" opacity="0.89"/>
       </g>
       <g stroke-width="1.34">
-        <g class="chasing" transform="translate(57.88 90.71) rotate(7)"><path d="M2.96 -2.96l0.2 1.35v5.91H-2.76L-2.96 2.96V-2.96Z" fill="#264c44"/>
-        <path d="M2.96 -2.96l0.2 1.35v5.91L2.96 2.96Z" fill="#8dbaa7" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-66" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(57.88 90.71) rotate(7) scale(5.91)" opacity="1"/>
+        <g class="chasing" transform="translate(55.98 89.61) rotate(8)"><path d="M2.96 -2.96l0.19 1.35v5.91H-2.77L-2.96 2.96V-2.96Z" fill="#344241"/>
+        <path d="M2.96 -2.96l0.19 1.35v5.91L2.96 2.96Z" fill="#acbeb9" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-67" fill="url(#fnd-ice-12)"/><use class="chasing" href="#fnd-bevel" transform="translate(55.98 89.61) rotate(8) scale(5.91)" opacity="1"/>
       </g>
       <g stroke-width="1.34">
-        <g class="chasing" transform="translate(68.72 92.51) rotate(5)"><path d="M-2.97 -2.97l-0.1 1.36v5.93H2.87L2.97 2.97V-2.97Z" fill="#254a42"/>
-        <path d="M-2.97 -2.97l-0.1 1.36v5.93L-2.97 2.97Z" fill="#89b5a3" stroke="#122422" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-67" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(68.72 92.51) rotate(5) scale(5.93)" opacity="0.96"/>
+        <g class="chasing" transform="translate(66.58 91.51) rotate(6)"><path d="M-2.97 -2.97l-0.11 1.36v5.93H2.86L2.97 2.97V-2.97Z" fill="#334040"/>
+        <path d="M-2.97 -2.97l-0.11 1.36v5.93L-2.97 2.97Z" fill="#a7b9b4" stroke="#141d21" stroke-width=".32"/></g><use class="facet" href="#fnd-byte-68" fill="url(#fnd-ice-11)"/><use class="chasing" href="#fnd-bevel" transform="translate(66.58 91.51) rotate(6) scale(5.93)" opacity="0.96"/>
       </g>
     </g>
   </g>
