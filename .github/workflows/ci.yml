@@ -1,4 +1,4 @@
-# Push to ci/<all|linux|windows|macos>/<name>, or dispatch with targets (default: all).
+# Pushes and pull requests to main run every system. Push to ci/<all|linux|windows|macos>/<name>, or dispatch with targets (default: all).
 # Tested systems: Linux x86_64 (kernel 7.3, glibc 2.44); Windows 11 x64 build 26200;
 # macOS 27 on Apple silicon. CI uses the checkout's Rust 1.100.1 pin.
 # ubuntu-26.04 hosts the pinned Arch container: glibc 2.44, host VM kernel.
@@ -9,7 +9,9 @@
 name: Native suite checks
 on:
   push:
-    branches: ["ci/all/**", "ci/linux/**", "ci/windows/**", "ci/macos/**"]
+    branches: [main, "ci/all/**", "ci/linux/**", "ci/windows/**", "ci/macos/**"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       targets:
@@ -20,8 +22,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.targets }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.head.sha || inputs.targets || github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
@@ -39,6 +41,8 @@ jobs:
   suite-linux:
     timeout-minutes: 90
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'linux')) ||
       (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/linux/')))
     name: ${{ matrix.target }}
@@ -243,8 +247,8 @@ jobs:
           commits = {
               "critx-guidelines": json.loads(Path("critx-guidelines.lock").read_bytes())["commit"],
               "ReGen": os.environ["CRITX_REGEN_SHA"] or resolve("ReGen", "tags/v2.2.0"),
-              "critx-cert": os.environ["CRITX_CERT_SHA"],
-              "critx-workflow": os.environ["CRITX_WORKFLOW_SHA"],
+              "critx-cert": os.environ["CRITX_CERT_SHA"] or resolve("critx-cert", "tags/v0.3.0"),
+              "critx-workflow": os.environ["CRITX_WORKFLOW_SHA"] or resolve("critx-workflow", "tags/v0.2.0"),
           }
           for repo, sha in commits.items():
               if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -359,6 +363,8 @@ jobs:
   suite-macos:
     timeout-minutes: 90
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'macos')) ||
       (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/macos/')))
     name: ${{ matrix.target }}
@@ -379,6 +385,8 @@ jobs:
   suite-windows:
     timeout-minutes: 90
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'windows')) ||
       (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/windows/')))
     name: ${{ matrix.target }}
