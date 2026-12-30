@@ -335,6 +335,8 @@ jobs:
           cert_bin="$RUNNER_TEMP/tools-target/debug/critx-cert"
           sha256sum "$regen_bin" "$cert_bin" "$RUNNER_TEMP/tools-target/debug/critx-workflow" > "$results/tools.sha256"
           for consumer in critx-cert critx-workflow; do
+            cargo --config "../$consumer/ci/cargo-siblings.toml" fetch --locked \
+              --manifest-path "../$consumer/Cargo.toml"
             cargo --config "../$consumer/ci/cargo-siblings.toml" metadata --locked --offline \
               --manifest-path "../$consumer/Cargo.toml" --format-version 1 --filter-platform "$TARGET" |
               jq -e --arg root "$PWD" '
