@@ -806,9 +806,36 @@ fn guard_tree_and_assurance_rows_are_consistent() -> Result {
     check_enum_sets()
 }
 
+/// Verifies: FND-10-04.
+#[test]
+fn omitted_deltas_require_a_baseline() -> Result {
+    let limits = Limits::default();
+    let mut brief = RepoBrief::decode(BRIEF, &limits)?;
+    for section in ["opened", "resolved", "newly_stale", "open", "gaps"] {
+        brief.omitted = serde_json::from_value(json!([{"section": section, "count": 1}]))?;
+        let decoded = RepoBrief::decode(&serde_json::to_vec(&brief)?, &limits);
+        if matches!(section, "open" | "gaps") {
+            assert_eq!(decoded?, brief);
+        } else {
+            let error = Refusal::new(Code::InvalidRelationship, None, "/omitted/0/section");
+            assert_eq!(decoded, Err(error.clone()));
+            assert_eq!(brief.encode(), Err(error));
+        }
+        let mut with_baseline = brief.clone();
+        with_baseline.baseline_sha256 = Some(sha256_hex(b"baseline"));
+        with_baseline
+            .missing
+            .retain(|kind| *kind != critx_protocol::repo_brief::SourceKind::Baseline);
+        assert_eq!(
+            RepoBrief::decode(&with_baseline.encode()?, &limits)?,
+            with_baseline
+        );
+    }
+    Ok(())
+}
+
 fn check_enum_sets() -> Result {
     let limits = Limits::default();
-    let mut v: Value = serde_json::from_slice(BRIEF)?;
     let sections = [
         "checks",
         "features",
@@ -851,6 +878,12 @@ fn check_enum_sets() -> Result {
             json!(sections.map(|s| json!({"section":s,"count":u32::MAX}))),
         ),
     ] {
+        let mut v: Value = serde_json::from_slice(BRIEF)?;
+        if at == "/omitted" {
+            let brief = v.as_object_mut().ok_or("brief")?;
+            brief.insert("baseline_sha256".into(), json!(sha256_hex(b"baseline")));
+            brief.insert("missing".into(), json!(["gaps"]));
+        }
         *v.pointer_mut(at).ok_or("list")? = rows;
         RepoBrief::decode(&serde_json::to_vec(&v)?, &limits)?;
         let list = v
@@ -863,10 +896,6 @@ fn check_enum_sets() -> Result {
             &format!("repo_brief/max_{param}"),
             at,
         );
-        v.pointer_mut(at)
-            .and_then(Value::as_array_mut)
-            .ok_or("array")?
-            .pop();
     }
     Ok(())
 }

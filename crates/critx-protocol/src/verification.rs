@@ -11,7 +11,7 @@ use crate::{
     },
 };
 use critx_wire::{
-    Bytes, Key, Limits, RecordRef, Sha256Hex, validate_bounded_text, validate_reference,
+    Bytes, JsonLimits, Key, Limits, RecordRef, Sha256Hex, validate_bounded_text, validate_reference,
 };
 use serde::{Deserialize, Serialize};
 use std::{
@@ -27,7 +27,7 @@ pub const MAX_VERIFICATION_RECIPE_BYTES: usize = 1024 * 1024;
 pub const MAX_STEPS: usize = 256;
 pub const MAX_ARGV: usize = 128;
 pub const MAX_ENV: usize = 64;
-/// Inputs and recorded outputs combined. Also caps each list of roles or requirement IDs.
+/// Inputs and recorded outputs combined. Also caps every JSON container during parsing.
 pub const MAX_BINDINGS_PER_STEP: usize = 1024;
 
 const MAX_TEXT_BYTES: usize = 4096;
@@ -250,10 +250,16 @@ impl VerificationRecipe {
     /// # Errors
     /// The input exceeds a budget or violates the recipe contract.
     pub fn decode(bytes: &[u8], limits: &Limits) -> P<Self> {
-        let recipe: Self = evidence::read(
+        let mut remaining = limits.json.max_nodes;
+        let recipe: Self = evidence::read_with_budget(
             bytes,
             limits,
-            MAX_VERIFICATION_RECIPE_BYTES,
+            &mut remaining,
+            JsonLimits {
+                max_bytes: MAX_VERIFICATION_RECIPE_BYTES,
+                max_container_entries: MAX_BINDINGS_PER_STEP,
+                ..limits.json
+            },
             BYTE_LIMIT,
             Self::FORMAT,
             |_, name| field(name),

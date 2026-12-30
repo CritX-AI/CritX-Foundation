@@ -48,10 +48,15 @@ fn refused<T>(result: P<T>, code: Code, pointer: &str) -> Result {
     Ok(())
 }
 
-fn reject_constructed(recipe: &VerificationRecipe) -> Result {
+fn constructed_error(recipe: &VerificationRecipe) -> Result<Refusal> {
     let error = recipe.validate().err().ok_or("accepted invalid recipe")?;
     assert_eq!(recipe.encode(), Err(error.clone()));
     assert_eq!(recipe.all_bindings(), Err(error.clone()));
+    Ok(error)
+}
+
+fn reject_constructed(recipe: &VerificationRecipe) -> Result {
+    let error = constructed_error(recipe)?;
     let decoded = decode_value(&serde_json::to_value(recipe)?)?;
     if error.code == Code::Limit {
         assert_eq!(decoded, Err(error));
@@ -232,6 +237,26 @@ fn byte_and_json_limits_are_inclusive() -> Result {
     recipe.steps.first_mut().ok_or("missing tool")?.tool.args = vec!["\"".repeat(4096); MAX_ARGV];
     refused(recipe.validate(), Code::Limit, cap)?;
     refused(recipe.encode(), Code::Limit, cap)?;
+    Ok(())
+}
+
+/// Verifies: FND-07-2.
+#[test]
+fn container_limit_precedes_typed_decoding() -> Result {
+    let at = "/steps/0/requirements";
+    let mut ids: Vec<_> = (0..1024).map(|i| json!(format!("REQ-{i}"))).collect();
+    decode_value(&change(at, json!(ids))?)??;
+    for extra in [json!("REQ-1024"), Value::Null] {
+        ids.push(extra);
+        assert_eq!(
+            decode_value(&change(at, json!(ids))?)?,
+            Err(Refusal::limit(
+                "json/max_container_entries",
+                None,
+                "/steps/0/requirements/1024",
+            ))
+        );
+    }
     Ok(())
 }
 
@@ -435,7 +460,21 @@ fn collection_ceilings_apply_to_constructed_and_decoded_recipes() -> Result {
                 }
                 _ => first.requirements = (0..n).map(|i| format!("REQ-{i}")).collect(),
             }
-            if n > count {
+            if n > MAX_BINDINGS_PER_STEP {
+                let at = format!("/steps/0/{field}");
+                assert_eq!(
+                    constructed_error(&r)?,
+                    Refusal::limit("verification/max_bindings_per_step", None, &at)
+                );
+                assert_eq!(
+                    decode_value(&serde_json::to_value(&r)?)?,
+                    Err(Refusal::limit(
+                        "json/max_container_entries",
+                        None,
+                        format!("{at}/{MAX_BINDINGS_PER_STEP}")
+                    ))
+                );
+            } else if n > count {
                 reject_constructed(&r)?;
             } else {
                 assert_eq!(

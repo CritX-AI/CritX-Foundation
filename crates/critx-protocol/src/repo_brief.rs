@@ -370,15 +370,24 @@ impl RepoBrief {
         }
         bound(self.missing.len(), 8, "repo_brief/max_missing", "/missing")?;
         ordered(&self.missing, |a, b| a < b, "/missing")?;
-        if self.missing.contains(&SourceKind::Baseline) == self.baseline_sha256.is_some() {
+        let baseline = self.baseline_sha256.is_some();
+        if self.missing.contains(&SourceKind::Baseline) == baseline {
             return Err(conflict("/missing"));
         }
-        self.assurance.check(self.baseline_sha256.is_some())?;
+        self.assurance.check(baseline)?;
         bound(self.omitted.len(), 14, "repo_brief/max_omitted", "/omitted")?;
         ordered(&self.omitted, |a, b| a.section < b.section, "/omitted")?;
         for (i, row) in self.omitted.iter().enumerate() {
             if row.count == 0 {
                 return Err(malformed(format!("/omitted/{i}/count")));
+            }
+            if !baseline
+                && matches!(
+                    row.section,
+                    Section::Opened | Section::Resolved | Section::NewlyStale
+                )
+            {
+                return Err(conflict(format!("/omitted/{i}/section")));
             }
         }
         Ok(())
