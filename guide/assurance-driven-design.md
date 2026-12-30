@@ -148,7 +148,7 @@ Engineering drift accumulates at handoff seams: a requirement table moves into a
 
 Bind the observed [graph](file-repo-graph-schema.md) and every original that supplies evidence. Include the [overlay](file-repo-graph-overlay-schema.md) when a declaration contributes. Pass both records to [`resolve`](file-resolve-rs.md), using `None` for an absent overlay. It checks workspace identity, endpoint kinds, tree inputs and subsystem membership. Containment must remain acyclic through depth 64. Ordinary dependency cycles remain visible.
 
-A missing annotation target counts as stale. For a present target, an unbound note remains commentary. A bound note is fresh only if its digest matches the original source or the canonical defining row for a non-file target. A subsystem's row includes its sorted members.
+A missing annotation target counts as stale. For a present target, an unbound note remains commentary. A bound note is fresh only if its digest matches the original source or the canonical defining row for a non-file target. A build target uses its canonical `BuildTarget` row. Record the manifest through `inputs` and omit `source` on the target node. A subsystem's row includes its sorted members.
 
 [`trace`](file-resolve-rs.md) collects distinct requirement IDs from observed nodes and covered IDs from implementation and verification edges. Modules implement requirements. Modules and tests can verify them. Repeated edges to one requirement cannot cover another. A `CX-ADD-GRAPH-IMPACT` pass requires a complete scan, no omitted sources, a nonempty requirement set, both covered sets equal to that set and no stale notes. Declared links confer no coverage. A verification edge identifies a check. Its result needs separate evidence.
 

@@ -35,7 +35,7 @@ Repository IDs allow 128 ASCII bytes. Labels allow 256 UTF-8 bytes, short brief 
 | Overlay | 512 subsystems, 16,384 memberships, 4,096 annotations, 8,192 links and 4,096 declared inputs |
 | Subsystem or annotation | 64 invariants each, 16 citations per annotation |
 | Resolved view | 65,536 nodes, 262,144 relations, containment depth 64 |
-| Citation | 1–16,384 bytes, 64 MiB total range work, distinct source, offset and length triples |
+| Citation | 2,048 canonical JSON bytes per citation, 1–16,384 original bytes per interval, 64 MiB total range work, distinct source, offset and length triples |
 | Brief | 32 packages, 16 subsystems, 26 modules, 32 protected paths, 64 invariants, 32 checks, 8 missing source kinds and 14 omission rows |
 | Brief lists | 6 roles per package, 16 triples, 16 assurance roots and 32 entries in each other nested list |
 | ADD | 1–64 gates in rule ID order, with evidence in key order |

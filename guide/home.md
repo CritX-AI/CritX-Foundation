@@ -79,7 +79,7 @@ The remainder of this guide is organized around the concrete mechanisms in `crit
 | Cross-view lifecycles | [Trace a decision](lifecycle.md) | How plans, critic verdicts, runs, `critx.add-bundle/2` handoffs, and release authorizations stay distinct across baseline, attempt, and delivery views. |
 | Quoted human reviews | [Check a saved review](review.md) | How `critx.review/1` ties findings and waivers to exact file revisions and quoted regions so unreviewed edits cannot inherit prior sign-off. |
 | Verification and target evidence | [Examine recorded results](proof.md) | Match reports to recipes, check scaled samples and compare instrumented and uninstrumented traces for the same stimuli. |
-| Self-applied argument | [Assurance case](assurance.md) | How revision 14 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |
+| Self-applied argument | [Assurance case](assurance.md) | How revision 15 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |
 | Complete fixture audit | [Evidence gaps](gaps.md) and [All files](catalog.md) | Every `Match`, `Stale`, and `Missing` binding across the selected originals, paired with downloadable raw bytes and `agents/all.txt`. |
 
 CritX Foundation is licensed under the [Sustainable Use License 1.0](../LICENSE).
