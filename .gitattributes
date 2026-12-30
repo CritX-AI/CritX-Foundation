@@ -1,3 +1,5 @@
 fixtures/golden/** -text
 crates/*/tests/golden/** -text
 crates/*/schemas/*.json text eol=lf
+# Keep ReGen's embedded font notices intact when normalizing the SVGs to LF.
+docs/foundation-architecture-*.svg text eol=lf whitespace=-blank-at-eol

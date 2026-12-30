@@ -1,0 +1,79 @@
+{
+  "format": "regen.diagram/1",
+  "id": "foundation-architecture",
+  "title": "Foundation architecture and ADD handoff",
+  "description": "Wire binds original bytes and limits decoding. Protocol checks the records that an assurance-driven design (ADD) bundle cites.",
+  "root": "handoff",
+  "interactive": false,
+  "views": [{
+    "id": "handoff",
+    "title": "From original bytes to a sealed ADD bundle",
+    "description": "Protocol uses Wire bindings to check lifecycle, repository, verification and target evidence. Both authority_boundary flags must be false, even when every gate passes.",
+    "layout": {"kind": "architecture", "direction": "right"},
+    "size": "doc_inline",
+    "nodes": [
+      {
+        "id": "wire",
+        "label": "critx-wire\nUpfront Limits",
+        "technical": "ArtifactSet, RecordRef\ncritx.inventory/1\ncritx-wire.packet/1",
+        "description": "ArtifactSet checks the key, length and SHA-256 of each original. RecordRef adds the expected format. The caller sets Limits before decoding.",
+        "data": {"kind": "component", "role": "backend"}
+      },
+      {
+        "id": "protocol",
+        "label": "critx-protocol\nTyped readers",
+        "technical": "Schemas and\nbyte bindings",
+        "description": "The caller selects readers and supplies the originals for each view.",
+        "data": {"kind": "component", "role": "backend"},
+        "focal": true
+      },
+      {
+        "id": "lifecycle",
+        "label": "Lifecycle and quoted review",
+        "technical": "Baseline, Attempt, Delivery\ncritx.review/1",
+        "description": "Lifecycle references resolve in their own views. A quoted review binds the revision and the lines under review.",
+        "data": {"kind": "component", "role": "input"}
+      },
+      {
+        "id": "repository",
+        "label": "Repository evidence",
+        "technical": "critx.repo-graph/2\ncritx.repo-graph-overlay/1\ncritx.repo-brief/1",
+        "description": "The graph records observed relationships. An optional overlay adds declarations. The brief summarizes the snapshot.",
+        "data": {"kind": "component", "role": "input"}
+      },
+      {
+        "id": "verification",
+        "label": "Verification and proof receipts",
+        "technical": "critx.verification-recipe/1\nProofReceipt",
+        "description": "A recipe declares the expected work. A ProofReceipt records a prover's inputs and verdict.",
+        "data": {"kind": "component", "role": "input"}
+      },
+      {
+        "id": "target",
+        "label": "Target measurements and traces",
+        "technical": "critx.target-measurement/1\ncritx.instrumentation-equivalence/1",
+        "description": "A campaign binds samples to an environment. Paired traces compare builds on the same stimuli.",
+        "data": {"kind": "component", "role": "input"}
+      },
+      {
+        "id": "bundle",
+        "label": "Sealed ADD handoff\ncritx.add-bundle/2",
+        "technical": "authority_boundary\nBoth flags false",
+        "description": "The sealed handoff binds the assurance case, graph and selected gate evidence. Both domain_acceptance and release_authorized must be false.",
+        "data": {"kind": "component", "role": "boundary"},
+        "focal": true
+      }
+    ],
+    "edges": [
+      {"id": "bindings", "from": "wire", "to": "protocol"},
+      {"id": "views", "from": "protocol", "to": "lifecycle"},
+      {"id": "graph", "from": "protocol", "to": "repository"},
+      {"id": "replay", "from": "protocol", "to": "verification"},
+      {"id": "observations", "from": "protocol", "to": "target"},
+      {"id": "reviews", "from": "lifecycle", "to": "bundle"},
+      {"id": "trace", "from": "repository", "to": "bundle"},
+      {"id": "checks", "from": "verification", "to": "bundle"},
+      {"id": "measurements", "from": "target", "to": "bundle"}
+    ]
+  }]
+}

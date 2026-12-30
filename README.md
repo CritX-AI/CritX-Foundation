@@ -1,3 +1,5 @@
+<img src="guide/shell/bytes.svg" alt="CritX Foundation: 69-byte Möbius vortex" width="128" height="128">
+
 # CritX Foundation
 
 To check a delivery offline, you need to know which bytes a tool examined, which operating conditions it covered and which results remain open. CritX Foundation provides two Rust libraries for that work. `critx-wire` binds original files and bounds decoding. `critx-protocol` checks lifecycle records, verification recipes, target measurements and paired execution traces. Both libraries operate on bytes supplied by the caller.
@@ -19,6 +21,11 @@ The CritX guidelines describe the [core values and engineering culture](https://
 
 ## How Foundation enables this
 
+![Wire binds the original bytes. Protocol checks lifecycle, repository, verification and target evidence for an ADD bundle that grants no release authority.](docs/foundation-architecture-light.svg#gh-light-mode-only)
+![Wire binds the original bytes. Protocol checks lifecycle, repository, verification and target evidence for an ADD bundle that grants no release authority.](docs/foundation-architecture-dark.svg#gh-dark-mode-only)
+
+*Foundation architecture and ADD handoff.* [Diagram source](docs/foundation-architecture.diagram.json)
+
 | Enabling mechanism | Crate | Guide chapter | What it provides |
 | --- | --- | --- | --- |
 | Tamper-evident byte identity | [`critx-wire`](crates/critx-wire/README.md) | [Compare two files](guide/compare.md) | `ArtifactSet`, `Bytes`, and `RecordRef` check logical key, exact byte length, and SHA-256 without collapsing equal-value JSON spellings (`literal.json` vs. `escaped.json`). |
@@ -29,7 +36,7 @@ The CritX guidelines describe the [core values and engineering culture](https://
 | Independent replay | [`critx-protocol`](crates/critx-protocol/README.md#check-a-verification-recipe) | [Check a verification recipe](guide/proof.md) | `verification::VerificationRecipe` binds a step to inputs, a tool description and expected outputs. `admit_replay_step` evaluates observations supplied by the examiner. |
 | Target measurements (FND-08) | [`critx-protocol`](crates/critx-protocol/README.md#check-a-target-measurement) | [Check a measurement campaign](guide/proof.md#check-a-measurement-campaign) | [`critx.target-measurement/1`](crates/critx-protocol/schemas/target-measurement.schema.json) binds a model or image, stimulus and sample stream to an environment, clock and channel budgets. |
 | Instrumentation equivalence (FND-09) | [`critx-protocol`](crates/critx-protocol/README.md#compare-instrumented-and-uninstrumented-traces) | [Compare two builds](guide/proof.md#compare-two-builds-with-the-same-stimuli) | [`critx.instrumentation-equivalence/1`](crates/critx-protocol/schemas/instrumentation-equivalence.schema.json) binds two builds to the same stimulus corpus. Trace comparison separates functional changes from timing and probe activity. |
-| Repository evidence (FND-10) | [`critx-protocol`](crates/critx-protocol/README.md#check-repository-evidence) | [Assurance-driven design](guide/assurance-driven-design.md) | `resolve` joins the observed graph to an optional overlay. `trace` recomputes distinct requirement sets and stale notes. `RepoBrief` summarizes the snapshot and `SessionSpanRef` binds exact byte ranges. |
+| Repository evidence (FND-10) | [`critx-protocol`](crates/critx-protocol/README.md#check-repository-evidence) | [Assurance-driven design](guide/assurance-driven-design.md) | `resolve` joins the observed [`critx.repo-graph/2`](crates/critx-protocol/schemas/repo-graph.schema.json) to an optional [`critx.repo-graph-overlay/1`](crates/critx-protocol/schemas/repo-graph-overlay.schema.json). `trace` recomputes distinct requirement sets and counts stale notes. `RepoBrief` summarizes the snapshot in [`critx.repo-brief/1`](crates/critx-protocol/schemas/repo-brief.schema.json). `SessionSpanRef` binds exact byte ranges. |
 | Pinned formal proof envelopes | [`critx-protocol`](crates/critx-protocol/README.md) | [Read a proof receipt](guide/proof.md) | `ProofReceipt::decode_native` checks `critx-native/2` headers, pinned schemas, release bindings, and solver metadata without re-executing Kani or Lean. |
 
 ```toml
