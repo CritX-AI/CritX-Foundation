@@ -101,6 +101,8 @@ A single sample or row covers only that observation. Check the population and ad
 
 ### Scope of the mechanical checks
 
+The [verification strategy and formalizations](verification-strategy.md) relate each decision to its harnesses, finite tables and assurance goals.
+
 Protocol defines 12 Kani harnesses with 40 `kani::cover!` sites. [`formal.rs`](file-formal-rs.md) contains 10 harnesses with 35 sites for the decision functions. [`verification.rs`](file-verification-rs.md) contains 2 harnesses with 5 sites for replay admission, including the effect of a missing unwinding or axiom check.
 
 For FND-10 the bounded proofs cover the checked span range, the four annotation states and their contribution to the stale count, the graph-impact predicate and the shared two-flag authority boundary. The span check quantifies over unsigned 64-bit offsets, nonzero lengths and machine-sized source lengths. It compares the checked result to widened arithmetic. Kani takes digest equality, scan completeness and coverage equality as observations.

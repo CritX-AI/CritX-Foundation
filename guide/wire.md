@@ -76,6 +76,8 @@ In the [packet](file-packet.md), follow `roots[0]` to the occurrence with the sa
 
 This packet declares no relations. For comparison, the separate [derivation](file-derivation.md) relates an original occurrence to a derivative. The [attestation](file-attestation.md) names a subject by occurrence and digest. Neither supplies an edge for the packet: matching a label or finding the same digest elsewhere does not create a relationship.
 
+The [verification strategy](verification-strategy.md) identifies which packet checks construct kernel arguments and which properties hold once the kernel receives them.
+
 ## Choose what to interpret
 
 When a packet appears in an inventory, verification treats it as one file. For an examination, bind the packet, resolve its declared vocabulary and supply readers by artifact key. The [wire profile](file-wire-profile.md) shows the vocabulary fields. The [work profile](file-profile.md) instead sets lifecycle defaults.

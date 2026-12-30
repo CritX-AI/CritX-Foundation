@@ -189,9 +189,9 @@ Protocol defines 12 Kani harnesses with 40 `kani::cover!` sites. [`formal.rs`](c
 
 ## Build the offline interactive guide
 
-The [offline guide](guide/home.md) presents Foundation's design philosophy, assurance-driven design loop, enabling mechanisms, GSN assurance diagram, downloadable fixture originals, and browser-free text inventory (`agents/all.txt`).
+The [offline guide](guide/home.md) connects Foundation's design and [verification strategy](guide/verification-strategy.md) to its assurance case, proof tables and downloadable originals. The text inventory in `agents/all.txt` lists the same files and their bindings.
 
-Prerequisites: the pinned Rust toolchain, a populated Cargo cache, and ReGen 2.2+ (default features, or at least `documentation` and `scss`). Replace `REGEN_BIN` with the ReGen executable and `NEW_STAGE` with a directory that does not yet exist under an existing parent.
+Use the pinned Rust toolchain, a populated Cargo cache and a ReGen build with `formalizations`, `gsn`, MathML, guide rendering and Sass support. Replace `REGEN_BIN` with the ReGen executable and `NEW_STAGE` with a directory that does not yet exist under an existing parent.
 
 Run the guide builder from the repository root with a fresh stage directory.
 
@@ -199,7 +199,7 @@ Run the guide builder from the repository root with a fresh stage directory.
 cargo run --manifest-path guide/Cargo.toml --locked --offline -- --regen REGEN_BIN --output NEW_STAGE
 ```
 
-The builder stages the [ReGen project](guide/regen.project.json), original files, pages, [shell](guide/shell/NOTICE.txt) and GSN projection. ReGen writes the site to `NEW_STAGE/public/index.html` and the text inventory to `NEW_STAGE/public/agents/all.txt`. Only `public/` is the site.
+The builder stages the [ReGen project](guide/regen.project.json), original files, pages, [shell](guide/shell/NOTICE.txt) and GSN projection. ReGen extracts the [formalization units](guide/formalizations.json) from the Rust and Lean sources and recorded result tables. ReGen writes the site to `NEW_STAGE/public/index.html` and the text inventory to `NEW_STAGE/public/agents/all.txt`. Only `public/` is the site.
 
 To inspect the staged inputs before rendering, use the positional form `foundation-guide NEW_STAGE REGEN_BIN`, then run `REGEN_BIN run --root NEW_STAGE`. Both forms leave existing directories untouched. If staging fails, check the operation reported on stderr and choose a fresh stage after correcting the input.
 

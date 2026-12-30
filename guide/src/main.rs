@@ -370,6 +370,38 @@ fn argument(stage: &Path, regen: &Path, case: &FileRecord) -> Result<String> {
     Ok(format!("```regen-diagram\n{book}\n```\n"))
 }
 
+fn formalizations(stage: &Path, regen: &Path) -> Result<String> {
+    let output = stage.join("formalizations");
+    let status = Command::new(regen)
+        .args([
+            "formalizations",
+            "--root",
+            ".",
+            "--spec",
+            "guide/formalizations.json",
+            "--output",
+        ])
+        .arg(&output)
+        .stdout(Stdio::null())
+        .status()
+        .map_err(|error| {
+            format!("formalizations: cannot run ReGen: {error}; check REGEN_BIN and its execute permission")
+        })?;
+    if !status.success() {
+        return Err(format!(
+            "formalizations: ReGen failed ({status}). Check support for formalizations and the diagnostics for guide/formalizations.json"
+        )
+        .into());
+    }
+    let md = catalog::read(&output.join("formalizations.md"), 1024 * 1024).map_err(|error| {
+        format!("formalizations: cannot read formalizations.md: {error}; check the ReGen output")
+    })?;
+    if md.trim().is_empty() {
+        return Err("formalizations: empty formalizations.md; check the ReGen output".into());
+    }
+    Ok(md)
+}
+
 fn prepare(stage: &Path, regen: &Path) -> Result<()> {
     let files = catalog::selection(Path::new("."))?;
     fs::create_dir(stage).map_err(|error| {
@@ -448,6 +480,10 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         ("lifecycle", "Trace a decision"),
         ("review", "Check a review"),
         ("proof", "Examine verification and target evidence"),
+        (
+            "verification-strategy",
+            "Verification strategy and formalizations",
+        ),
         ("assurance", "Assurance case"),
         ("gaps", "Evidence gaps"),
         ("catalog", "All files"),
@@ -531,6 +567,7 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         ("limits", limits()),
         ("catalog", catalog(files)?),
         ("gaps", gaps(files)?),
+        ("formalizations", formalizations(stage, regen)?),
         (
             "argument",
             argument(stage, regen, find(files, "file-assurance-case")?)?,
