@@ -21,8 +21,10 @@ The CritX guidelines describe the [core values and engineering culture](https://
 
 ## How Foundation enables this
 
-![Wire binds the original bytes. Protocol checks lifecycle, repository, verification and target evidence for an ADD bundle that grants no release authority.](docs/foundation-architecture-light.svg#gh-light-mode-only)
-![Wire binds the original bytes. Protocol checks lifecycle, repository, verification and target evidence for an ADD bundle that grants no release authority.](docs/foundation-architecture-dark.svg#gh-dark-mode-only)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/foundation-architecture-dark.svg">
+  <img src="docs/foundation-architecture-light.svg" alt="Wire binds the original bytes. Protocol checks lifecycle, repository, verification and target evidence for an ADD bundle that grants no release authority.">
+</picture>
 
 *Foundation architecture and ADD handoff.* [Diagram source](docs/foundation-architecture.diagram.json)
 
