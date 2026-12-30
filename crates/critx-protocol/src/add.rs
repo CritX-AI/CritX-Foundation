@@ -6,14 +6,11 @@
 use crate::{
     P,
     codec::{check_size, unsupported},
-    evidence::{
-        self, Bindings, closed_object, conflict, identifier, malformed, nested, present, token,
-    },
+    evidence::{self, Bindings, closed_object, conflict, identifier, malformed, nested, present},
     repo_graph::{GraphOverlay, RepoGraph},
 };
 use critx_wire::{Bytes, INVENTORY_FORMAT, JsonLimits, Limits, RecordRef};
 use semver::Version;
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::num::NonZeroU64;
 
@@ -25,13 +22,15 @@ pub const ADD_BUNDLE_SCHEMA: &[u8] = include_bytes!("../schemas/add-bundle.schem
 pub const MAX_ADD_BUNDLE_BYTES: usize = 1024 * 1024;
 const BYTE_LIMIT: &str = "/limits/add/max_bundle_bytes";
 
-/// The producer's declared outcome for one gate.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Ord, PartialOrd)]
-#[serde(rename_all = "snake_case")]
-pub enum AddGateStatus {
-    Pass,
-    Unmet,
-    Deferred,
+crate::evidence::string_enum! {
+    "snake_case",
+    /// The producer's declared outcome for one gate.
+    #[derive(PartialOrd, Ord)]
+    pub enum AddGateStatus {
+        Pass,
+        Unmet,
+        Deferred,
+    }
 }
 
 closed_object! {
@@ -53,7 +52,6 @@ closed_object! {
     #[derive(Eq)]
     pub struct AddGateRow {
         pub rule_id: String,
-        #[serde(deserialize_with = "token")]
         pub status: AddGateStatus,
         pub evidence: Vec<Bytes>,
         #[serde(

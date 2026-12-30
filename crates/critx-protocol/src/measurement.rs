@@ -6,13 +6,9 @@
 use crate::{
     P, Refusal,
     codec::check_size,
-    evidence::{
-        self, Bindings, closed_object, conflict, identifier, malformed, nested, optional_token,
-        present, token,
-    },
+    evidence::{self, Bindings, closed_object, conflict, identifier, malformed, nested, present},
 };
 use critx_wire::{Bytes, Limits, RecordRef};
-use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU64,
@@ -28,11 +24,12 @@ const BYTE_LIMIT: &str = "/limits/measurement/max_bytes";
 use crate::formal::{self, OutcomeClass};
 pub use crate::formal::{MeasurementEnvironment, is_valid_decimal_scale};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SampleStreamFormat {
-    TelemetryCsv,
-    Jsonl,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum SampleStreamFormat {
+        TelemetryCsv,
+        Jsonl,
+    }
 }
 
 closed_object! {
@@ -49,7 +46,6 @@ closed_object! {
     plain #[derive(Eq)]
     pub struct SampleStreamBinding {
         pub source: Bytes,
-        #[serde(deserialize_with = "token")]
         pub stream_format: SampleStreamFormat,
         pub sequence_column: String,
         pub timestamp_column: String,
@@ -110,9 +106,8 @@ closed_object! {
         pub format: String,
         pub id: String,
         pub revision: NonZeroU64,
-        #[serde(deserialize_with = "token")]
         pub environment: MeasurementEnvironment,
-        #[serde(default, deserialize_with = "optional_token", skip_serializing_if = "Option::is_none")]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub required_environment: Option<MeasurementEnvironment>,
         pub inventory: RecordRef,
         pub provenance: MeasurementProvenance,

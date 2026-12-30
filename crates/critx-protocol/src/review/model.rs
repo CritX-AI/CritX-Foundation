@@ -29,9 +29,7 @@ macro_rules! object {
 pub(super) use object;
 macro_rules! words {
     ($name:ident { $($word:ident),+ }) => {
-        #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
-        #[serde(rename_all = "snake_case")]
-        pub enum $name { $($word),+ }
+        crate::evidence::string_enum!("snake_case", pub enum $name { $($word),+ });
     };
 }
 words!(Purpose {
@@ -136,10 +134,12 @@ object!(Observation { actor: String, unit: String, revision: Bytes, view: String
 object!(Judgement { origin: String, unit: String, revision: Bytes, item_sha256: Sha256Hex, verdict: Verdict, remarks: Vec<String>, #[serde(skip_serializing_if="Option::is_none")] note: Option<String> });
 object!(Actor { id: String, kind: ActorKind, user: String,
     #[serde(skip_serializing_if="Option::is_none")] role: Option<String>, #[serde(skip_serializing_if="Option::is_none")] organization: Option<String> });
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SessionProvenance {
-    #[serde(rename = "local-session")]
-    LocalSession,
+crate::evidence::string_enum! {
+    "PascalCase",
+    pub enum SessionProvenance {
+        #[serde(rename = "local-session")]
+        LocalSession,
+    }
 }
 object!(Origin { id: String, actor: String, run_id: String, source: RecordRef,
     #[serde(skip_serializing_if="Option::is_none")] session: Option<SessionProvenance>,

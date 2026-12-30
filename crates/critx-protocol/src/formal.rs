@@ -4,7 +4,6 @@
 //! No decision here grants authority or starts a process.
 
 use crate::equivalence::TimingEquivalenceBudget;
-use serde::{Deserialize, Serialize};
 
 /// The only admissible declaration has every authority flag clear.
 /// Gate results, replay observations and sample outcomes are independent inputs
@@ -32,14 +31,16 @@ pub const fn graph_impact(
         && stale == 0
 }
 
-/// Declaration order defines the minimum environment check for both readers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[cfg_attr(kani, derive(kani::Arbitrary))]
-#[serde(rename_all = "snake_case")]
-pub enum MeasurementEnvironment {
-    SilSimulation,
-    HilBench,
-    EmbeddedTarget,
+crate::evidence::string_enum! {
+    "snake_case",
+    /// Declaration order defines the minimum environment check for both readers.
+    #[derive(PartialOrd, Ord)]
+    #[cfg_attr(kani, derive(kani::Arbitrary))]
+    pub enum MeasurementEnvironment {
+        SilSimulation,
+        HilBench,
+        EmbeddedTarget,
+    }
 }
 
 impl MeasurementEnvironment {

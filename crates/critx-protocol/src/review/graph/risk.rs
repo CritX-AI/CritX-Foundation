@@ -91,12 +91,13 @@ pub struct Obligation {
     pub max_age_seconds: u64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ObligationClass {
-    NonWaivable,
-    JustifiableReviewGap,
-    Advisory,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum ObligationClass {
+        NonWaivable,
+        JustifiableReviewGap,
+        Advisory,
+    }
 }
 
 impl ObligationClass {
@@ -110,7 +111,7 @@ impl ObligationClass {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(variant_identifier, rename_all = "snake_case")]
 pub enum Criterion {
     ReviewedUnits,
     QualifiedEvidence,

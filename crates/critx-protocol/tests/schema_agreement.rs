@@ -204,6 +204,7 @@ fn sampled_schema_boundaries_and_decoder_only_rules() -> Result<(), Box<dyn std:
             && f.owner == "critx-protocol"
             && f.id != ProofReceipt::FORMAT;
         check_boundary(f, &good, &validator, has_revision)?;
+        check_string_tokens(f, &good, &validator)?;
         // Draft 2020-12 integer is a value test. Each selected reader checks spelling.
         let mut decimal = good.clone();
         match f.id {
@@ -262,6 +263,128 @@ fn sampled_schema_boundaries_and_decoder_only_rules() -> Result<(), Box<dyn std:
         }
     }
     Ok(())
+}
+
+#[expect(
+    clippy::indexing_slicing,
+    reason = "J-TEST: the controls extend known fixture fields"
+)]
+fn check_string_tokens(
+    format: &Format,
+    good: &Value,
+    validator: &jsonschema::Validator,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut control = good.clone();
+    let fields: &[&str] = match format.id {
+        "critx-native/2" => &["/format"],
+        ProofReceipt::FORMAT => &["/disposition"],
+        AddBundle::FORMAT => &["/gates/0/status"],
+        RepoGraph::FORMAT => {
+            control["complete"] = json!(false);
+            control["unresolved"] = json!([{"source_id":"module","reason":"dynamic"}]);
+            &[
+                "/nodes/0/kind",
+                "/edges/0/kind",
+                "/targets/0/scope",
+                "/inputs/0/kind",
+                "/unresolved/0/reason",
+            ]
+        }
+        GraphOverlay::FORMAT => &[
+            "/annotations/0/author",
+            "/links/0/relation",
+            "/inputs/0/kind",
+        ],
+        RepoBrief::FORMAT => {
+            control["omitted"] = json!([{"section":"gaps","count":1}]);
+            &[
+                "/missing/0",
+                "/packages/0/roles/0",
+                "/protected_paths/0/kind",
+                "/protected_paths/0/floor",
+                "/assurance/notes/0/status",
+                "/omitted/0/section",
+            ]
+        }
+        VerificationRecipe::FORMAT => &[
+            "/onboarding_mode",
+            "/steps/0/pillar",
+            "/steps/0/language",
+            "/steps/0/strength",
+            "/steps/0/tool/driver",
+        ],
+        TARGET_MEASUREMENT_FORMAT => &[
+            "/environment",
+            "/required_environment",
+            "/samples/stream_format",
+        ],
+        INSTRUMENTATION_EQUIVALENCE_FORMAT => &[
+            "/environment",
+            "/required_environment",
+            "/instrumentation_kind",
+            "/isolation/probe_sink",
+        ],
+        _ => return Ok(()),
+    };
+    let check = |value: &Value, at: &str| -> Result<(), Box<dyn std::error::Error>> {
+        let word = value
+            .pointer(at)
+            .and_then(Value::as_str)
+            .ok_or("missing token")?;
+        let mut bad = value.clone();
+        *bad.pointer_mut(at).ok_or("missing token")? = json!({(word): null});
+        assert!(
+            validator.is_valid(value) && accepts(format, &serde_json::to_vec(value)?),
+            "{} {at} string",
+            format.id
+        );
+        assert!(!validator.is_valid(&bad), "{} {at} schema", format.id);
+        assert!(
+            !accepts(format, &serde_json::to_vec(&bad)?),
+            "{} {at} reader",
+            format.id
+        );
+        Ok(())
+    };
+    for field in fields {
+        check(&control, field)?;
+    }
+    if format.id == ProofReceipt::FORMAT {
+        for word in ["proved", "disproved", "unknown", "error"] {
+            control["disposition"] = json!(word);
+            check(&control, "/disposition")?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn bare_tokens_reject_singleton_objects() {
+    fn token<T: serde::de::DeserializeOwned>(word: &str) {
+        assert!(serde_json::from_value::<T>(json!(word)).is_ok(), "{word}");
+        for bad in [json!({(word):null}), json!(0), json!(null)] {
+            assert!(serde_json::from_value::<T>(bad).is_err(), "{word}");
+        }
+    }
+    token::<w::NativeFormat>("critx-native/2");
+    token::<w::Code>("malformed_input");
+    token::<w::Action>("fix_input");
+    token::<critx_protocol::checks::ProofDisposition>("unknown");
+    token::<critx_protocol::verification::VerifierDriver>("ctest");
+    token::<critx_protocol::repo_brief::Section>("newly_stale");
+    #[cfg(feature = "review")]
+    {
+        use critx_protocol::review::{self, graph};
+        token::<review::Purpose>("delivered_change");
+        token::<review::ActorKind>("person");
+        token::<review::Observed>("rendered");
+        token::<review::Verdict>("finding");
+        token::<review::WaiverClass>("excluded");
+        token::<review::Severity>("blocking");
+        token::<review::SessionProvenance>("local-session");
+        token::<graph::ObligationClass>("non_waivable");
+        token::<graph::Criterion>("reviewed_units");
+    }
 }
 
 #[expect(

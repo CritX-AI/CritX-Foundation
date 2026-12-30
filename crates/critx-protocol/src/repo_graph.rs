@@ -5,12 +5,11 @@ use crate::{
     add::AddAuthorityBoundary,
     evidence::{
         bound, closed_object, conflict, id, key, malformed, nested, ordered, present, prose,
-        repository_record, strings, token,
+        repository_record, strings,
     },
     span::{CitationBudget, SessionSpanRef, citations},
 };
 use critx_wire::{Bytes, JsonLimits, Key, Sha256Hex};
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod resolve;
@@ -70,95 +69,111 @@ repository_record!(
 
 // Declaration order follows the wire tokens for lexicographic set comparisons.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum NodeKind {
-    Asset,
-    Contract,
-    GsnGoal,
-    GsnSolution,
-    Module,
-    Package,
-    Requirement,
-    Subsystem,
-    Target,
-    Test,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum NodeKind {
+        Asset,
+        Contract,
+        GsnGoal,
+        GsnSolution,
+        Module,
+        Package,
+        Requirement,
+        Subsystem,
+        Target,
+        Test,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum EdgeKind {
-    Contains,
-    DeclaredLink,
-    DependsOn,
-    EvidencesGoal,
-    ImplementsRequirement,
-    Imports,
-    ReadsInput,
-    VerifiesRequirement,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum EdgeKind {
+        Contains,
+        DeclaredLink,
+        DependsOn,
+        EvidencesGoal,
+        ImplementsRequirement,
+        Imports,
+        ReadsInput,
+        VerifiesRequirement,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum TargetScope {
-    Bench,
-    Bin,
-    BuildScript,
-    Doc,
-    Gate,
-    Lib,
-    Test,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum TargetScope {
+        Bench,
+        Bin,
+        BuildScript,
+        Doc,
+        Gate,
+        Lib,
+        Test,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InputKind {
-    BuildRead,
-    Catalog,
-    Embed,
-    Fixture,
-    PathModule,
-    Policy,
-    RerunIfChanged,
-    Runtime,
-    Source,
-    Template,
-    WorkspaceConfig,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum InputKind {
+        BuildRead,
+        Catalog,
+        Embed,
+        Fixture,
+        PathModule,
+        Policy,
+        RerunIfChanged,
+        Runtime,
+        Source,
+        Template,
+        WorkspaceConfig,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum GapKind {
-    Ambiguous,
-    Dynamic,
-    Missing,
-    Unowned,
-    Unsupported,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum GapKind {
+        Ambiguous,
+        Dynamic,
+        Missing,
+        Unowned,
+        Unsupported,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Author {
-    Agent,
-    Human,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum Author {
+        Agent,
+        Human,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Relation {
-    Allows,
-    ArchitecturalContract,
-    DependsOn,
-    Forbids,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum Relation {
+        Allows,
+        ArchitecturalContract,
+        DependsOn,
+        Forbids,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum AnnotationStatus {
-    Fresh,
-    Stale,
-    TargetMissing,
-    Unbound,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum AnnotationStatus {
+        Fresh,
+        Stale,
+        TargetMissing,
+        Unbound,
+    }
 }
 
 closed_object! {
@@ -198,7 +213,6 @@ closed_object! {
     plain #[derive(Eq)]
     pub struct GraphNode {
         pub id: String,
-        #[serde(deserialize_with = "token")]
         pub kind: NodeKind,
         pub label: String,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
@@ -230,7 +244,6 @@ closed_object! {
         pub id: String,
         pub from: String,
         pub to: String,
-        #[serde(deserialize_with = "token")]
         pub kind: EdgeKind,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub detail: Option<String>,
@@ -244,7 +257,6 @@ closed_object! {
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub package: Option<String>,
         pub name: String,
-        #[serde(deserialize_with = "token")]
         pub scope: TargetScope,
         pub triple: String,
         pub features: Vec<String>,
@@ -260,7 +272,6 @@ closed_object! {
     pub struct InputBinding {
         pub target_id: String,
         pub source_id: String,
-        #[serde(deserialize_with = "token")]
         pub kind: InputKind,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub site_id: Option<String>,
@@ -275,7 +286,6 @@ closed_object! {
         pub source_id: String,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub target_id: Option<String>,
-        #[serde(deserialize_with = "token")]
         pub reason: GapKind,
     }
 }
@@ -297,7 +307,6 @@ closed_object! {
     pub struct BoundAnnotation {
         pub id: String,
         pub target_id: String,
-        #[serde(deserialize_with = "token")]
         pub author: Author,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub role: Option<String>,
@@ -316,10 +325,8 @@ closed_object! {
         pub id: String,
         pub from: String,
         pub to: String,
-        #[serde(deserialize_with = "token")]
         pub relation: Relation,
         pub rationale: String,
-        #[serde(deserialize_with = "token")]
         pub author: Author,
     }
 }
@@ -331,10 +338,8 @@ closed_object! {
         pub target_id: String,
         pub key: Key,
         pub tree: bool,
-        #[serde(deserialize_with = "token")]
         pub kind: InputKind,
         pub rationale: String,
-        #[serde(deserialize_with = "token")]
         pub author: Author,
     }
 }

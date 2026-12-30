@@ -4,13 +4,12 @@ use crate::{
     P,
     add::AddAuthorityBoundary,
     evidence::{
-        bound, closed_object, conflict, id, key, malformed, nested, optional_token, ordered,
-        present, prose, repository_record, strings, token, tokens,
+        bound, closed_object, conflict, id, key, malformed, nested, ordered, present, prose,
+        repository_record, strings,
     },
     repo_graph::{AnnotationStatus, Author},
 };
 use critx_wire::{JsonLimits, Key, Sha256Hex};
-use serde::{Deserialize, Serialize};
 
 pub const REPO_BRIEF_FORMAT: &str = "critx.repo-brief/1";
 pub const REPO_BRIEF_SCHEMA: &[u8] = include_bytes!("../schemas/repo-brief.schema.json");
@@ -44,64 +43,74 @@ repository_record!(
 
 // Declaration order follows the wire tokens for lexicographic set comparisons.
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PackageRole {
-    Cli,
-    Lib,
-    Mcp,
-    Other,
-    Proof,
-    Wasm,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum PackageRole {
+        Cli,
+        Lib,
+        Mcp,
+        Other,
+        Proof,
+        Wasm,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Protection {
-    Kani,
-    Lean,
-    Lint,
-    Profile,
-    Replay,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum Protection {
+        Kani,
+        Lean,
+        Lint,
+        Profile,
+        Replay,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Floor {
-    Consequential,
-    Severe,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum Floor {
+        Consequential,
+        Severe,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SourceKind {
-    Baseline,
-    Case,
-    Catalog,
-    Gaps,
-    Guard,
-    Guidelines,
-    Host,
-    Profile,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum SourceKind {
+        Baseline,
+        Case,
+        Catalog,
+        Gaps,
+        Guard,
+        Guidelines,
+        Host,
+        Profile,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Section {
-    Checks,
-    Features,
-    Gaps,
-    Invariants,
-    Modules,
-    NewlyStale,
-    Notes,
-    Open,
-    Opened,
-    Packages,
-    Paths,
-    Resolved,
-    Roots,
-    Subsystems,
+crate::evidence::string_enum! {
+    "snake_case",
+    #[derive(PartialOrd, Ord)]
+    pub enum Section {
+        Checks,
+        Features,
+        Gaps,
+        Invariants,
+        Modules,
+        NewlyStale,
+        Notes,
+        Open,
+        Opened,
+        Packages,
+        Paths,
+        Resolved,
+        Roots,
+        Subsystems,
+    }
 }
 
 closed_object! {
@@ -128,7 +137,6 @@ closed_object! {
         pub invariants: Vec<String>,
         pub checks: Vec<SuiteRow>,
         pub assurance: AssuranceDelta,
-        #[serde(deserialize_with = "tokens")]
         pub missing: Vec<SourceKind>,
         pub omitted: Vec<Omission>,
         #[serde(deserialize_with = "nested")]
@@ -142,7 +150,6 @@ closed_object! {
         pub id: String,
         pub name: String,
         pub manifest: Key,
-        #[serde(deserialize_with = "tokens")]
         pub roles: Vec<PackageRole>,
         pub depends_on: Vec<String>,
     }
@@ -198,9 +205,8 @@ closed_object! {
     plain #[derive(Eq, PartialOrd, Ord)]
     pub struct ProtectedPath {
         pub pattern: String,
-        #[serde(deserialize_with = "token")]
         pub kind: Protection,
-        #[serde(default, deserialize_with = "optional_token", skip_serializing_if = "Option::is_none")]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub floor: Option<Floor>,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub binding: Option<Sha256Hex>,
@@ -255,9 +261,7 @@ closed_object! {
     pub struct NoteState {
         pub id: String,
         pub target_id: String,
-        #[serde(deserialize_with = "token")]
         pub author: Author,
-        #[serde(deserialize_with = "token")]
         pub status: AnnotationStatus,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub bound_sha256: Option<Sha256Hex>,
@@ -269,7 +273,6 @@ closed_object! {
 closed_object! {
     plain #[derive(Eq)]
     pub struct Omission {
-        #[serde(deserialize_with = "token")]
         pub section: Section,
         pub count: u32,
     }

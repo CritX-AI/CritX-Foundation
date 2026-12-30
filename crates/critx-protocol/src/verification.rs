@@ -6,14 +6,11 @@
 use crate::{
     P, Refusal,
     codec::check_size,
-    evidence::{
-        self, Bindings, closed_object, conflict, identifier, malformed, nested, present, token,
-    },
+    evidence::{self, Bindings, closed_object, conflict, identifier, malformed, nested, present},
 };
 use critx_wire::{
     Bytes, JsonLimits, Key, Limits, RecordRef, Sha256Hex, validate_bounded_text, validate_reference,
 };
-use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     num::NonZeroU64,
@@ -33,62 +30,69 @@ pub const MAX_BINDINGS_PER_STEP: usize = 1024;
 const MAX_TEXT_BYTES: usize = 4096;
 const BYTE_LIMIT: &str = "/limits/verification/max_recipe_bytes";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProjectOnboardingMode {
-    Greenfield,
-    Migrated,
-    ExternalOverlay,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum ProjectOnboardingMode {
+        Greenfield,
+        Migrated,
+        ExternalOverlay,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum VerificationLanguage {
-    C,
-    Cpp,
-    Rust,
-    Polyglot,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum VerificationLanguage {
+        C,
+        Cpp,
+        Rust,
+        Polyglot,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum VerificationPillar {
-    Test,
-    StaticAnalysis,
-    ModelCheck,
-    Prover,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum VerificationPillar {
+        Test,
+        StaticAnalysis,
+        ModelCheck,
+        Prover,
+    }
 }
 
-/// Requested verification strength. Evidence determines the strength actually achieved.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub enum VerificationStrength {
-    V1,
-    V2,
-    V3,
-    V4,
-    V5,
+crate::evidence::string_enum! {
+    "PascalCase",
+    /// Requested verification strength. Evidence determines the strength actually achieved.
+    #[derive(PartialOrd, Ord)]
+    pub enum VerificationStrength {
+        V1,
+        V2,
+        V3,
+        V4,
+        V5,
+    }
 }
 
-/// Expected adapter name. The host chooses the executable independently.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum VerifierDriver {
-    CargoNextest,
-    CargoTest,
-    #[serde(rename = "ctest")]
-    CTest,
-    #[serde(rename = "gtest")]
-    GTest,
-    Clippy,
-    Miri,
-    ClangTidy,
-    Cppcheck,
-    Kani,
-    Cbmc,
-    FramaCWp,
-    Lean,
-    Z3,
-    CustomPinned,
+crate::evidence::string_enum! {
+    "kebab-case",
+    /// Expected adapter name. The host chooses the executable independently.
+    pub enum VerifierDriver {
+        CargoNextest,
+        CargoTest,
+        #[serde(rename = "ctest")]
+        CTest,
+        #[serde(rename = "gtest")]
+        GTest,
+        Clippy,
+        Miri,
+        ClangTidy,
+        Cppcheck,
+        Kani,
+        Cbmc,
+        FramaCWp,
+        Lean,
+        Z3,
+        CustomPinned,
+    }
 }
 
 closed_object! {
@@ -96,7 +100,6 @@ closed_object! {
     #[derive(Eq)]
     /// Literal arguments exclude argv[0]. A custom driver always needs an executable digest.
     pub struct VerificationToolPin {
-        #[serde(deserialize_with = "token")]
         pub driver: VerifierDriver,
         pub executable: String,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
@@ -142,11 +145,8 @@ closed_object! {
     pub struct VerificationStep {
         pub id: String,
         pub title: String,
-        #[serde(deserialize_with = "token")]
         pub pillar: VerificationPillar,
-        #[serde(deserialize_with = "token")]
         pub language: VerificationLanguage,
-        #[serde(deserialize_with = "token")]
         pub strength: VerificationStrength,
         pub requirements: Vec<String>,
         pub tool: VerificationToolPin,
@@ -185,7 +185,6 @@ closed_object! {
         pub format: String,
         pub id: String,
         pub revision: NonZeroU64,
-        #[serde(deserialize_with = "token")]
         pub onboarding_mode: ProjectOnboardingMode,
         #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub guidelines_policy_sha256: Option<Sha256Hex>,

@@ -55,7 +55,7 @@ macro_rules! closed_object {
                         #[serde(deny_unknown_fields)]
                         struct Fields { $($(#[$field_attr])* $field: $ty,)+ }
                         let Fields { $($field,)+ } =
-                            Fields::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
+                            serde::Deserialize::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
                         Ok($crate::evidence::Wire($name { $($field,)+ }))
                     }
                 }
@@ -66,13 +66,35 @@ macro_rules! closed_object {
 }
 pub(super) use closed_object;
 
-// Absent options have no JSON member. Reject explicit nulls and externally tagged
-// unit-variant objects, which Serde would otherwise accept in place of strings.
+// Absent options have no JSON member. Reject explicit nulls.
 pub(crate) fn present<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
     d: D,
 ) -> Result<Option<T>, D::Error> {
     T::deserialize(d).map(Some)
 }
+
+// Require a string even when deserializing a bare enum or a list of tokens.
+// Only the local vocabulary sees Serde's externally tagged enum decoder.
+macro_rules! string_enum {
+    ($case:literal, $(#[$attr:meta])* pub enum $name:ident { $($(#[$variant_attr:meta])* $variant:ident),+ $(,)? }) => {
+        $(#[$attr])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+        #[serde(rename_all = $case)]
+        pub enum $name { $($(#[$variant_attr])* $variant),+ }
+
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                #[derive(serde::Deserialize)]
+                #[serde(rename_all = $case)]
+                enum Word { $($(#[$variant_attr])* $variant),+ }
+                match $crate::evidence::token(d)? {
+                    $(Word::$variant => Ok(Self::$variant)),+
+                }
+            }
+        }
+    };
+}
+pub(crate) use string_enum;
 
 pub(crate) fn token<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<T, D::Error> {
     T::deserialize(String::deserialize(d)?.into_deserializer())
@@ -83,12 +105,6 @@ where
     Wire<T>: Deserialize<'de>,
 {
     Wire::deserialize(d).map(|Wire(value)| value)
-}
-
-pub(super) fn optional_token<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Option<T>, D::Error> {
-    token(d).map(Some)
 }
 
 pub(super) fn malformed(at: impl Into<String>) -> Refusal {
@@ -525,13 +541,4 @@ pub(super) fn strings(
         }
     }
     Ok(())
-}
-
-pub(super) fn tokens<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<T>, D::Error> {
-    Vec::<String>::deserialize(d)?
-        .into_iter()
-        .map(|s| T::deserialize(s.into_deserializer()))
-        .collect()
 }

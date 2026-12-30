@@ -1,6 +1,6 @@
 use crate::{Code, P, Refusal, codec::record_shape_error, evidence::closed_object};
 use critx_wire::{Digest, JsonLimits, canonical_json_bytes, parse_record_json};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer};
 use std::collections::BTreeSet;
 
 #[cfg_attr(
@@ -228,13 +228,14 @@ impl ArtifactBinding {
         self.bytes == bytes.len() as u64 && self.digest == Digest::from_bytes(bytes)
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProofDisposition {
-    Proved,
-    Disproved,
-    Unknown,
-    Error,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum ProofDisposition {
+        Proved,
+        Disproved,
+        Unknown,
+        Error,
+    }
 }
 closed_object! {
     plain #[derive(Eq)]

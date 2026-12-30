@@ -9,6 +9,62 @@ fn binding(id: &str, format: &str, bytes: &[u8]) -> ArtifactBinding {
         bytes: bytes.len() as u64,
     }
 }
+
+#[test]
+#[expect(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    reason = "J-TEST: mutate known fields of the native proof fixture"
+)]
+fn native_format_and_proof_disposition_require_strings() {
+    use serde_json::{Value, json};
+    let limits = Limits::default();
+    let native = |value: &Value| {
+        ProofReceipt::decode_native(
+            &serde_json::to_vec(value).unwrap(),
+            &limits,
+            critx_wire::ReleaseBinding::Independent,
+            &[],
+        )
+    };
+    let standalone =
+        |payload: &Value| ProofReceipt::decode(&serde_json::to_vec(payload).unwrap(), &limits);
+    let good: Value = serde_json::from_slice(include_bytes!("golden/native-v2.json")).unwrap();
+    let mut bad = good.clone();
+    bad["format"] = json!({"critx-native/2": null});
+    assert_eq!(
+        native(&bad).unwrap_err().code,
+        critx_wire::Code::MalformedInput
+    );
+
+    for (word, expected) in [
+        ("proved", ProofDisposition::Proved),
+        ("disproved", ProofDisposition::Disproved),
+        ("unknown", ProofDisposition::Unknown),
+        ("error", ProofDisposition::Error),
+    ] {
+        let mut envelope = good.clone();
+        envelope["payload"]["disposition"] = json!(word);
+        assert_eq!(
+            standalone(&envelope["payload"]).unwrap().disposition,
+            expected
+        );
+        assert_eq!(native(&envelope).unwrap().disposition, expected);
+
+        envelope["payload"]["disposition"] = json!({(word): null});
+        for (error, site) in [
+            (
+                standalone(&envelope["payload"]).unwrap_err(),
+                "/disposition",
+            ),
+            (native(&envelope).unwrap_err(), "/payload/disposition"),
+        ] {
+            assert_eq!(error.code, critx_wire::Code::MalformedInput);
+            assert_eq!(error.pointer, site);
+        }
+    }
+}
+
 #[test]
 #[expect(
     clippy::unwrap_used,

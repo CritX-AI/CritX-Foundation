@@ -7,13 +7,9 @@ pub use crate::MeasurementEnvironment;
 use crate::{
     Code, OutcomeClass, P, Refusal,
     codec::{check_size, record_shape_error},
-    evidence::{
-        self, Bindings, closed_object, conflict, identifier, malformed, nested, optional_token,
-        present, token,
-    },
+    evidence::{self, Bindings, closed_object, conflict, identifier, malformed, nested, present},
 };
 use critx_wire::{Bytes, JsonLimits, Limits, RecordRef};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -28,23 +24,25 @@ pub const MAX_STIMULI: usize = 4096;
 const MAX_JSONL_BYTES: usize = 4 * 1024 * 1024;
 const BYTE_LIMIT: &str = "/limits/equivalence/max_bytes";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InstrumentationKind {
-    Coverage,
-    Tracing,
-    Sanitizer,
-    AssertionProbes,
-    Profiling,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum InstrumentationKind {
+        Coverage,
+        Tracing,
+        Sanitizer,
+        AssertionProbes,
+        Profiling,
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProbeSinkKind {
-    RingBuffer,
-    SeparateUart,
-    HostFile,
-    DisabledInRelease,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum ProbeSinkKind {
+        RingBuffer,
+        SeparateUart,
+        HostFile,
+        DisabledInRelease,
+    }
 }
 
 closed_object! {
@@ -59,7 +57,6 @@ closed_object! {
     pub struct ProbeIsolationDeclaration {
         pub shared_mutable_control_state: bool,
         pub allocates_in_control_loop: bool,
-        #[serde(deserialize_with = "token")]
         pub probe_sink: ProbeSinkKind,
     }
 }
@@ -100,11 +97,9 @@ closed_object! {
         pub format: String,
         pub id: String,
         pub revision: NonZeroU64,
-        #[serde(deserialize_with = "token")]
         pub instrumentation_kind: InstrumentationKind,
-        #[serde(deserialize_with = "token")]
         pub environment: MeasurementEnvironment,
-        #[serde(default, deserialize_with = "optional_token", skip_serializing_if = "Option::is_none")]
+        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
         pub required_environment: Option<MeasurementEnvironment>,
         pub inventory: RecordRef,
         pub uninstrumented_artifact: Bytes,
