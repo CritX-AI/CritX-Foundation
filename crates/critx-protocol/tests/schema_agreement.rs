@@ -274,6 +274,12 @@ fn check_boundary(
     validator: &jsonschema::Validator,
     has_revision: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    if f.id == RepoGraph::FORMAT {
+        let mut graph = good.clone();
+        graph["nodes"][3]["source"] = good["nodes"][1]["source"].clone();
+        assert!(!validator.is_valid(&graph));
+        assert!(!accepts(f, &serde_json::to_vec(&graph)?));
+    }
     // Inclusive bound and first refusal for each format.
     let mut boundary = good.clone();
     let ceiling = if has_revision || f.id == critx_protocol::Profile::FORMAT {

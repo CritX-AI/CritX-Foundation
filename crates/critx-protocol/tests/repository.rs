@@ -4,8 +4,8 @@ use critx_protocol::{
     add::AddBundle,
     repo_brief::RepoBrief,
     repo_graph::{
-        AnnotationStatus, EdgeKind, GraphEdge, GraphNode, GraphOverlay, NodeKind, Origin,
-        RepoGraph, resolve, trace,
+        AnnotationStatus, BuildTarget, EdgeKind, GraphEdge, GraphNode, GraphOverlay, InputBinding,
+        InputKind, NodeKind, Origin, RepoGraph, TargetScope, resolve, trace,
     },
     span::{SessionSpanRef, verify_batch},
 };
@@ -281,6 +281,9 @@ fn identities_kinds_and_originals_constrain_observations() -> Result {
         refused(bad.validate(), Code::InvalidRelationship, "/nodes/0/source")?;
     }
     let mut bad = graph.clone();
+    bad.nodes[3].source = graph.nodes[1].source.clone();
+    refused(bad.validate(), Code::InvalidRelationship, "/nodes/3/source")?;
+    bad.nodes[3].source = None;
     bad.targets[0].package = None;
     refused(
         bad.validate(),
@@ -534,6 +537,62 @@ fn notes_bind_sources_or_canonical_definitions_and_never_refresh() -> Result {
         trace(&resolve(&graph, Some(&overlay))?).stale_overlay_notes,
         1
     );
+    Ok(())
+}
+
+/// Verifies: FND-10-03.
+#[test]
+fn target_notes_track_the_canonical_build_target() -> Result {
+    let limits = Limits::default();
+    let mut graph = RepoGraph::decode(GRAPH, &limits)?;
+    // Keep the manifest fixed and let the defining row alone specify the package.
+    graph.inputs.push(InputBinding {
+        target_id: "target".into(),
+        source_id: "pkg".into(),
+        kind: InputKind::WorkspaceConfig,
+        site_id: None,
+        line: None,
+    });
+    graph
+        .nodes
+        .iter_mut()
+        .find(|n| n.kind == NodeKind::Target)
+        .ok_or("target node")?
+        .package = None;
+    let definition = graph.targets.first().ok_or("target")?;
+    let mut overlay = GraphOverlay::decode(OVERLAY, &limits)?;
+    let note = overlay.annotations.first_mut().ok_or("note")?;
+    note.target_id.clone_from(&definition.id);
+    note.bound_sha256 = Some(sha256_hex(&canonical_json_bytes(definition)?));
+    let view = resolve(&graph, Some(&overlay))?;
+    assert_eq!(
+        view.annotations().get("note"),
+        Some(&AnnotationStatus::Fresh)
+    );
+
+    let changes: [fn(&mut BuildTarget); 8] = [
+        |row| row.package = None,
+        |row| row.name = "renamed".into(),
+        |row| row.scope = TargetScope::Bin,
+        |row| row.triple = "aarch64-unknown-linux-gnu".into(),
+        |row| row.features.clear(),
+        |row| row.default_features = !row.default_features,
+        |row| row.entry = None,
+        |row| row.profile = "release".into(),
+    ];
+    for change in changes {
+        let mut changed = graph.clone();
+        let row = changed.targets.first_mut().ok_or("target")?;
+        change(row);
+        let digest = sha256_hex(&canonical_json_bytes(row)?);
+        let view = resolve(&changed, Some(&overlay))?;
+        assert_eq!(view.current_digests().get("target"), Some(&digest));
+        assert_eq!(
+            view.annotations().get("note"),
+            Some(&AnnotationStatus::Stale)
+        );
+        assert!(!trace(&view).passes);
+    }
     Ok(())
 }
 

@@ -391,6 +391,9 @@ impl GraphNode {
         }
         prose(&self.label, 256, &format!("{at}/label"))?;
         if let Some(source) = &self.source {
+            if self.kind == NodeKind::Target {
+                return Err(conflict(format!("{at}/source")));
+            }
             key(&source.key, &format!("{at}/source/key"))?;
         } else if matches!(
             self.kind,

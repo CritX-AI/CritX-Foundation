@@ -248,6 +248,20 @@
               "source"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "target"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source": false
+            }
+          }
         }
       ]
     },

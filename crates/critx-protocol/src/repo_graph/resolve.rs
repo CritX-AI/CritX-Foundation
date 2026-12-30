@@ -78,15 +78,16 @@ impl<'a> ResolvedGraph<'a> {
         // Many notes can cite one large row. Hash that row at most once.
         if !self.digests.contains_key(target) {
             let hash = if let Some(node) = nodes.get(target) {
-                if let Some(source) = &node.source {
-                    source.sha256.clone()
-                } else if let Ok(index) = self
-                    .graph
-                    .targets
-                    .binary_search_by(|row| row.id.as_str().cmp(target))
-                    && let Some(definition) = self.graph.targets.get(index)
-                {
+                if node.kind == NodeKind::Target {
+                    let targets = &self.graph.targets;
+                    let definition = targets
+                        .binary_search_by(|row| row.id.as_str().cmp(target))
+                        .ok()
+                        .and_then(|index| targets.get(index))
+                        .ok_or_else(|| conflict("/targets"))?;
                     sha256_hex(&canonical_json_bytes(definition)?)
+                } else if let Some(source) = &node.source {
+                    source.sha256.clone()
                 } else {
                     sha256_hex(&canonical_json_bytes(*node)?)
                 }
