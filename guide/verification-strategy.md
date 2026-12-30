@@ -70,7 +70,9 @@ The [frozen inputs](file-inputs-sha256.md) identify the recorded Wire proofs. On
 
 ## Formalization units
 
-`FM-WIRE-01` through `FM-WIRE-12` identify Wire rules. `FM-PROT-01` through `FM-PROT-04` identify Protocol decisions. Each unit lists the applicable [criteria](file-requirements.md) from FND-01 through FND-10. [Review](review.md) under FND-04 and [lifecycle decisions](lifecycle.md) under FND-05 have separate scenario tests.
+`FM-WIRE-01` through `FM-WIRE-12` identify Wire rules. `FM-PROT-01` through `FM-PROT-04` identify Protocol decisions. Each unit lists the applicable [criteria](file-requirements.md) from FND-02 through FND-10.
+
+Separate scenario tests cover flat [inventories](wire.md) under FND-01, [review](review.md) under FND-04 and [lifecycle decisions](lifecycle.md) under FND-05. The `inventory` fuzzer checks round trips, and the `lifecycle` fuzzer exercises record validation.
 
 The [assurance case](file-assurance-case.md) links Wire agreement to `G13` through `Sn22` and Protocol decisions to `G26` through the harness and table sources. Composition links identify the property each check supplies to the next. Expand a unit’s evidence to inspect its sources, bounds and recorded results.
 

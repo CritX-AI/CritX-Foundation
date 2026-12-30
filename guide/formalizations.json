@@ -450,7 +450,6 @@
         "key"
       ],
       "requirements": [
-        "FND-01-2",
         "FND-03-3"
       ]
     },
