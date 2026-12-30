@@ -1,0 +1,671 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.repo-brief/1",
+  "$comment": "The reader also checks UTF-8 byte lengths, lexical integers, strict set ordering, aggregate bounds and relationships.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "workspace_id",
+    "graph_sha256",
+    "manifest_sha256",
+    "inputs_sha256",
+    "packages",
+    "subsystems",
+    "modules",
+    "build",
+    "protected_paths",
+    "invariants",
+    "checks",
+    "assurance",
+    "missing",
+    "omitted",
+    "authority_boundary"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx.repo-brief/1"
+    },
+    "workspace_id": {
+      "$ref": "#/$defs/id"
+    },
+    "graph_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "overlay_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "manifest_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "git_tree": {
+      "$ref": "#/$defs/tree"
+    },
+    "inputs_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "baseline_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "focus": {
+      "$ref": "#/$defs/id"
+    },
+    "packages": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/packageRow"
+      }
+    },
+    "subsystems": {
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/groupRow"
+      }
+    },
+    "modules": {
+      "type": "array",
+      "maxItems": 26,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/moduleRow"
+      }
+    },
+    "build": {
+      "$ref": "#/$defs/buildRules"
+    },
+    "protected_paths": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/protectedPath"
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/id"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/suiteRow"
+      }
+    },
+    "assurance": {
+      "$ref": "#/$defs/assuranceDelta"
+    },
+    "missing": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/sourceKind"
+      }
+    },
+    "omitted": {
+      "type": "array",
+      "maxItems": 14,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/omission"
+      }
+    },
+    "authority_boundary": {
+      "$ref": "#/$defs/authority"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "tree": {
+      "type": "string",
+      "minLength": 40,
+      "maxLength": 64,
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128}(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128})*$",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "packageRole": {
+      "type": "string",
+      "enum": [
+        "cli",
+        "lib",
+        "mcp",
+        "other",
+        "proof",
+        "wasm"
+      ]
+    },
+    "packageRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "manifest",
+        "roles",
+        "depends_on"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "manifest": {
+          "$ref": "#/$defs/key"
+        },
+        "roles": {
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/packageRole"
+          }
+        },
+        "depends_on": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "short": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "groupRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "members"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/short"
+        },
+        "members": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "moduleRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "key",
+        "entry",
+        "importers",
+        "imports"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "entry": {
+          "type": "boolean"
+        },
+        "importers": {
+          "$ref": "#/$defs/count"
+        },
+        "imports": {
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "featureSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "package",
+        "defaults",
+        "features"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "package": {
+          "$ref": "#/$defs/id"
+        },
+        "defaults": {
+          "type": "boolean"
+        },
+        "features": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/label"
+          }
+        }
+      }
+    },
+    "buildRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "locked",
+        "offline",
+        "triples",
+        "feature_sets"
+      ],
+      "properties": {
+        "locked": {
+          "const": true
+        },
+        "offline": {
+          "const": true
+        },
+        "guard": {
+          "$ref": "#/$defs/id"
+        },
+        "memory_mib": {
+          "$ref": "#/$defs/count"
+        },
+        "seconds": {
+          "$ref": "#/$defs/count"
+        },
+        "triples": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/label"
+          }
+        },
+        "feature_sets": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/featureSet"
+          }
+        }
+      },
+      "dependentRequired": {
+        "guard": [
+          "memory_mib",
+          "seconds"
+        ],
+        "memory_mib": [
+          "guard",
+          "seconds"
+        ],
+        "seconds": [
+          "guard",
+          "memory_mib"
+        ]
+      }
+    },
+    "protection": {
+      "type": "string",
+      "enum": [
+        "kani",
+        "lean",
+        "lint",
+        "profile",
+        "replay"
+      ]
+    },
+    "floor": {
+      "type": "string",
+      "enum": [
+        "consequential",
+        "severe"
+      ]
+    },
+    "protectedPath": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pattern",
+        "kind"
+      ],
+      "properties": {
+        "pattern": {
+          "$ref": "#/$defs/label"
+        },
+        "kind": {
+          "$ref": "#/$defs/protection"
+        },
+        "floor": {
+          "$ref": "#/$defs/floor"
+        },
+        "binding": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "suiteRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "owners",
+        "features",
+        "triples",
+        "command"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "owners": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "features": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "triples": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/label"
+          }
+        },
+        "command": {
+          "$ref": "#/$defs/short"
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "statement",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "statement": {
+          "$ref": "#/$defs/short"
+        },
+        "status": {
+          "$ref": "#/$defs/label"
+        }
+      }
+    },
+    "line": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "gap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "key",
+        "line",
+        "summary"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        },
+        "summary": {
+          "$ref": "#/$defs/short"
+        }
+      }
+    },
+    "author": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "human"
+      ]
+    },
+    "annotationStatus": {
+      "type": "string",
+      "enum": [
+        "fresh",
+        "stale",
+        "target_missing",
+        "unbound"
+      ]
+    },
+    "noteState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target_id",
+        "author",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "status": {
+          "$ref": "#/$defs/annotationStatus"
+        },
+        "bound_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "current_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "assuranceDelta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roots",
+        "open",
+        "gaps",
+        "notes",
+        "opened",
+        "resolved",
+        "newly_stale"
+      ],
+      "properties": {
+        "roots": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        },
+        "open": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/gap"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/noteState"
+          }
+        },
+        "opened": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "resolved": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "newly_stale": {
+          "type": "array",
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "sourceKind": {
+      "type": "string",
+      "enum": [
+        "baseline",
+        "case",
+        "catalog",
+        "gaps",
+        "guard",
+        "guidelines",
+        "host",
+        "profile"
+      ]
+    },
+    "section": {
+      "type": "string",
+      "enum": [
+        "checks",
+        "features",
+        "gaps",
+        "invariants",
+        "modules",
+        "newly_stale",
+        "notes",
+        "open",
+        "opened",
+        "packages",
+        "paths",
+        "resolved",
+        "roots",
+        "subsystems"
+      ]
+    },
+    "omission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "section",
+        "count"
+      ],
+      "properties": {
+        "section": {
+          "$ref": "#/$defs/section"
+        },
+        "count": {
+          "$ref": "#/$defs/count",
+          "minimum": 1
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain_acceptance",
+        "release_authorized"
+      ],
+      "properties": {
+        "domain_acceptance": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        }
+      }
+    }
+  }
+}
