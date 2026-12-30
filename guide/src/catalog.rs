@@ -10,6 +10,8 @@ const GOLDEN: &str = "crates/critx-protocol/tests/golden";
 const LIFE: &str = "Lifecycle";
 const REVIEW: &str = "Draft review";
 const CASE: &str = "Assurance case";
+const FORMAL: &str = "Formalizations";
+const KANI_RESULTS: &str = "crates/critx-wire/proofs/results/kani.tsv";
 
 const INPUT: JsonLimits = JsonLimits {
     max_bytes: 64 * 1024,
@@ -51,6 +53,13 @@ pub(super) struct Link {
 
 impl FileRecord {
     pub fn name(&self) -> &str {
+        // Distinguish the kernel, packet and proof crates' mod.rs and lib.rs pages.
+        if self.group == FORMAL && self.path.ends_with(".rs") {
+            return self
+                .path
+                .strip_prefix("crates/critx-wire/")
+                .unwrap_or(&self.path);
+        }
         self.path.rsplit('/').next().unwrap_or(&self.path)
     }
 
@@ -73,8 +82,13 @@ impl FileRecord {
             "digest":self.digest, "bytes":self.text.len(), "links":links})
     }
 
-    fn capture(group: &'static str, path: String, id: String) -> Result<Self> {
-        let text = read(Path::new(&path), INPUT.max_bytes)?;
+    fn capture(root: &Path, group: &'static str, path: String, id: String) -> Result<Self> {
+        let limit = if path == KANI_RESULTS {
+            96 * 1024
+        } else {
+            INPUT.max_bytes
+        };
+        let text = read(&root.join(&path), limit)?;
         let mut links = Vec::new();
         let fields = if path.ends_with(".json") {
             let value = parse_bounded_json(text.as_bytes(), INPUT)?;
@@ -232,7 +246,7 @@ fn resolve(files: &mut [FileRecord]) {
     }
 }
 
-pub(super) fn selection() -> Result<Vec<FileRecord>> {
+pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
     let mut files = Vec::new();
     let mut group = |name, dir: &str, names: &str| -> Result<()> {
         for file in names.split_whitespace() {
@@ -258,12 +272,24 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
                 }
                 (CASE, file) if file.ends_with(".rs") => format!("{}-rs", stem.replace('_', "-")),
                 (CASE, file) if file.ends_with(".py") => format!("{}-py", stem.replace('_', "-")),
+                (FORMAL, file) if file.ends_with(".tsv") => format!("{stem}-tsv"),
+                (FORMAL, "WitnessPacket.lean") => "lean-witness-packet".to_owned(),
+                (FORMAL, file) if file.ends_with(".lean") => {
+                    format!("lean-{}", stem.to_ascii_lowercase())
+                }
+                (FORMAL, "kani/lib.rs") => "wire-kani".to_owned(),
+                (FORMAL, "primitives/ascii.rs") => "wire-ascii-model".to_owned(),
+                (FORMAL, "primitives/wire-ascii/src/lib.rs") => "wire-ascii".to_owned(),
+                (FORMAL, "primitives/wire-harness/src/lib.rs") => "wire-harness".to_owned(),
+                (FORMAL, file) => {
+                    format!("wire-{}", file.trim_end_matches(".rs").replace('/', "-"))
+                }
                 (_, file) if file.ends_with(".bytes.json") => format!("{stem}-bytes"),
                 (_, file) if file.ends_with(".ref.json") => format!("{stem}-ref"),
                 _ => stem.to_owned(),
             };
             files.push(
-                FileRecord::capture(name, path.clone(), format!("file-{id}"))
+                FileRecord::capture(root, name, path.clone(), format!("file-{id}"))
                     .map_err(|error| format!("{path}: {error}; restore the selected original"))?,
             );
         }
@@ -328,6 +354,26 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
          src/measurement.rs schemas/target-measurement.schema.json tests/target_measurement.rs \
          src/equivalence.rs schemas/instrumentation-equivalence.schema.json tests/instrumentation_equivalence.rs",
     )?;
+    group(
+        FORMAL,
+        "crates/critx-wire/proofs",
+        "results/kani.tsv results/lean.tsv kani/lib.rs primitives/ascii.rs \
+         primitives/wire-ascii/src/lib.rs primitives/wire-harness/src/lib.rs",
+    )?;
+    group(
+        FORMAL,
+        "crates/critx-wire/proofs/lean/WireRevision",
+        "Citation.lean Closure.lean Custody.lean Disclosure.lean Extension.lean Incremental.lean \
+         Keys.lean Outcome.lean Relation.lean Vocabulary.lean Witness.lean WitnessPacket.lean",
+    )?;
+    group(
+        FORMAL,
+        "crates/critx-wire/src",
+        "digest.rs kernel/mod.rs kernel/citation.rs kernel/closure.rs kernel/custody.rs \
+         kernel/digest.rs kernel/disclosure.rs kernel/extension.rs kernel/incremental.rs \
+         kernel/keys.rs kernel/lexical.rs kernel/outcome.rs kernel/relation.rs kernel/vocabulary.rs \
+         packet/mod.rs packet/examine.rs packet/table.rs",
+    )?;
     resolve(&mut files);
     Ok(files)
 }
@@ -339,8 +385,9 @@ mod tests {
     #[test]
     fn schema_properties_are_not_artifact_references() -> Result<()> {
         let schema = FileRecord::capture(
+            Path::new(".."),
             CASE,
-            "../crates/critx-protocol/schemas/add-bundle.schema.json".into(),
+            "crates/critx-protocol/schemas/add-bundle.schema.json".into(),
             "file-add-bundle-schema".into(),
         )?;
         assert!(schema.fields.is_some());

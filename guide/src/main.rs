@@ -369,7 +369,7 @@ fn argument(stage: &Path, regen: &Path, case: &FileRecord) -> Result<String> {
 }
 
 fn prepare(stage: &Path, regen: &Path) -> Result<()> {
-    let files = catalog::selection()?;
+    let files = catalog::selection(Path::new("."))?;
     fs::create_dir(stage).map_err(|error| {
         let path = stage.to_string_lossy();
         let (prefix, rest) = path.split_at(path.floor_char_boundary(256));
