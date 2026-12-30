@@ -224,11 +224,16 @@ def collect(package, path, text):
         if package and kind == "Implements" and placement == "inner" and local.parts[:1] == ("src",):
             item = module_item(package, local)
         elif (package and kind == "Verifies" and placement == "outer" and
-              (local == Path("src/lib.rs") or len(local.parts) == 2 and local.parts[0] == "tests")):
+              (local in (Path("src/lib.rs"), Path("src/formal.rs")) or
+               len(local.parts) == 2 and local.parts[0] == "tests")):
             # Consume only adjacent docs and attributes, never a different Rust item.
             decl = re.match(r"(?:^///[^\n]*\n|^#\[[^\]]*\]\n)*^fn (\w+)\(",
                             "\n".join(lines[end_line:]), re.MULTILINE)
-            if not decl or "#[test]" not in decl[0].splitlines():
+            attributes = decl[0].splitlines() if decl else []
+            if local == Path("src/formal.rs"):
+                if not decl or not {"#[cfg(kani)]", "#[kani::proof]"}.issubset(attributes):
+                    raise ValueError(f"{where}: expected a tagged Kani harness")
+            elif not decl or "#[test]" not in attributes:
                 raise ValueError(f"{where}: expected a tagged test")
             item = f"{package}::{local.stem}::{decl[1]}"
         else:

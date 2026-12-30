@@ -45,7 +45,7 @@ class TraceRefusals(unittest.TestCase):
         self.assertEqual(alias_id("FND-08-01"), "REQ-FND08-1")
         _, criteria = definitions((ROOT / RECORD).read_text(encoding="utf-8"))
         aliases = {alias_id(tag) for tag in criteria}
-        self.assertEqual(len(criteria), 33)
+        self.assertEqual(len(criteria), 41)
         self.assertEqual(len(aliases), len(criteria))
         for alias in aliases:
             self.assertRegex(alias, r"^REQ-FND[0-9]{2}-[1-9][0-9]*$")
@@ -151,6 +151,14 @@ class TraceRefusals(unittest.TestCase):
         body = "/// Verifies: FND-01-1\nfn helper() {}\n#[test]\nfn case() {}"
         with self.assertRaisesRegex(ValueError, "expected a tagged test"):
             list(collect("crate", Path("crates/crate/tests/suite.rs"), body))
+
+    def test_harness_tags_require_the_proof_and_configuration(self):
+        body = "/// Verifies: FND-10-06\n#[cfg(kani)]\n#[kani::proof]\n#[kani::unwind(1)]\nfn bound() {}"
+        path = Path("crates/pkg/src/formal.rs")
+        self.assertEqual(list(collect("pkg", path, body)), [("Verifies", "FND-10-06", "pkg::formal::bound")])
+        for attribute in ("#[cfg(kani)]", "#[kani::proof]"):
+            with self.assertRaisesRegex(ValueError, "expected a tagged Kani harness"):
+                list(collect("pkg", path, body.replace(attribute + "\n", "")))
 
     def test_unsupported_placements_report_file_and_line(self):
         for file, body, line, reason in (
