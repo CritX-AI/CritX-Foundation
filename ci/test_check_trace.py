@@ -160,6 +160,26 @@ class TraceRefusals(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "expected a tagged Kani harness"):
                 list(collect("pkg", path, body.replace(attribute + "\n", "")))
 
+    def test_protocol_proof_modules_keep_their_qualified_names(self):
+        body = """#[cfg(kani)]
+mod proofs {
+    /// Verifies: FND-07-5.
+    #[kani::proof]
+    #[kani::unwind(1)]
+    fn replay() {}
+}"""
+        for module in ("formal", "verification"):
+            path = Path(f"crates/critx-protocol/src/{module}.rs")
+            self.assertEqual(list(collect("critx-protocol", path, body)),
+                             [("Verifies", "FND-07-5", f"critx-protocol::{module}::proofs::replay")])
+            for altered in (body.replace("#[cfg(kani)]", "// #[cfg(kani)]"),
+                            body.replace("#[kani::proof]", "#[test]"),
+                            body.replace("mod proofs", "mod other")):
+                with self.subTest(body=altered), self.assertRaises(ValueError):
+                    list(collect("critx-protocol", path, altered))
+        with self.assertRaisesRegex(ValueError, "unsupported Verifies"):
+            list(collect("critx-protocol", Path("crates/critx-protocol/src/lib.rs"), body))
+
     def test_unsupported_placements_report_file_and_line(self):
         for file, body, line, reason in (
             ("crates/pkg/tests/suite.rs", "//! Implements: FND-01", 1, "unsupported Implements"),

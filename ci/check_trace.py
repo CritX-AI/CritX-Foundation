@@ -32,6 +32,7 @@ FROZEN_WIRE_MODULES = {
     Path("crates/critx-wire/src/kernel/mod.rs"): "FND-03",
     Path("crates/critx-wire/src/packet/mod.rs"): "FND-03",
 }
+PROTOCOL_PROOFS = {Path(f"crates/critx-protocol/src/{module}.rs") for module in ("formal", "verification")}
 
 
 def write_result(text: str, *, end="\n", file=None) -> None:
@@ -137,6 +138,7 @@ def tagged_comments(text, path):
     if not TAG.search(text):
         return
     pos, line, depth = 0, 1, 0
+    in_proofs = False
     previous = ""
     attr_depth = doc_depth = None
     while token := TOKEN.search(text, pos):
@@ -176,12 +178,20 @@ def tagged_comments(text, path):
                     tag = TAG.match(text, start)  # A doc expression such as stringify!(Verifies: ...).
                 if tag:
                     here = body_line + offset
-                    if (not placement or depth or start and text[start - 1] != "\n"
+                    if (in_proofs and depth == 1 and placement == "outer" and tag[1] == "Verifies"
+                            and text.endswith("\n    ", 0, start) and value.startswith("///")):
+                        placement = "proofs"
+                    elif (not placement or depth or start and text[start - 1] != "\n"
                             or not END_OF_LINE.match(text, end)):
                         raise ValueError(f"{location(path, here)}: unsupported {tag[1]} placement")
                     yield here, line + value.count("\n"), placement, row
         if not comment:
             if value in ("(", "[", "{"):
+                if depth == 0 and value == "{" and path in PROTOCOL_PROOFS:
+                    # Only these two files use a module-level Kani guard for tagged functions.
+                    header = "#[cfg(kani)]\nmod proofs {"
+                    in_proofs = (end == len(header) and text.startswith(header)
+                                 or text.endswith("\n" + header, 0, end))
                 depth += 1
                 if value == "[" and previous in ("#", "#!") and attr_depth is None:
                     attr_depth = depth
@@ -191,6 +201,8 @@ def tagged_comments(text, path):
                 if depth == doc_depth:
                     doc_depth = None
                 depth -= 1
+                if depth == 0:
+                    in_proofs = False
             elif value == "doc" and attr_depth is not None:
                 doc_depth = depth
             elif value == "," and depth == doc_depth:
@@ -221,21 +233,24 @@ def collect(package, path, text):
         where = location(path, line_number)
         if any(tag[1] != kind for tag in tags):
             raise ValueError(f"{where}: mixed tag kinds")
+        test_target = len(local.parts) == 2 and local.parts[0] == "tests"
+        top_level = placement == "outer" and (test_target or local in (Path("src/lib.rs"), Path("src/formal.rs")))
         if package and kind == "Implements" and placement == "inner" and local.parts[:1] == ("src",):
             item = module_item(package, local)
-        elif (package and kind == "Verifies" and placement == "outer" and
-              (local in (Path("src/lib.rs"), Path("src/formal.rs")) or
-               len(local.parts) == 2 and local.parts[0] == "tests")):
+        elif package and kind == "Verifies" and (top_level or placement == "proofs"):
             # Consume only adjacent docs and attributes, never a different Rust item.
-            decl = re.match(r"(?:^///[^\n]*\n|^#\[[^\]]*\]\n)*^fn (\w+)\(",
+            indent = "    " if placement == "proofs" else ""
+            decl = re.match(rf"(?:^{indent}(?:///[^\n]*|#\[[^\]]*\])\n)*^{indent}fn (\w+)\(",
                             "\n".join(lines[end_line:]), re.MULTILINE)
-            attributes = decl[0].splitlines() if decl else []
-            if local == Path("src/formal.rs"):
-                if not decl or not {"#[cfg(kani)]", "#[kani::proof]"}.issubset(attributes):
+            attributes = {row.removeprefix(indent) for row in decl[0].splitlines()} if decl else set()
+            if placement == "proofs" or local == Path("src/formal.rs"):
+                guarded = placement == "proofs" or "#[cfg(kani)]" in attributes
+                if not guarded or "#[kani::proof]" not in attributes:
                     raise ValueError(f"{where}: expected a tagged Kani harness")
             elif not decl or "#[test]" not in attributes:
                 raise ValueError(f"{where}: expected a tagged test")
-            item = f"{package}::{local.stem}::{decl[1]}"
+            module = f"{local.stem}::proofs" if placement == "proofs" else local.stem
+            item = f"{package}::{module}::{decl[1]}"
         else:
             raise ValueError(f"{where}: unsupported {kind} placement")
         previous = None

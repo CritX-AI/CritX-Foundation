@@ -548,14 +548,14 @@ fn first_failed_observation_determines_the_verdict() {
     }
 }
 
-// FND-07: only the decision on supplied booleans. Both harnesses are loop-free
-// and use all assignments, without assumptions or stubs. They exclude parsing,
-// process execution, proof checking and the provenance of the observations.
+// Both loop-free harnesses range over supplied observations without assumptions or stubs.
+// The caller establishes the provenance of those observations.
 #[cfg(kani)]
 mod proofs {
     use super::{ReplayVerdict, admit_replay_step};
 
-    /// A pass needs all five observations, including completion and parity.
+    /// Replay passes exactly when all five observations hold for the same invocation.
+    /// Verifies: FND-07-5.
     #[kani::proof]
     #[kani::unwind(1)]
     fn pass_requires_every_observation() {
@@ -576,8 +576,8 @@ mod proofs {
         );
     }
 
-    /// When both checks are required, failure of either rules out a pass
-    /// even if the replay completes and exactly matches the claimed output.
+    /// Missing either required unwinding or axiom check blocks a pass even with output parity.
+    /// Verifies: FND-07-5.
     #[kani::proof]
     #[kani::unwind(1)]
     fn missing_unwinding_or_axiom_check_blocks_pass() {

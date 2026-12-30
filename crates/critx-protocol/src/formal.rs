@@ -197,7 +197,8 @@ mod proofs {
     use OutcomeClass::{Fail, Pass, Unknown};
     use std::num::NonZeroU64;
 
-    // FND-06 through FND-09. Results cannot influence the flags-only predicate.
+    /// Two- and three-flag declarations pass exactly when every authority flag is false.
+    /// Verifies: FND-06-5, FND-07-4, FND-08-01, FND-09-02, FND-10-08.
     #[kani::proof]
     #[kani::unwind(4)]
     fn no_self_authorization() {
@@ -211,7 +212,8 @@ mod proofs {
         kani::cover!(bundle && !declaration);
     }
 
-    // FND-08 and FND-09. Compare against the explicit three-level policy.
+    /// The environment order is total. A failure dominates missing evidence and insufficient environment credit.
+    /// Verifies: FND-08-03, FND-09-04.
     #[kani::proof]
     #[kani::unwind(1)]
     fn environment_order_and_failure_priority() {
@@ -248,7 +250,8 @@ mod proofs {
         kani::cover!(!enough && x == Unknown && actual == Fail);
     }
 
-    // FND-08. Ten powers, including 10^0 and 10^9, plus the loop exit.
+    /// Valid scales are exactly the powers of ten from `10^0` through `10^9`.
+    /// Verifies: FND-08-03.
     #[kani::proof]
     #[kani::unwind(11)]
     fn decimal_scales() {
@@ -267,8 +270,8 @@ mod proofs {
         kani::cover!(scale == 1_000_000_001 && !allowed);
     }
 
-    // FND-08. Prove the signed step on every pair. Composition preserves
-    // strict order on the surviving domain and propagates the first overflow.
+    /// One decimal shift rejects signed overflow and preserves strict order when both products fit.
+    /// Verifies: FND-08-03.
     #[kani::proof]
     #[kani::unwind(2)]
     fn integer_scaling_step() {
@@ -285,8 +288,9 @@ mod proofs {
         kani::cover!(left.is_some() && right.is_some() && x < y);
     }
 
-    // FND-08. Check the shift count for each scale, with a symbolic signed
-    // coefficient and both i64 endpoints. Each shift has its full-domain proof.
+    /// Every scale selects the expected shift count and gives the exact product for `i8` inputs.
+    /// Both `i64` endpoints overflow on any positive shift.
+    /// Verifies: FND-08-03.
     #[kani::proof]
     #[kani::unwind(11)]
     fn integer_scaling_composition() {
@@ -305,7 +309,8 @@ mod proofs {
         kani::cover!(scale_integer(x, 1_000_000_000) == Some(127_000_000_000));
     }
 
-    // FND-08. Check both endpoints, one-sided limits and invalid intervals.
+    /// A sample passes exactly when it meets a nonempty inclusive budget and the environment floor.
+    /// Verifies: FND-08-03.
     #[kani::proof]
     #[kani::unwind(1)]
     fn inclusive_channel_limits() {
@@ -325,7 +330,9 @@ mod proofs {
         kani::cover!(hi.is_none() && !observed.meets(required) && outcome == Fail);
     }
 
-    // FND-09. Widened addition specifies overhead independently of subtraction.
+    /// The paired verdict checks both deadline policies and agrees with a widened sum for overhead.
+    /// Equal digests prevent comparison, and a known violation overrides missing observations.
+    /// Verifies: FND-09-04.
     #[kani::proof]
     #[kani::unwind(1)]
     fn parity_and_timing() {
@@ -374,7 +381,8 @@ mod proofs {
     }
 }
 
-// FND-10. Widen independently to make overflow and end-of-source observable.
+/// A nonempty span fits exactly when its length is at most 16,384 bytes
+/// and its widened end fits both `u64` and the supplied source.
 /// Verifies: FND-10-06.
 #[cfg(kani)]
 #[kani::proof]
@@ -401,6 +409,7 @@ fn span_admission() {
     kani::cover!(range.is_none() && len.get() == 16_385 && end <= source_len as u128);
 }
 
+/// Missing targets take precedence over absent bindings. Only missing and stale notes increment the count.
 /// Verifies: FND-10-07.
 #[cfg(kani)]
 #[kani::proof]
@@ -423,7 +432,8 @@ fn annotation_precedence_and_count() {
     kani::cover!(state == Stale);
 }
 
-// All four repository roots route their two flags through the same boundary.
+/// Closure requires complete, nonempty coverage with no omissions or stale notes.
+/// Both authority flags must remain false even when coverage is complete.
 /// Verifies: FND-10-08.
 #[cfg(kani)]
 #[kani::proof]

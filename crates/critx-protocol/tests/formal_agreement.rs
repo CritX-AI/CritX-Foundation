@@ -22,6 +22,7 @@ fn sufficient(actual: MeasurementEnvironment, required: Option<MeasurementEnviro
     }
 }
 
+/// No combination of gates, replay observations or outcomes permits a set authority flag.
 /// Verifies: FND-06-5, FND-07-4, FND-08-01, FND-09-02.
 #[test]
 fn evidence_never_confers_authority() -> Result {
@@ -65,6 +66,7 @@ fn evidence_never_confers_authority() -> Result {
     Ok(())
 }
 
+/// Every environment triple and outcome pair follows the declared order and failure priority.
 /// Verifies: FND-08-03, FND-09-04.
 #[test]
 fn environment_and_outcome_tables() {
@@ -93,6 +95,7 @@ fn environment_and_outcome_tables() {
     }
 }
 
+/// Decimal boundary products agree with widened arithmetic, and channel limits include both endpoints.
 /// Verifies: FND-08-03.
 #[test]
 fn decimal_products_and_inclusive_intervals() -> Result {
@@ -184,6 +187,7 @@ fn timing_table(
     }
 }
 
+/// Paired trace decisions agree with the timing table across both deadline policies and missing readings.
 /// Verifies: FND-09-04.
 #[test]
 fn distinct_builds_parity_deadlines_and_overhead() -> Result {
