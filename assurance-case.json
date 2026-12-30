@@ -6,8 +6,8 @@
     "subject": "Original bindings, bounded decoders, shared schemas, repository evidence and lifecycle decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 18,
-      "predecessor_sha256": "sha256:c15d53e4aea9639de5502f2fa1827c4d03ab7535d5ed10d17c8a56b12c11b4bf"
+      "number": 19,
+      "predecessor_sha256": "sha256:08245824a325520d09ba8a0948be032a73a1c0688c7ef61f94cdc7986aca7f83"
     },
     "modules": []
   },
@@ -363,7 +363,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/add_bundle.rs",
-        "sha256": "sha256:7a3c67f82cd39a392ad8061fe12ce351e6e8238ee5320cc4194a115f9a0b33de",
+        "sha256": "sha256:b61f4cc37eafbd1fc3f93fb63cf67f4a9f5e5d94071d264b6ea1186a895bdd96",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -457,7 +457,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/golden/verification-recipe.json",
-        "sha256": "sha256:78f1a67527a831ab426fb0c3e5a847d9a46ad5ae1be64a2a5248b72d19a4da0a",
+        "sha256": "sha256:d473a8b0e0d7b5e9c676789fc65d50ced046a2f47fa1983325935c2ef27381ae",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -544,7 +544,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/golden/target-measurement.json",
-        "sha256": "sha256:6be0be5b8278372a03a1fccbffe81c1c81063a8eeeb25b1d2ad158bcfac7e6e8",
+        "sha256": "sha256:3caf506b3b0e75af7434de7700790eb1e70b7eaed43aeda68e6619b229529449",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -623,7 +623,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/golden/instrumentation-equivalence.json",
-        "sha256": "sha256:065c551fe0dacc2179d856ba6075f03cbd2ad6340e3d955a4acba1c59745f902",
+        "sha256": "sha256:21ebe8ab5aa9bce2867c91e8b854fd4aa291ec3dcfaf4bd54f10b347d57be7b1",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -721,7 +721,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/review.rs",
-        "sha256": "sha256:d2f730f56c68b9d2876c75e4cd56ff5b21d4e0f5a8b61bd30fc372e1879dc5c5",
+        "sha256": "sha256:e91b560045dab974d57867001ce1dbc6f209d5c5694d60818cfc89ea24696fb5",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -736,7 +736,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/lifecycle.rs",
-        "sha256": "sha256:ad3a7f5c2b476787b0742e1014d5668d81d0ccf94abfa8771e176a12c893c823",
+        "sha256": "sha256:75ed0a4ff0f674907dda7d86070fbda42e39f9d17eb461fc3e712cbf23899b9c",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"

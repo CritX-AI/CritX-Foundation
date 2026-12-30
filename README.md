@@ -183,7 +183,7 @@ For goal `G13`, solution `Sn21` binds the [`wire-ascii` reference proof](crates/
 
 Kani checks constructed inputs to primitives and kernel functions. Full Serde parsing, packet adapters and SHA-256 computation lie outside those bounds. Lean results transfer to Rust only where the agreement suite exhausts the stated domain.
 
-Revision 18 of the [assurance case](assurance-case.json) links 56 solutions to designs, tests and proof records. Context `C3` defines the scope of the Wire and Protocol evidence. Target-platform release execution, domain acceptance and publication under `AoU-5` require separate evidence or decisions.
+Revision 19 of the [assurance case](assurance-case.json) links 56 solutions to designs, tests and proof records. Context `C3` defines the scope of the Wire and Protocol evidence. Target-platform release execution, domain acceptance and publication under `AoU-5` require separate evidence or decisions.
 
 Protocol defines 12 Kani harnesses with 40 `kani::cover!` sites. [`formal.rs`](crates/critx-protocol/src/formal.rs) contains 10 harnesses with 35 sites for the decision functions. [`verification.rs`](crates/critx-protocol/src/verification.rs) contains 2 harnesses with 5 sites for replay admission. [`formal_agreement.rs`](crates/critx-protocol/tests/formal_agreement.rs) defines 4 finite-table agreement tests. The case binds these sources as design evidence. Establishing execution requires separate Kani and JUnit receipts. The [criteria](docs/requirements.md) distinguish V2 scenarios, V3 repository tests and V4 decisions. The proofs take digest matches and coverage equality as inputs. They do not establish the completeness of a repository scan.
 
