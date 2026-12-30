@@ -570,7 +570,7 @@ fn target_notes_track_the_canonical_build_target() -> Result {
         Some(&AnnotationStatus::Fresh)
     );
 
-    let changes: [fn(&mut BuildTarget); 8] = [
+    let edits: [fn(&mut BuildTarget); 8] = [
         |row| row.package = None,
         |row| row.name = "renamed".into(),
         |row| row.scope = TargetScope::Bin,
@@ -580,10 +580,10 @@ fn target_notes_track_the_canonical_build_target() -> Result {
         |row| row.entry = None,
         |row| row.profile = "release".into(),
     ];
-    for change in changes {
+    for edit in edits {
         let mut changed = graph.clone();
         let row = changed.targets.first_mut().ok_or("target")?;
-        change(row);
+        edit(row);
         let digest = sha256_hex(&canonical_json_bytes(row)?);
         let view = resolve(&changed, Some(&overlay))?;
         assert_eq!(view.current_digests().get("target"), Some(&digest));

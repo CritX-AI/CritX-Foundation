@@ -1071,7 +1071,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/repository.rs",
-        "sha256": "sha256:31cf8b22a7a51fdd162c3158df6a9bf6f82507b770d1ab64c421f7fac16a701b",
+        "sha256": "sha256:54eb2844ab35c3937d4d39f4ef47b6826650ed6b851b225e1e12a10e8b7da131",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
