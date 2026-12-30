@@ -774,7 +774,7 @@ svg {
     letter-spacing: 0.015em;
   }
 
-  .guide-article p {
+  .guide-article p:not(.rgd-static p) {
     margin-bottom: 1.5rem;
   }
 
@@ -1488,14 +1488,34 @@ pre .tk-prompt {
   background: transparent;
 }
 
-.guide-article .rgd-static figcaption {
-  margin-bottom: 0.75rem;
-  color: var(--ink);
+.guide-article .rgd-static {
+  figcaption {
+    margin-bottom: 0.75rem;
+  }
 
-  p {
-    margin: 0.375rem 0 0;
-    max-width: 70ch;
+  figcaption > strong {
+    display: block;
+    color: var(--ink);
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    font-weight: 600;
+  }
+
+  figcaption > p,
+  .rgd-static-view > p {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    font-weight: 400;
+    max-width: 65ch;
     color: var(--muted-ink);
+  }
+
+  figcaption > p {
+    margin: 0.375rem 0 0;
+  }
+
+  .rgd-static-view > p {
+    margin: 0 0 0.75rem;
   }
 }
 
