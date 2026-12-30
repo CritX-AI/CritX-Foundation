@@ -250,6 +250,9 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
             let id = match (name, file) {
                 ("Packets", "profile.json") => "wire-profile".to_owned(),
                 (CASE, "src/lib.rs") => "protocol-lib-rs".to_owned(),
+                (CASE, "lean/Conformance.lean") => "conformance-lean".to_owned(),
+                (CASE, "agreement/src/main.rs") => "agreement-rs".to_owned(),
+                (CASE, file) if file.ends_with(".sha256") => format!("{stem}-sha256"),
                 (CASE, file) if file.starts_with("schemas/") && file.ends_with(".schema.json") => {
                     format!("{stem}-schema")
                 }
@@ -304,6 +307,12 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
         "",
         "assurance-case.json crates/critx-wire/src/artifacts.rs crates/critx-wire/src/inventory.rs crates/critx-protocol/src/codec.rs crates/critx-wire/src/native.rs crates/critx-wire/src/bounded.rs crates/critx-wire/schemas/trust-pins.schema.json crates/critx-protocol/tests/check_contracts.rs crates/critx-protocol/src/checks/records.rs fixtures/consumer/src/lib.rs crates/critx-protocol/tests/review.rs crates/critx-protocol/tests/lifecycle.rs crates/critx-protocol/tests/review_route.rs crates/critx-wire/proofs/results/kani-wire-ascii-proved.json crates/critx-wire/proofs/results/agreement.tsv docs/requirements.md ci/check_trace.py",
     )?;
+    group(CASE, "crates/critx-wire", "src/json.rs")?;
+    group(
+        CASE,
+        "crates/critx-wire/proofs",
+        "results/inputs.sha256 replay-inputs.sha256 lean/Conformance.lean agreement/src/main.rs",
+    )?;
     group(
         CASE,
         "crates/critx-protocol",
@@ -313,7 +322,7 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
          tests/repository.rs tests/repository_bounds.rs \
          src/verification.rs schemas/verification-recipe.schema.json tests/verification_recipe.rs \
          src/evidence.rs src/formal.rs tests/formal_agreement.rs \
-         src/lib.rs src/contracts.rs tests/schema_agreement.rs tests/golden/schemas.json \
+         src/lib.rs src/contracts.rs src/validate.rs tests/schema_agreement.rs tests/golden/schemas.json \
          schemas/policy.schema.json schemas/test-discovery.schema.json \
          schemas/assurance-case.schema.json schemas/assurance-set.schema.json schemas/examination.schema.json \
          src/measurement.rs schemas/target-measurement.schema.json tests/target_measurement.rs \

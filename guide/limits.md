@@ -40,9 +40,11 @@ Repository IDs allow 128 ASCII bytes. Labels allow 256 UTF-8 bytes, short brief 
 | Brief lists | 6 roles per package, 16 triples, 16 assurance roots and 32 entries in each other nested list |
 | ADD | 1–64 gates in rule ID order, with evidence in key order |
 
+A brief needs a baseline to list changes in `opened`, `resolved` or `newly_stale`, including omission counts for those sections.
+
 ## Verification recipe ceilings
 
-The [recipe reader](file-verification-rs.md) applies the caller's JSON limits within 1 MiB and 1,024 entries per container. The canonical encoding must also fit in 1 MiB. All ceilings are inclusive.
+The [recipe reader](file-verification-rs.md) applies the caller's JSON limits within 1 MiB and 1,024 entries per container. The parser stops at the first excess entry, before typed decoding. The canonical encoding must also fit in 1 MiB. All ceilings are inclusive.
 
 | Scope | Limit |
 | --- | --- |
@@ -70,6 +72,8 @@ Both [target evidence readers](proof.md) apply the caller's JSON limits and a 1 
 ## Choose the next action
 
 Check `key` for the affected original and `inventory_key` for the inventory that cites it. An empty pointer means the root. A missing key means the reader has no key to report.
+
+The [lifecycle codec](file-codec-rs.md) escapes `~` as `~0` and `/` as `~1` in producer field names. The [standalone evidence readers](file-evidence-rs.md) restrict diagnostic paths to known fields and array indices. A path stops before the first unrecognized field.
 
 When the parser reports a location, `position` gives the line and byte column. A valid JSON document can still have the wrong structure. If the reader reports `malformed_input` at the root of a [native envelope](proof.md) without a position, check the required header fields and their types.
 
