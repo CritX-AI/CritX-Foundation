@@ -9,52 +9,25 @@ const DENY: &str = "row-deny.json";
     clippy::unwrap_used,
     reason = "J-TEST: assertions require valid fixtures"
 )]
-pub(super) fn samples(train: Option<&str>) -> Samples {
+fn train_samples(format: &str) -> Samples {
     let mut s = Samples::new();
-    s.files.extend([
-        (
-            ALLOW,
-            include_bytes!("../golden/lifecycle/multi-step-allow.json").to_vec(),
-        ),
-        (
-            DENY,
-            include_bytes!("../golden/lifecycle/row-deny.json").to_vec(),
-        ),
-    ]);
-    s.set(
-        "description.json",
-        &json!({"format":"critx.release-description/1","id":"atlas","version":"1.4.0"}),
-    );
-    s.set(
-        "lab.json",
-        &json!({"destination":"archive","audience":"testers"}),
-    );
     let mut plan = s.value("plan.json");
     plan["revision"] = json!(3);
     plan["predecessor"] = json!(s.reference("plan.json"));
-    plan["scope"]["subjects"]
+    s.set("train.json", &json!({"format":format}));
+    plan["release"]["scope"] = json!("combined");
+    plan["release"]["train"] = json!("train.json");
+    plan["scope"]["outputs"]
         .as_array_mut()
         .unwrap()
-        .push(json!(Bytes::of(
-            key("description.json"),
-            &s.files["description.json"]
-        )));
-    if let Some(format) = train {
-        s.set("train.json", &json!({"format":format}));
-        plan["release"]["scope"] = json!("combined");
-        plan["release"]["train"] = json!("train.json");
-        plan["scope"]["outputs"]
-            .as_array_mut()
-            .unwrap()
-            .push(json!("train.json"));
-        s.snapshot(&[
-            "train.json",
-            "run.json",
-            "exam.json",
-            "candidate.json",
-            "argument.json",
-        ]);
-    }
+        .push(json!("train.json"));
+    s.snapshot(&[
+        "train.json",
+        "run.json",
+        "exam.json",
+        "candidate.json",
+        "argument.json",
+    ]);
     s.set("child-plan.json", &plan);
     let mut d = s.value("decision.json");
     d["plan"] = json!(s.reference("child-plan.json"));
@@ -69,7 +42,7 @@ pub(super) fn samples(train: Option<&str>) -> Samples {
     reason = "J-TEST: assertions require valid fixtures"
 )]
 fn sheet_answers_bind_the_promoted_originals_and_round_trip() {
-    let mut s = samples(None);
+    let mut s = Samples::new();
     let entries = s.value("candidate.json")["entries"].clone();
     let members = json!([{"step":"deliver","entries":entries},{"step":"stage","entries":entries}]);
     let corrections = json!({"clause":"reviewed-fix","matches":[{"change":"rebuild-unpublished","step":"deliver","version":"1.4.0","destination":"archive","audience":"testers"}]});
@@ -110,7 +83,7 @@ fn sheet_answers_bind_the_promoted_originals_and_round_trip() {
 )]
 fn selected_rows_and_both_train_versions() {
     for train in ["critx.release-train/1", "critx.release-train/2"] {
-        let mut s = samples(Some(train));
+        let mut s = train_samples(train);
         let mut a = s.value(ALLOW);
         a["channel"] = json!("local-session");
         a["session"] = json!("studio-3");
@@ -141,7 +114,7 @@ fn selected_rows_and_both_train_versions() {
     reason = "J-TEST: assertions require valid fixtures"
 )]
 fn malformed_and_out_of_scope_answers_name_the_field() {
-    let mut s = samples(None);
+    let mut s = Samples::new();
     let original = s.value(ALLOW);
     for (pointer, replacement, code) in [
         ("/bypass", Some(json!(true)), Code::MalformedInput),
@@ -213,7 +186,7 @@ fn refuses(answer: &Value, code: Code, pointer: &str) {
     reason = "J-TEST: assertions require valid fixtures"
 )]
 fn nested_objects_report_the_bad_field() {
-    let s = samples(None);
+    let s = Samples::new();
     let original = s.value(ALLOW);
     for parent in [
         "/decision",
@@ -247,7 +220,7 @@ fn nested_objects_report_the_bad_field() {
     reason = "J-TEST: assertions require valid fixtures"
 )]
 fn answer_scope_requires_identifiers_and_semver() {
-    let original = samples(None).value(ALLOW);
+    let original = Samples::new().value(ALLOW);
     for pointer in [
         "/round",
         "/members/0/step",
@@ -277,7 +250,7 @@ fn answer_scope_requires_identifiers_and_semver() {
     reason = "J-TEST: assertions require valid fixtures"
 )]
 fn answer_times_are_shortest_utc_and_ordered() {
-    let original = samples(None).value(DENY);
+    let original = Samples::new().value(DENY);
     for (pointer, value, code) in [
         (
             "/said_at",
@@ -317,7 +290,7 @@ fn answer_times_are_shortest_utc_and_ordered() {
     reason = "J-TEST: assertions require valid fixtures"
 )]
 fn answer_lists_are_strictly_ordered() {
-    let original = samples(None).value(ALLOW);
+    let original = Samples::new().value(ALLOW);
     let mut bad = original.clone();
     bad["members"].as_array_mut().unwrap().reverse();
     refuses(&bad, Code::InvalidRelationship, "/members/1/step");

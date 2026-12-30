@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 #[path = "lifecycle/round.rs"]
 mod round;
 const SUBJECT: &str = "repo/src/lib.rs";
+const BASELINE: &[u8] = include_bytes!("golden/lifecycle/baseline-lib.rs.txt");
+const DELIVERY: &[u8] = include_bytes!("golden/lifecycle/delivery-lib.rs.txt");
 macro_rules! originals {
     ($($file:literal),+ $(,)?) => {
         [$(($file, include_bytes!(concat!("golden/lifecycle/", $file)).to_vec())),+]
@@ -56,6 +58,10 @@ impl Samples {
             "critic-verdict.json",
             "decision.json",
             "release-authorization.json",
+            "description.json",
+            "lab.json",
+            "multi-step-allow.json",
+            "row-deny.json",
             "candidate.json",
             "snapshot.json",
             "critic-inputs.json",
@@ -77,9 +83,9 @@ impl Samples {
         .collect();
         Self {
             files,
-            baseline: Some(b"A"),
-            delivery: b"B",
-            implementation_input: Some(b"A"),
+            baseline: Some(BASELINE),
+            delivery: DELIVERY,
+            implementation_input: Some(BASELINE),
         }
     }
     #[expect(
@@ -142,9 +148,9 @@ impl Samples {
             v.sets.insert(
                 ViewId::Attempt(key(key_str)),
                 self.set_with(Some(if key_str == "historical.json" {
-                    b"A"
+                    BASELINE
                 } else {
-                    b"B"
+                    DELIVERY
                 })),
             );
         }
@@ -212,9 +218,6 @@ const LIFECYCLE: &[(&str, &str)] = &[
 fn golden_originals_bind_round_trip_and_refuse_unknown_fields() {
     let mut s = Samples::new();
     for &(file, id) in LIFECYCLE {
-        if id == p::ReleaseAuthorizationV2::FORMAT {
-            s = round::samples(None);
-        }
         let good = s.inspect(file, id).unwrap();
         assert_eq!(p::encode(&good.record).unwrap(), s.files[file]);
         assert_eq!(good.raw_sha256, good.canonical_sha256);
@@ -309,18 +312,18 @@ fn judge_baseline_and_selected_attempt_against_delivery() {
             "/scope/subjects/0".into()
         )
     );
-    s.baseline = Some(b"A");
-    s.delivery = b"A";
+    s.baseline = Some(BASELINE);
+    s.delivery = BASELINE;
     assert_eq!(
         s.inspect("decision.json", p::Decision::FORMAT)
             .unwrap_err()
             .code,
         Code::BindingMismatch
     );
-    s.delivery = b"B";
+    s.delivery = DELIVERY;
     let mut old = s.value("run.json");
     old["id"] = json!("old");
-    old["outputs"] = json!([Bytes::of(key(SUBJECT), b"A")]);
+    old["outputs"] = json!([Bytes::of(key(SUBJECT), BASELINE)]);
     s.set("historical.json", &old);
     s.snapshot(&[
         "exam.json",
@@ -1131,7 +1134,7 @@ fn release_example_compares_implementation_inputs_and_verify_report() {
             .iter()
             .any(|e| e.reference.format == "critx.review/1")
     );
-    let source = Bytes::of(key(SUBJECT), b"B");
+    let source = Bytes::of(key(SUBJECT), DELIVERY);
     let verify = s.value("run.json");
     assert_eq!(verify["activity"], "check-source");
     assert_eq!(
