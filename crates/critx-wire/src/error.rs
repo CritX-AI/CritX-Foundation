@@ -50,24 +50,24 @@ pub(crate) fn location(node: Option<&str>, position: Option<&JsonPosition>) -> i
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Code {
-    UnsupportedFormat,
-    MalformedInput,
-    Limit,
-    MissingArtifact,
-    BindingMismatch,
-    InvalidRelationship,
+crate::json::string_enum! {
+    pub enum Code {
+        UnsupportedFormat => "unsupported_format",
+        MalformedInput => "malformed_input",
+        Limit => "limit",
+        MissingArtifact => "missing_artifact",
+        BindingMismatch => "binding_mismatch",
+        InvalidRelationship => "invalid_relationship",
+    }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Action {
-    NeedsFeature,
-    FixInput,
-    SelectLess,
-    SupplyArtifact,
+crate::json::string_enum! {
+    pub enum Action {
+        NeedsFeature => "needs_feature",
+        FixInput => "fix_input",
+        SelectLess => "select_less",
+        SupplyArtifact => "supply_artifact",
+    }
 }
 
 /// Serde JSON source coordinates (column is a byte column, zero for an empty line at EOF).

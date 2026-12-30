@@ -39,6 +39,30 @@ class TraceRefusals(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "expected strength"):
                 definitions(record.replace("![](ranks/v4.svg) `V4`", bad))
 
+    def test_import_aliases_keep_group_padding_only(self):
+        alias_id = trace["alias_id"]
+        self.assertEqual(alias_id("FND-01-1"), "REQ-FND01-1")
+        self.assertEqual(alias_id("FND-08-01"), "REQ-FND08-1")
+        _, criteria = definitions((ROOT / RECORD).read_text(encoding="utf-8"))
+        aliases = {alias_id(tag) for tag in criteria}
+        self.assertEqual(len(criteria), 41)
+        self.assertEqual(len(aliases), len(criteria))
+        for alias in aliases:
+            self.assertRegex(alias, r"^REQ-FND[0-9]{2}-[1-9][0-9]*$")
+
+    def test_requirement_after_verification_strengths_has_no_group(self):
+        record = (ROOT / RECORD).read_text(encoding="utf-8")
+        row = next(line for line in record.splitlines() if line.startswith("| FND-09-04 |"))
+        with self.assertRaisesRegex(ValueError, "missing group for requirement"):
+            definitions(record.replace(row, "") + "\n" + row)
+
+    def test_requirement_cannot_resume_after_table_ends(self):
+        record = (ROOT / RECORD).read_text(encoding="utf-8")
+        row = "| FND-09-04 |"
+        for boundary in ("", "Trailing prose.", "#### Notes", "##### Notes"):
+            with self.subTest(boundary=boundary), self.assertRaisesRegex(ValueError, "missing group for requirement"):
+                definitions(record.replace(row, boundary + "\n" + row))
+
     def test_import_preserves_strength_per_id(self):
         expected = {"REQ-FND01-1": "V4", "REQ-FND01-2": "V5"}
         first, second = ({"id": ident, "strength": strength} for ident, strength in expected.items())
@@ -99,9 +123,11 @@ class TraceRefusals(unittest.TestCase):
         path = Path("crates/pkg/tests/suite.rs")
         body = "/// Verifies: {}.\n#[test]\nfn case() {{}}"
         for ids in ("FND-01", "FND-00-1", "FND-1-1", "FND-01-0", "FND-01-01",
-                    "FND-03-2, FND-01-3", "FND-01-1, FND-01-1"):
+                    "FND-08-1", "FND-09-00", "FND-03-2, FND-01-3", "FND-01-1, FND-01-1"):
             with self.subTest(ids=ids), self.assertRaises(ValueError):
                 list(collect("pkg", path, body.format(ids)))
+        links = collect("pkg", path, body.format("FND-08-09, FND-08-10, FND-09-01"))
+        self.assertEqual([ident for _, ident, _ in links], ["FND-08-09", "FND-08-10", "FND-09-01"])
         links = collect("pkg", path, body.format("FND-01-9, FND-01-10, FND-02-1"))
         self.assertEqual([ident for _, ident, _ in links], ["FND-01-9", "FND-01-10", "FND-02-1"])
 
@@ -125,6 +151,34 @@ class TraceRefusals(unittest.TestCase):
         body = "/// Verifies: FND-01-1\nfn helper() {}\n#[test]\nfn case() {}"
         with self.assertRaisesRegex(ValueError, "expected a tagged test"):
             list(collect("crate", Path("crates/crate/tests/suite.rs"), body))
+
+    def test_harness_tags_require_the_proof_and_configuration(self):
+        body = "/// Verifies: FND-10-06\n#[cfg(kani)]\n#[kani::proof]\n#[kani::unwind(1)]\nfn bound() {}"
+        path = Path("crates/pkg/src/formal.rs")
+        self.assertEqual(list(collect("pkg", path, body)), [("Verifies", "FND-10-06", "pkg::formal::bound")])
+        for attribute in ("#[cfg(kani)]", "#[kani::proof]"):
+            with self.assertRaisesRegex(ValueError, "expected a tagged Kani harness"):
+                list(collect("pkg", path, body.replace(attribute + "\n", "")))
+
+    def test_protocol_proof_modules_keep_their_qualified_names(self):
+        body = """#[cfg(kani)]
+mod proofs {
+    /// Verifies: FND-07-5.
+    #[kani::proof]
+    #[kani::unwind(1)]
+    fn replay() {}
+}"""
+        for module in ("formal", "verification"):
+            path = Path(f"crates/critx-protocol/src/{module}.rs")
+            self.assertEqual(list(collect("critx-protocol", path, body)),
+                             [("Verifies", "FND-07-5", f"critx-protocol::{module}::proofs::replay")])
+            for altered in (body.replace("#[cfg(kani)]", "// #[cfg(kani)]"),
+                            body.replace("#[kani::proof]", "#[test]"),
+                            body.replace("mod proofs", "mod other")):
+                with self.subTest(body=altered), self.assertRaises(ValueError):
+                    list(collect("critx-protocol", path, altered))
+        with self.assertRaisesRegex(ValueError, "unsupported Verifies"):
+            list(collect("critx-protocol", Path("crates/critx-protocol/src/lib.rs"), body))
 
     def test_unsupported_placements_report_file_and_line(self):
         for file, body, line, reason in (
@@ -163,6 +217,13 @@ class TraceRefusals(unittest.TestCase):
         self.assertEqual(result.stdout, b"")
         self.assertIn(b"--regen", result.stderr)
         self.assertNotIn(b"private", result.stderr)
+
+    def test_receipts_require_import_tools(self):
+        result = subprocess.run([sys.executable, "-B", "ci/check_trace.py", "--receipts", "receipts"],
+                                cwd=ROOT, capture_output=True, check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, b"")
+        self.assertIn(b"--regen and --cert", result.stderr)
 
     @unittest.skipUnless(hasattr(signal, "SIGXFSZ"), "requires a process file size limit")
     def test_scratch_write_failure_is_not_stdout(self):

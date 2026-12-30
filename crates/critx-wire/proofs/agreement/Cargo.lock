@@ -28,7 +28,7 @@ dependencies = [
 
 [[package]]
 name = "critx-wire"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "semver",
  "serde",
@@ -41,9 +41,10 @@ dependencies = [
 
 [[package]]
 name = "critx-wire-revision-agreement"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "critx-wire",
+ "sha2",
 ]
 
 [[package]]

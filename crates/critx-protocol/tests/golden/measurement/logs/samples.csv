@@ -1,0 +1,3 @@
+seq,timestamp_us,response_us
+0,0,12.00
+1,10,12.50

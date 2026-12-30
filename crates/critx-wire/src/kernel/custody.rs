@@ -134,11 +134,37 @@ mod proofs {
             }
             index += 1;
         }
-        let inside = manifest <= profile.max_manifest
-            && largest <= profile.max_artifact
-            && exact <= profile.max_total as u128
-            && (length as u128 + 1) <= profile.max_sources as u128;
-        assert_eq!(admit(&profile, manifest, artifacts), inside);
+        let manifest_ok = manifest <= profile.max_manifest;
+        let artifacts_ok = largest <= profile.max_artifact;
+        let total_ok = exact <= profile.max_total as u128;
+        let sources_ok = (length as u128 + 1) <= profile.max_sources as u128;
+        let inside = manifest_ok && artifacts_ok && total_ok && sources_ok;
+        let admitted = admit(&profile, manifest, artifacts);
+        assert_eq!(admitted, inside);
+
+        kani::cover!(admitted && !artifacts.is_empty(), "nonempty admission");
+        // Isolate each refusal so an earlier check cannot mask the intended branch.
+        kani::cover!(
+            !admitted && !manifest_ok && artifacts_ok && total_ok && sources_ok,
+            "manifest ceiling"
+        );
+        kani::cover!(
+            !admitted && manifest_ok && artifacts_ok && total_ok && !sources_ok,
+            "source count ceiling"
+        );
+        kani::cover!(
+            !admitted && manifest_ok && !artifacts_ok && total_ok && sources_ok,
+            "artifact ceiling"
+        );
+        let sizes_ok = manifest_ok && artifacts_ok && sources_ok;
+        kani::cover!(
+            !admitted && sizes_ok && !total_ok && exact <= u64::MAX as u128,
+            "total byte ceiling"
+        );
+        kani::cover!(
+            !admitted && sizes_ok && exact > u64::MAX as u128,
+            "total byte overflow"
+        );
     }
 
     /// A request can only lower a ceiling, and whatever is admitted under the
@@ -149,12 +175,18 @@ mod proofs {
         let operator: Profile = kani::any();
         let requested: Profile = kani::any();
         let narrowed = narrow(&operator, &requested);
+        kani::cover!(narrowed != operator, "strict narrowing");
+        kani::cover!(narrowed == operator, "operator ceilings unchanged");
         assert!(narrowed.max_manifest <= operator.max_manifest);
         assert!(narrowed.max_artifact <= operator.max_artifact);
         assert!(narrowed.max_total <= operator.max_total);
         assert!(narrowed.max_sources <= operator.max_sources);
         let manifest: u64 = kani::any();
         let (sizes, length) = any_sizes();
+        kani::cover!(
+            admit(&narrowed, manifest, &sizes[..length]),
+            "admission under the narrowed profile"
+        );
         if admit(&narrowed, manifest, &sizes[..length]) {
             assert!(admit(&operator, manifest, &sizes[..length]));
         }
@@ -177,7 +209,9 @@ mod proofs {
         assert!(BASELINE.max_sources == 65_536);
         let manifest: u64 = kani::any();
         let (sizes, length) = any_sizes();
-        if admit(&BASELINE, manifest, &sizes[..length]) {
+        let admitted = admit(&BASELINE, manifest, &sizes[..length]);
+        kani::cover!(admitted && length > 0, "nonempty baseline admission");
+        if admitted {
             assert!(manifest <= 1_048_576);
             assert!(length < 65_536);
         }

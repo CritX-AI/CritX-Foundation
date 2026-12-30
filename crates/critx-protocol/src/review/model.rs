@@ -29,9 +29,7 @@ macro_rules! object {
 pub(super) use object;
 macro_rules! words {
     ($name:ident { $($word:ident),+ }) => {
-        #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
-        #[serde(rename_all = "snake_case")]
-        pub enum $name { $($word),+ }
+        crate::evidence::string_enum!("snake_case", pub enum $name { $($word),+ });
     };
 }
 words!(Purpose {
@@ -136,10 +134,12 @@ object!(Observation { actor: String, unit: String, revision: Bytes, view: String
 object!(Judgement { origin: String, unit: String, revision: Bytes, item_sha256: Sha256Hex, verdict: Verdict, remarks: Vec<String>, #[serde(skip_serializing_if="Option::is_none")] note: Option<String> });
 object!(Actor { id: String, kind: ActorKind, user: String,
     #[serde(skip_serializing_if="Option::is_none")] role: Option<String>, #[serde(skip_serializing_if="Option::is_none")] organization: Option<String> });
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SessionProvenance {
-    #[serde(rename = "local-session")]
-    LocalSession,
+crate::evidence::string_enum! {
+    "PascalCase",
+    pub enum SessionProvenance {
+        #[serde(rename = "local-session")]
+        LocalSession,
+    }
 }
 object!(Origin { id: String, actor: String, run_id: String, source: RecordRef,
     #[serde(skip_serializing_if="Option::is_none")] session: Option<SessionProvenance>,
@@ -179,14 +179,85 @@ object!(Disposition {
     remark: String,
     action: Action
 });
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Action {
     Accept,
     Apply { proposal: String, edit: String },
     Reject { reason: String },
     Defer { reason: String, to: String },
     Resolve { reason: String, support: Resolution },
+}
+impl<'de> Deserialize<'de> for Action {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct ActionVisitor;
+        impl<'de> de::Visitor<'de> for ActionVisitor {
+            type Value = Action;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str(r#""accept" or a single review action with an object payload"#)
+            }
+
+            fn visit_str<E: de::Error>(self, value: &str) -> Result<Action, E> {
+                match value {
+                    "accept" => Ok(Action::Accept),
+                    _ => Err(E::unknown_variant(value, &["accept"])),
+                }
+            }
+
+            fn visit_map<M: de::MapAccess<'de>>(self, mut map: M) -> Result<Action, M::Error> {
+                #[derive(Deserialize)]
+                #[serde(field_identifier, rename_all = "snake_case")]
+                enum Kind {
+                    Apply,
+                    Reject,
+                    Defer,
+                    Resolve,
+                }
+
+                // Read the payload through the original map so errors retain the action key.
+                let Some(kind) = map.next_key()? else {
+                    return Err(de::Error::invalid_length(0, &self));
+                };
+                let action = match kind {
+                    Kind::Apply => {
+                        object!(Apply {
+                            proposal: String,
+                            edit: String
+                        });
+                        let Apply { proposal, edit } = map.next_value()?;
+                        Action::Apply { proposal, edit }
+                    }
+                    Kind::Reject => {
+                        object!(Reject { reason: String });
+                        let Reject { reason } = map.next_value()?;
+                        Action::Reject { reason }
+                    }
+                    Kind::Defer => {
+                        object!(Defer {
+                            reason: String,
+                            to: String
+                        });
+                        let Defer { reason, to } = map.next_value()?;
+                        Action::Defer { reason, to }
+                    }
+                    Kind::Resolve => {
+                        object!(Resolve {
+                            reason: String,
+                            support: Resolution
+                        });
+                        let Resolve { reason, support } = map.next_value()?;
+                        Action::Resolve { reason, support }
+                    }
+                };
+                if map.next_key::<de::IgnoredAny>()?.is_some() {
+                    return Err(de::Error::invalid_length(2, &self));
+                }
+                Ok(action)
+            }
+        }
+        d.deserialize_any(ActionVisitor)
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

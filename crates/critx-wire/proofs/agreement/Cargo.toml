@@ -1,6 +1,6 @@
 [package]
 name = "critx-wire-revision-agreement"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false
@@ -10,7 +10,8 @@ description = "Compares the kernels of the production crate critx-wire with the 
 [workspace]
 
 [dependencies]
-critx-wire = { path = "../..", version = "=0.3.0", default-features = false }
+critx-wire = { path = "../..", version = "=0.4.0", default-features = false }
+sha2 = "0.10.9"
 
 [lints.rust]
 unsafe_code = "forbid"

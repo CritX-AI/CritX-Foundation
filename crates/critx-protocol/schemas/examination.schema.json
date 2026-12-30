@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.examination/1",
+  "$comment": "Options are keyed by the selected reader. The examiner checks relationships among the basis, selected checks, subjects, obligations and original bindings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "purpose", "basis", "profile", "policy", "checks", "subjects", "inventory", "expected", "options", "readers", "checker", "obligations"],
+  "properties": {
+    "format": {"const": "critx.examination/1"},
+    "purpose": {"enum": ["audit", "report", "assess", "analyze", "validate", "verify", "test"]},
+    "basis": {
+      "oneOf": [
+        {"const": "standalone"},
+        {"type": "object", "additionalProperties": false, "required": ["plan"], "properties": {"plan": {"$ref": "#/$defs/ref"}}},
+        {"type": "object", "additionalProperties": false, "required": ["context"], "properties": {"context": {"$ref": "#/$defs/context"}}}
+      ]
+    },
+    "profile": {"$ref": "#/$defs/optionalRef"},
+    "policy": {"$ref": "#/$defs/optionalRef"},
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/frozenCheck"}},
+    "subjects": {"$ref": "#/$defs/bindings"},
+    "inventory": {"$ref": "#/$defs/optionalRef"},
+    "expected": {"type": "array", "items": {"$ref": "#/$defs/expected"}},
+    "options": {"type": "object", "additionalProperties": true},
+    "readers": {"type": "array", "items": {"$ref": "#/$defs/reader"}},
+    "checker": {"type": "string"},
+    "obligations": {"type": "array", "items": {"$ref": "#/$defs/obligation"}}
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*(?![\\s\\S])"
+    },
+    "bytes": {
+      "type": "object",
+      "required": ["key", "byte_len", "sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "ref": {
+      "type": "object",
+      "required": ["key", "byte_len", "sha256", "format"],
+      "additionalProperties": false,
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/bytes/properties/byte_len"},
+        "sha256": {"$ref": "#/$defs/bytes/properties/sha256"},
+        "format": {"type": "string", "minLength": 1}
+      }
+    },
+    "optionalRef": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/ref"}]},
+    "bindings": {"type": "array", "items": {"$ref": "#/$defs/bytes"}},
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "guidelines", "rules", "catalog", "risk_class", "rigor", "release_type", "triggers"],
+      "properties": {
+        "profile": {"$ref": "#/$defs/ref"},
+        "guidelines": {"$ref": "#/$defs/bytes"},
+        "rules": {"$ref": "#/$defs/bindings"},
+        "catalog": {"$ref": "#/$defs/bindings"},
+        "risk_class": {"enum": ["routine", "consequential", "severe"]},
+        "rigor": {"enum": ["exploratory", "scope_limited", "prototype", "engineered", "release_grade", "critical"]},
+        "release_type": {"enum": ["development", "candidate", "release"]},
+        "triggers": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "frozenCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "check", "inputs"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/bytes"},
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "definition", "policy", "predicate"],
+          "properties": {
+            "id": {"type": "string"},
+            "definition": {"$ref": "#/$defs/bytes"},
+            "policy": {"$ref": "#/$defs/ref"},
+            "predicate": {"type": "string"},
+            "mapping": {"$ref": "#/$defs/bytes"}
+          }
+        },
+        "inputs": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "binding"],
+      "properties": {"id": {"type": "string"}, "binding": {"$ref": "#/$defs/bytes"}}
+    },
+    "reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "build"],
+      "properties": {"id": {"type": "string"}, "version": {"type": "string"}, "build": {"type": "string"}}
+    },
+    "obligation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criterion", "check", "target", "required", "outcome", "reason", "evidence"],
+      "properties": {
+        "criterion": {"type": "string"},
+        "check": {"type": ["integer", "null"], "minimum": 0},
+        "target": {"type": "string"},
+        "required": {"type": "boolean"},
+        "outcome": {"enum": ["pass", "fail", "unknown", "not_checked"]},
+        "reason": {"type": "string"},
+        "evidence": {"$ref": "#/$defs/bindings"},
+        "judged": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unit", "user"],
+          "properties": {"unit": {"type": "string"}, "user": {"type": "string"}}
+        },
+        "finding": {"$ref": "#/$defs/finding"}
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unit", "cites", "origin", "severity", "text", "disposition", "closed", "orphaned", "rejecting_actor", "entitled"],
+      "properties": {
+        "unit": {"type": ["string", "null"]},
+        "cites": {"type": "array", "items": {"type": "string"}},
+        "origin": {"type": "string"},
+        "severity": {"type": "string"},
+        "text": {"type": "string"},
+        "disposition": {"type": "string"},
+        "closed": {"type": "boolean"},
+        "orphaned": {"type": "boolean"},
+        "rejecting_actor": {"type": ["string", "null"]},
+        "entitled": {"type": "boolean"}
+      }
+    }
+  }
+}

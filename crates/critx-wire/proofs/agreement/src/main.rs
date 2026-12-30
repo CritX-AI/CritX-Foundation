@@ -3,9 +3,9 @@
 //! (`../lean/Conformance.lean`).
 //!
 //! Usage: `critx-wire-revision-agreement TABLE.tsv`. Each line is `kind<TAB>input<TAB>expected`.
-//! Exit 0 when every line agrees, 1 on any disagreement, unknown kind,
-//! malformed row or empty table, 2 on usage or I/O errors. This tests the listed
-//! universes, not a proof that model and kernels agree everywhere.
+//! Exit 0 for the complete pinned stream with no disagreements. Exit 1 on any
+//! population mismatch, disagreement, unknown kind or malformed row. Exit 2
+//! on usage or I/O errors. Agreement covers only the enumerated domains.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -33,6 +33,7 @@ use critx_wire::kernel::outcome::{
 };
 use critx_wire::kernel::relation::{self, Direction, Kind, Pair};
 use critx_wire::kernel::vocabulary;
+use sha2::{Digest, Sha256 as StreamHash};
 
 type Parsed<T> = Result<T, String>;
 
@@ -199,14 +200,13 @@ fn custody_profile(text: &str) -> Parsed<custody::Profile> {
 fn closure_text(table: &[Occ], result: &Result<Checked<8>, Refusal>) -> String {
     match result {
         Ok(checked) => {
-            let mut ids: Vec<u32> = (0..table.len())
-                .filter(|index| checked.member[*index])
-                .map(|index| table[index].id)
+            let members: Vec<_> = table
+                .iter()
+                .enumerate()
+                .filter(|(index, _)| checked.member[*index])
+                .map(|(index, occ)| format!("{index}={}", occ.id))
                 .collect();
-            ids.sort_unstable();
-            ids.dedup();
-            let listed: Vec<String> = ids.iter().map(u32::to_string).collect();
-            format!("ok:{}", listed.join(","))
+            format!("ok:{}:{}", checked.count, members.join(","))
         }
         Err(refusal) => format!(
             "err:{}",
@@ -738,12 +738,57 @@ const UNKNOWN: &str = "unknown case kind";
 const MAX_ROW: u64 = 65_536;
 const USAGE: &str = "usage: critx-wire-revision-agreement TABLE.tsv";
 
+struct Population<'a> {
+    counts: &'a [(&'a str, u64)],
+    sha256: &'a str,
+}
+
+// Sorted by kind, independent of the order in which the model emits its rows.
+const EXPECTED: Population<'_> = Population {
+    counts: &[
+        ("chg", 1_323),
+        ("cit", 51_984),
+        ("clo", 1_371_552),
+        ("clu", 910),
+        ("cus", 1_020),
+        ("dec", 1_570),
+        ("dis", 156),
+        ("edg", 123_969),
+        ("ext", 88_064),
+        ("fnc", 2_340),
+        ("ids", 4_369),
+        ("inc", 11_466),
+        ("inf", 4_368),
+        ("ins", 600),
+        ("int", 225),
+        ("ipt", 24_600),
+        ("kad", 259),
+        ("kcf", 116_281),
+        ("key", 341),
+        ("may", 600),
+        ("nar", 9),
+        ("opn", 108),
+        ("pbo", 11_315),
+        ("pcl", 113_004),
+        ("pol", 2_263),
+        ("pub", 24),
+        ("rcp", 11_110),
+        ("rnk", 37_044),
+        ("sat", 1_111),
+        ("wip", 465),
+    ],
+    sha256: "78c7122d73eaeb4419b57cefcaf415f884198dd2dd4cac19d3b2b1ff84b23e44",
+};
+
 fn compare(
+    population: &Population<'_>,
     mut table: impl BufRead,
     mut out: impl Write,
     mut errors: impl Write,
 ) -> io::Result<ExitCode> {
     let mut totals: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+    let max_lines: u64 = population.counts.iter().map(|(_, n)| n).sum();
+    let mut hash = StreamHash::new();
     let mut shown = 0;
     let mut lines = 0_u64;
     let mut row = Vec::new();
@@ -768,7 +813,13 @@ fn compare(
             }
             Ok(_) => {}
         }
+        if number > max_lines {
+            writeln!(errors, "agreement: error: more than {max_lines} rows; regenerate the table")?;
+            return Ok(ExitCode::FAILURE);
+        }
         lines = number;
+        // Hash the original stream, including row order and line endings.
+        hash.update(&row);
         let Ok(line) = std::str::from_utf8(&row) else {
             writeln!(
                 errors,
@@ -821,7 +872,27 @@ fn compare(
     }
     writeln!(out, "total\tlines {lines}\tdisagreements {disagreements}\tkinds {}", totals.len())?;
     out.flush()?;
-    Ok(if lines == 0 || disagreements != 0 { ExitCode::FAILURE } else { ExitCode::SUCCESS })
+    if lines == 0 || disagreements != 0 {
+        return Ok(ExitCode::FAILURE);
+    }
+    let counts = totals.iter().map(|(kind, (count, _))| (kind.as_str(), *count));
+    if !counts.eq(population.counts.iter().copied()) {
+        writeln!(
+            errors,
+            "agreement: error: per-kind counts differ; regenerate the complete table"
+        )?;
+        return Ok(ExitCode::FAILURE);
+    }
+    let actual = format!("{:x}", hash.finalize());
+    if actual != population.sha256 {
+        writeln!(
+            errors,
+            "agreement: error: stream SHA-256 {actual} differs from {}; regenerate the complete table",
+            population.sha256
+        )?;
+        return Ok(ExitCode::FAILURE);
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 fn run(mut out: impl Write, mut errors: impl Write) -> io::Result<ExitCode> {
@@ -855,7 +926,7 @@ fn run(mut out: impl Write, mut errors: impl Write) -> io::Result<ExitCode> {
             return Ok(ExitCode::from(2));
         }
     };
-    compare(BufReader::new(file), out, errors)
+    compare(&EXPECTED, BufReader::new(file), out, errors)
 }
 
 fn main() -> ExitCode {
@@ -877,14 +948,16 @@ mod tests {
         let mut out = Vec::new();
         let mut errors = Vec::new();
         let cases = b"dec\t3|4\tnone\r\nsat\trP\t11\n";
-        assert_eq!(compare(&cases[..], &mut out, &mut errors)?, ExitCode::SUCCESS);
+        let hash = critx_wire::sha256_hex(cases);
+        let sample = Population { counts: &[("dec", 1), ("sat", 1)], sha256: hash.as_str() };
+        assert_eq!(compare(&sample, &cases[..], &mut out, &mut errors)?, ExitCode::SUCCESS);
         assert!(errors.is_empty());
         assert!(out.ends_with(b"total\tlines 2\tdisagreements 0\tkinds 2\n"));
         out.clear();
         let cases =
             b"\x1bprivate\tinput\tvalue\nsat\trP\tprivate\nopn\t0|0,18446744073709551615,1\t0\n"
                 .repeat(10);
-        assert_eq!(compare(&cases[..], &mut out, &mut errors)?, ExitCode::FAILURE);
+        assert_eq!(compare(&EXPECTED, &cases[..], &mut out, &mut errors)?, ExitCode::FAILURE);
         assert!(out.ends_with(b"total\tlines 30\tdisagreements 30\tkinds 3\n"));
         assert_eq!(errors.as_slice().lines().count(), 20);
         for bytes in [&errors, &out] {
@@ -895,12 +968,57 @@ mod tests {
     }
 
     #[test]
+    fn membership_distinguishes_shadowed_occurrences() {
+        let table = [occurrence("0,0,0,1,1").unwrap(), occurrence("0,0,0,1,0").unwrap()];
+        let root = reference("0,0,0,1").unwrap();
+        let limits = Limits { max_nodes: 8, max_edges: 8, max_depth: 8 };
+        let mut checked = admit::<8, 16>(&table, &[], &[root], limits).unwrap();
+        let expected = "ok:1:0=0";
+        assert_eq!(closure_text(&table, &Ok(checked)), expected);
+        checked.member[1] = true;
+        assert_ne!(closure_text(&table, &Ok(checked)), expected);
+        checked.member[0] = false;
+        assert_eq!(closure_text(&table, &Ok(checked)), "ok:1:1=0");
+    }
+
+    #[test]
+    fn repeated_success_cannot_replace_a_refusal() -> io::Result<()> {
+        let accepted = "clo\t0,0,0,1,1||0,0,0,1|8,8,8\tok:1:0=0\n";
+        let refused = "clo\t0,0,0,1,0||0,0,0,1|8,8,8\terr:unverified\n";
+        let original = format!("{accepted}{refused}");
+        let hash = critx_wire::sha256_hex(original.as_bytes());
+        let sample = Population { counts: &[("clo", 2)], sha256: hash.as_str() };
+        assert_eq!(
+            compare(&sample, original.as_bytes(), io::sink(), io::sink())?,
+            ExitCode::SUCCESS
+        );
+
+        let mut out = Vec::new();
+        let mut errors = Vec::new();
+        let substituted = accepted.repeat(2);
+        assert_eq!(
+            compare(&sample, substituted.as_bytes(), &mut out, &mut errors)?,
+            ExitCode::FAILURE
+        );
+        assert!(out.ends_with(b"total\tlines 2\tdisagreements 0\tkinds 1\n"));
+        assert!(String::from_utf8_lossy(&errors).contains("stream SHA-256"));
+
+        let wrong_counts = Population { counts: &[("clo", 1), ("ids", 1)], ..sample };
+        assert_eq!(
+            compare(&wrong_counts, original.as_bytes(), io::sink(), io::sink())?,
+            ExitCode::FAILURE
+        );
+        Ok(())
+    }
+
+    #[test]
     fn refuses_oversized_rows_and_propagates_short_writes() -> io::Result<()> {
         let mut errors = Vec::new();
         let row = vec![b'x'; MAX_ROW as usize + 1];
-        assert_eq!(compare(&row[..], io::sink(), &mut errors)?, ExitCode::FAILURE);
+        assert_eq!(compare(&EXPECTED, &row[..], io::sink(), &mut errors)?, ExitCode::FAILURE);
         assert!(String::from_utf8_lossy(&errors).contains("65536"));
-        let error = compare(&b"sat\trP\t11\n"[..], &mut [0_u8; 3][..], io::sink()).unwrap_err();
+        let error =
+            compare(&EXPECTED, &b"sat\trP\t11\n"[..], &mut [0_u8; 3][..], io::sink()).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::WriteZero);
         Ok(())
     }

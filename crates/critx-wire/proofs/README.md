@@ -8,9 +8,32 @@ Lean checked [153 named theorems and 82 examples](results/lean.tsv). Rust agreed
 
 ## Source bindings
 
-Run `sha256sum -c crates/critx-wire/proofs/results/inputs.sha256` from the repository root to compare your checkout with the verified inputs. The [manifest](results/inputs.sha256) binds the Rust sources, embedded schemas, proof roots, Lean model, generator, driver, runner, manifests, locks and tool pins. Its SHA-256 is `ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff`.
+The [frozen manifest](results/inputs.sha256) identifies the inputs to the recorded Wire Kani and Lean proof runs. The Kani and job tables give its SHA-256 in `inputs_sha256` (`ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff`). Each Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs.
 
-The Kani, job and agreement tables identify this manifest in `inputs_sha256`. Each Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs. The Rust–Lean comparison is a separate test.
+The [agreement table](results/agreement.tsv) identifies [`replay-inputs.sha256`](replay-inputs.sha256) in `inputs_sha256` and the generated comparison stream in `stream_sha256`. The replay covers the Lean 4.33.0 build and Rust comparison.
+
+The frozen Wire Kani run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof. The `kani::cover!` witnesses added to [`custody.rs`](../src/kernel/custody.rs) and [`bounded.rs`](../src/bounded.rs) in the replay inputs have no recorded Kani receipt in 0.4.0.
+
+The manifests list the same paths. These 21 files differ by SHA-256.
+
+| Directory | Changed files |
+| --- | --- |
+| Repository root | `Cargo.lock`, `Cargo.toml`, `proof-tools.toml` |
+| `crates/critx-wire/src` | `bounded.rs`, `error.rs`, `json.rs`, `kernel/custody.rs`, `lib.rs`, `native.rs` |
+| `crates/critx-wire/proofs/agreement` | `Cargo.lock`, `Cargo.toml`, `src/main.rs` |
+| `crates/critx-wire/proofs/kani` | `Cargo.lock`, `Cargo.toml` |
+| `crates/critx-wire/proofs/lean` | `Conformance.lean` |
+| `crates/critx-wire/proofs/primitives/wire-ascii` | `Cargo.lock`, `Cargo.toml` |
+| `crates/critx-wire/proofs/primitives/wire-harness` | `Cargo.lock`, `Cargo.toml` |
+| `crates/critx-wire/proofs/primitives/wire-root` | `Cargo.lock`, `Cargo.toml` |
+
+CI checks the replay manifest against the checkout. From the repository root, reproduce it on standard output and list the changed paths in manifest order.
+
+```sh
+cut -c67- crates/critx-wire/proofs/results/inputs.sha256 | xargs sha256sum
+paste crates/critx-wire/proofs/results/inputs.sha256 crates/critx-wire/proofs/replay-inputs.sha256 |
+  awk '$2 != $4 { exit 1 } $1 != $3 { print $2 }'
+```
 
 ## Reproduce from a checkout
 
@@ -26,7 +49,7 @@ cargo install --locked cargo-nextest --version 0.9.143
 cargo --config net.offline=false fetch --locked
 ```
 
-Allow space for the pinned toolchains, registry cache, build outputs, and the 129 MB agreement case file; [jobs.tsv](results/jobs.tsv) lists wall time and peak memory for each Kani selection.
+Allow space for the pinned toolchains, registry cache, build outputs, and the 130 MB agreement case file; [jobs.tsv](results/jobs.tsv) lists wall time and peak memory for each Kani selection.
 
 Fetch the locked dependencies in the five proof workspaces, which use relative path dependencies and need no registry override:
 
@@ -40,7 +63,7 @@ mkdir -p "$RUN/log" "$RUN/lean/WireRevision" "$RUN/tmp"
 export CARGO_TARGET_DIR="$RUN/target" CARGO_BUILD_BUILD_DIR="$RUN/target/kani"
 export TMPDIR="$RUN/tmp" CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=8 RAYON_NUM_THREADS=8
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 RUST_TEST_THREADS=4
-sha256sum -c "$P/results/inputs.sha256"
+sha256sum -c "$P/replay-inputs.sha256"
 ```
 
 ### Kani
@@ -99,9 +122,13 @@ With `P` and `RUN` set as above:
 (cd "$P/agreement" && timeout 1800s cargo run --release --locked --offline -- "$RUN/cases.tsv")
 ```
 
-The agreement driver reads UTF-8 rows of `kind`, `input` and `expected`, separated by tabs, with at most 65,536 bytes per row including its line ending. It writes the per-kind counts and totals to stdout, grouping unrecognized kinds under `unknown`. Check stderr for line numbers and the first 20 disagreements. Exit 0 means every row in a nonempty table agreed. Exit 1 means a disagreement, malformed row or empty table. Exit 2 means misuse, unreadable input (including invalid UTF-8) or failed output. `--help` and `--version` print to stdout and exit 0.
+The [driver](agreement/src/main.rs) reads UTF-8 rows of `kind`, `input` and `expected`, separated by tabs, with at most 65,536 bytes per row including its line ending. It writes counts and disagreements by kind to stdout and reports up to 20 disagreements with line numbers on stderr. Exit 0 requires agreement on every row, the exact counts for all 30 kinds and the SHA-256 of the entire stream, including row order and line endings. Exit 1 indicates a mismatch, malformed row or incomplete table. Exit 2 indicates misuse, unreadable input or failed output. `--help` and `--version` print to stdout and exit 0.
 
-Each Lean invocation uses an 8192 MB Lean memory limit; allow 8192 MiB for the Rust job. The audit records each named theorem's trusted axioms in `lean.tsv`, and none depends on `sorryAx`. The generator produces a 129,228,121-byte `cases.tsv` with SHA-256 `4792bc06ea3e5241fe567dc9cd25d771ce584d6c2a6e0d67e54059c2e8cf5c5f`, and the driver compares rejections alongside successes. Complete enumeration of a listed finite universe does not exhaust the larger Rust domain, and no Lean theorem, including `request_cannot_widen`, establishes a Rust refinement, packet-reader, or cryptographic property.
+The [generator](lean/Conformance.lean) emits 1,982,450 rows in a 129,714,045-byte `cases.tsv` with SHA-256 `78c7122d73eaeb4419b57cefcaf415f884198dd2dd4cac19d3b2b1ff84b23e44`. The digest detects a repeated success in place of a refusal even when every remaining row agrees and the counts match.
+
+For closure (`clo`), incremental examination (`inc`) and public disclosure (`pcl`), each result records the refusal class or the checked count and ordered `index=id` pairs. Lean resolves the first matching ID and maps each checked occurrence to the first identical table row. Rust enumerates the membership bitmap in table order. Two rows with the same ID retain distinct indices.
+
+Each Lean invocation uses an 8192 MB memory limit. Allow 8192 MiB for the Rust job. The audit lists the trusted axioms of each named theorem in `lean.tsv`. None depends on `sorryAx`. Agreement transfers model results only over the enumerated inputs and compared outputs. Packet adapters, other Rust inputs and cryptographic properties lie outside that scope.
 
 ## Rust domains
 

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.instrumentation-equivalence/1",
+  "$comment": "The reader also checks byte limits, duplicate decoded keys, integer spellings, binding agreement, inventory exclusion, distinct artifact keys and digests, and distinct trace keys.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "revision", "instrumentation_kind", "environment", "inventory",
+               "uninstrumented_artifact", "instrumented_artifact", "stimulus_corpus",
+               "uninstrumented_trace", "instrumented_trace", "isolation", "authority"],
+  "properties": {
+    "format": {"const": "critx.instrumentation-equivalence/1"},
+    "id": {"$ref": "#/$defs/id"},
+    "revision": {"$ref": "#/$defs/positive"},
+    "environment": {"$ref": "#/$defs/environment"},
+    "required_environment": {"$ref": "#/$defs/environment"},
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "byte_len", "sha256", "format"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/u64"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "format": {"const": "critx.inventory/1"}
+      }
+    },
+    "instrumentation_kind": {"enum": ["coverage", "tracing", "sanitizer", "assertion_probes", "profiling"]},
+    "uninstrumented_artifact": {"$ref": "#/$defs/bytes"},
+    "instrumented_artifact": {"$ref": "#/$defs/bytes"},
+    "stimulus_corpus": {"$ref": "#/$defs/bytes"},
+    "uninstrumented_trace": {"$ref": "#/$defs/bytes"},
+    "instrumented_trace": {"$ref": "#/$defs/bytes"},
+    "isolation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shared_mutable_control_state", "allocates_in_control_loop", "probe_sink"],
+      "properties": {
+        "shared_mutable_control_state": {"const": false},
+        "allocates_in_control_loop": {"const": false},
+        "probe_sink": {"enum": ["ring_buffer", "separate_uart", "host_file", "disabled_in_release"]}
+      }
+    },
+    "timing_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deadline_us", "max_overhead_us", "require_instrumented_within_deadline"],
+      "properties": {
+        "deadline_us": {"$ref": "#/$defs/positive"},
+        "max_overhead_us": {"$ref": "#/$defs/u64"},
+        "require_instrumented_within_deadline": {"type": "boolean"}
+      }
+    },
+    "requirement_ids": {"$ref": "#/$defs/requirements"},
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_wcet_established", "certified", "authorized"],
+      "properties": {
+        "target_wcet_established": {"const": false},
+        "certified": {"const": false},
+        "authorized": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "environment": {"enum": ["sil_simulation", "hil_bench", "embedded_target"]},
+    "id": {
+      "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+(?![\\s\\S])",
+      "not": {"enum": [".", ".."]}
+    },
+    "requirements": {
+      "type": "array", "maxItems": 256, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "u64": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "positive": {"$ref": "#/$defs/u64", "minimum": 1},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "key": {
+      "type": "string",
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*(?![\\s\\S])"
+    },
+    "bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "byte_len", "sha256"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/u64"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    }
+  }
+}

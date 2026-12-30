@@ -8,6 +8,27 @@ use crate::{MAX_IDENTIFIER_BYTES, MAX_REFERENCE_BYTES, WireError};
 // serde_json refuses this decoded key at the start of any object in a RawValue.
 pub(crate) const RAW_VALUE_KEY: &str = "$serde_json::private::RawValue";
 
+// A unit variant's normal Serde representation also admits {"word": null}.
+// Bind both directions to the same spelling and require a JSON string.
+macro_rules! string_enum {
+    ($(#[$attr:meta])* pub enum $name:ident { $($variant:ident => $word:literal),+ $(,)? }) => {
+        $(#[$attr])*
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+        pub enum $name { $(#[serde(rename = $word)] $variant),+ }
+
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                let word = <String as serde::Deserialize>::deserialize(d)?;
+                match word.as_str() {
+                    $($word => Ok(Self::$variant),)+
+                    _ => Err(serde::de::Error::unknown_variant(&word, &[$($word),+])),
+                }
+            }
+        }
+    };
+}
+pub(crate) use string_enum;
+
 /// Serialize any serde value to deterministic, recursively key-sorted JSON bytes.
 ///
 /// The function only defines representation. It does not validate a domain

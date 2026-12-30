@@ -1,0 +1,453 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.repo-graph/2",
+  "$comment": "The reader also checks UTF-8 byte lengths, lexical integers, strict set ordering, aggregate bounds and relationships.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "workspace_id",
+    "manifest_sha256",
+    "include_roots",
+    "complete",
+    "omitted_sources",
+    "nodes",
+    "edges",
+    "targets",
+    "inputs",
+    "unresolved",
+    "authority_boundary"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx.repo-graph/2"
+    },
+    "workspace_id": {
+      "$ref": "#/$defs/id"
+    },
+    "manifest_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "include_roots": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/key"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "omitted_sources": {
+      "type": "array",
+      "maxItems": 16384,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/key"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "maxItems": 32768,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/graphNode"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "maxItems": 131072,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/graphEdge"
+      }
+    },
+    "targets": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/buildTarget"
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "maxItems": 131072,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/inputBinding"
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "maxItems": 16384,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/unresolvedInput"
+      }
+    },
+    "authority_boundary": {
+      "$ref": "#/$defs/authority"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128}(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128})*$",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "nodeKind": {
+      "type": "string",
+      "enum": [
+        "asset",
+        "contract",
+        "gsn_goal",
+        "gsn_solution",
+        "module",
+        "package",
+        "requirement",
+        "target",
+        "test"
+      ]
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "u64": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "byte_len",
+        "sha256"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "byte_len": {
+          "$ref": "#/$defs/u64"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "line": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "symbolEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "line"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "kind": {
+          "$ref": "#/$defs/label"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        }
+      }
+    },
+    "graphNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "symbols"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/nodeKind"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "source": {
+          "$ref": "#/$defs/bytes"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        },
+        "language": {
+          "$ref": "#/$defs/label"
+        },
+        "package": {
+          "$ref": "#/$defs/id"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "symbols": {
+          "type": "array",
+          "maxItems": 4096,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/symbolEntry"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "asset",
+                  "contract",
+                  "module",
+                  "package"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "source"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "target"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source": false
+            }
+          }
+        }
+      ]
+    },
+    "edgeKind": {
+      "type": "string",
+      "enum": [
+        "contains",
+        "depends_on",
+        "evidences_goal",
+        "implements_requirement",
+        "imports",
+        "verifies_requirement"
+      ]
+    },
+    "graphEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/edgeKind"
+        },
+        "detail": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "targetScope": {
+      "type": "string",
+      "enum": [
+        "bench",
+        "bin",
+        "build_script",
+        "doc",
+        "gate",
+        "lib",
+        "test"
+      ]
+    },
+    "buildTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "scope",
+        "triple",
+        "features",
+        "default_features",
+        "profile"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "package": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/label"
+        },
+        "scope": {
+          "$ref": "#/$defs/targetScope"
+        },
+        "triple": {
+          "$ref": "#/$defs/label"
+        },
+        "features": {
+          "type": "array",
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/label"
+          }
+        },
+        "default_features": {
+          "type": "boolean"
+        },
+        "entry": {
+          "$ref": "#/$defs/id"
+        },
+        "profile": {
+          "$ref": "#/$defs/label"
+        }
+      }
+    },
+    "inputKind": {
+      "type": "string",
+      "enum": [
+        "build_read",
+        "catalog",
+        "embed",
+        "fixture",
+        "path_module",
+        "policy",
+        "rerun_if_changed",
+        "runtime",
+        "source",
+        "template",
+        "workspace_config"
+      ]
+    },
+    "inputBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "source_id",
+        "kind"
+      ],
+      "properties": {
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "source_id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "$ref": "#/$defs/inputKind"
+        },
+        "site_id": {
+          "$ref": "#/$defs/id"
+        },
+        "line": {
+          "$ref": "#/$defs/line"
+        }
+      }
+    },
+    "gapKind": {
+      "type": "string",
+      "enum": [
+        "ambiguous",
+        "dynamic",
+        "missing",
+        "unowned",
+        "unsupported"
+      ]
+    },
+    "unresolvedInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "reason"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reason": {
+          "$ref": "#/$defs/gapKind"
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain_acceptance",
+        "release_authorized"
+      ],
+      "properties": {
+        "domain_acceptance": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        }
+      }
+    }
+  }
+}

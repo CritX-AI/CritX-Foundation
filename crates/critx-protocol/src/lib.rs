@@ -1,8 +1,17 @@
 //! Shared protocol record readers. A checked shape grants no authority.
+pub mod add;
 pub mod checks;
 mod codec;
+pub mod contracts;
 mod edges;
+pub mod equivalence;
+mod evidence;
+pub mod formal;
+pub use formal::{MeasurementEnvironment, OutcomeClass};
+pub mod measurement;
 mod model;
+pub mod repo_brief;
+pub mod repo_graph;
 #[cfg(feature = "review")]
 #[cfg_attr(
     test,
@@ -14,20 +23,14 @@ mod model;
 )]
 pub mod review;
 mod rules;
+pub mod span;
 mod validate;
+pub mod verification;
 pub use codec::{decode, encode};
 pub use critx_wire::{Action, Code, Refusal};
 pub use edges::{EdgeRef, FieldRole, references};
 pub use model::*;
 pub use validate::{BindingViews, BoundEdge, Checked, ResolvedProfile, ViewId, validate};
-#[cfg_attr(
-    test,
-    expect(
-        dead_code_pub_in_binary,
-        unused_attributes,
-        reason = "J-FALSE-POSITIVE: rustc honors this libtest-only API expectation but diagnoses its scope"
-    )
-)]
 pub type P<T> = Result<T, Refusal>;
 
 pub use critx_wire::Format;
@@ -59,11 +62,13 @@ static LIFECYCLE: std::sync::LazyLock<[Format; 7]> = std::sync::LazyLock::new(||
     ]
 });
 
-/// Only implemented foundation record readers. Reader IDs and runtime names are not records.
+/// Wire and Protocol schemas, including contracts examined by Workflow and CERT.
+/// Registration supplies the schema and its digest. Select each reader explicitly.
 pub fn formats() -> impl Iterator<Item = &'static Format> {
     critx_wire::formats()
         .chain(std::iter::once(&*PROOF))
         .chain(LIFECYCLE.iter())
+        .chain(contracts::SHARED.iter())
 }
 
 pub(crate) const RELEASE_PROFILE_KEY: &str = ".critx/installed/profiles/release/1.0.0.json";
@@ -132,8 +137,6 @@ pub const REFERENCE_FORMATS: &[(&str, &str)] = &[
     ("regen.requirement-set/1", "regen-core"),
     ("regen.outputs/1", "regen-core"),
     ("regen.glossary/1", "regen-render"),
-    ("critx.examination/1", "critx-cert"),
-    ("critx-cert-policy/1", "critx-cert"),
     ("critx.runner/1", "critx-runners"),
     ("critx.native-test.lab-enrollment/1", "critx-runners"),
     ("critx.package-verification/1", "critx-runners"),
@@ -141,8 +144,6 @@ pub const REFERENCE_FORMATS: &[(&str, &str)] = &[
     ("critx.release-train/2", "critx-workflow"),
     ("critx.release-description/1", "critx-workflow"),
     ("critx.delegation-run/1", "critx-workflow"),
-    ("critx.assurance-case/2", "critx-workflow"),
-    ("critx.assurance-set/1", "critx-workflow"),
     ("critx.assurance-set-refresh/1", "critx-workflow"),
     ("critx-signed-release/1", "critx-workflow"),
     ("critx-signed-release/2", "critx-workflow"),

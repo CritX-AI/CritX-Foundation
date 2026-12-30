@@ -3,11 +3,11 @@
   "case": {
     "id": "critx-foundation",
     "title": "CritX Foundation assurance case",
-    "subject": "Original byte bindings, flat inventories and record decoding in critx-wire and critx-protocol",
+    "subject": "Original bindings, bounded decoders, shared schemas, repository evidence and lifecycle decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 7,
-      "predecessor_sha256": "sha256:10f4111d55a168cce0b701caf93f62afa74b895ddf203deaf7ad807d1f29accc"
+      "number": 19,
+      "predecessor_sha256": "sha256:08245824a325520d09ba8a0948be032a73a1c0688c7ef61f94cdc7986aca7f83"
     },
     "modules": []
   },
@@ -15,24 +15,60 @@
     {
       "id": "G1",
       "kind": "goal",
-      "statement": "Foundation lets consumers independently check the same original bytes.",
-      "status": "in_progress",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
-    },
-    {
-      "id": "C1",
-      "kind": "context",
-      "statement": "CERT checks Workflow bindings without rerunning the producer. The tools share critx-wire and the critx-protocol review reader; they are not independent implementations.",
+      "claim_kind": "design_goal",
+      "statement": "Foundation binds originals by key, length and SHA-256, bounds decoding and checks lifecycle, repository and evidence records against shared contracts without granting authority. Its requirements trace to Rust modules and verification functions.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
     },
     {
+      "id": "C1",
+      "kind": "context",
+      "statement": "CERT can examine Workflow bindings offline. Both use Foundation readers. For whole-inventory closure the examiner checks every expected body against an independently selected inventory, requires Match for each row and excludes unlisted members. Shared readers alone cannot establish independence.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "cites": [
+        {
+          "path": "crates/critx-wire/src/json.rs",
+          "sha256": "sha256:a8e23d15208dc7c9ad42152f3aceba20bd9e1a2ae593c2cfb141ccb4a5e2d0c8"
+        },
+        {
+          "path": "crates/critx-protocol/src/validate.rs",
+          "sha256": "sha256:b9f460d1a70e9dab9225718e6f108fb9ce9538ea6f1d9bc357b70844b57331be"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "kind": "context",
+      "statement": "The Wire Kani receipt covers the inputs in the frozen results/inputs.sha256. Lean–Rust agreement covers the enumerated inputs and compared outputs under replay-inputs.sha256. Protocol evidence describes 12 Kani harnesses with 40 cover sites and 4 finite comparisons. Protocol execution and downstream qualification require separate evidence. Target qualification, domain acceptance and AoU-5 publication are separate decisions.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "cites": [
+        {
+          "path": "crates/critx-wire/proofs/results/inputs.sha256",
+          "sha256": "sha256:ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff"
+        },
+        {
+          "path": "crates/critx-wire/proofs/replay-inputs.sha256",
+          "sha256": "sha256:c2544178c5db90476e7d625b8c582b3a43b1b3bda18fefe901e5e33dacfe66df"
+        },
+        {
+          "path": "crates/critx-wire/proofs/lean/Conformance.lean",
+          "sha256": "sha256:eebfab9aa87760ef35d2e58aa57bc40070e954fcf11b7839853b93bdfbf63446"
+        },
+        {
+          "path": "crates/critx-wire/proofs/agreement/src/main.rs",
+          "sha256": "sha256:1c5a1db8dda41c624e58ae0b6f645b849c388f6830eda1038e21900bc0ac73ef"
+        }
+      ]
+    },
+    {
       "id": "A1",
       "kind": "assumption",
-      "statement": "A trusted caller fixes the expected binding, view, readers and limits independently of the input. The caller selects review requirements independently of the saved review.",
+      "statement": "The trusted caller independently selects views, bindings, readers, budgets, policy, review units, gates, tools and replay obligations. The examiner establishes reviewer independence, scan completeness, observation provenance, environment, probe isolation and stimulus coverage. Replay facts concern one invocation. Digest comparisons assume SHA-256 collision resistance.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
@@ -40,33 +76,33 @@
     {
       "id": "S1",
       "kind": "strategy",
-      "statement": "Check the binding rules and compare each tool with outcomes fixed independently of the shared readers.",
-      "status": "in_progress",
+      "statement": "Check original identity (G8), bounded decoding and handoffs (G9), cross-view and kernel decisions (G10) and requirement traceability (G20) separately.",
+      "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
     },
     {
       "id": "G8",
       "kind": "goal",
-      "statement": "A bound inventory fixes which originals to check in one view. Digest comparison assumes SHA-256 collision resistance.",
+      "claim_kind": "design_goal",
+      "statement": "An inventory binds each logical key to an original length and SHA-256 in one view. Distinct originals can have the same canonical JSON value.",
       "status": "supported",
       "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
+      "uninstantiated": false
     },
     {
       "id": "G2",
       "kind": "goal",
-      "statement": "Bindings specify the exact logical key, length and SHA-256 of raw bytes.",
+      "claim_kind": "design_goal",
+      "statement": "Inventory verification checks strict key order and reports a body status for each listed key using the original length and SHA-256.",
       "status": "supported",
       "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
+      "uninstantiated": false
     },
     {
       "id": "Sn1",
       "kind": "solution",
-      "statement": "ArtifactSet checks length and SHA-256 at the exact key. Binding a RecordRef does not select a decoder.",
+      "statement": "ArtifactSet checks byte length and SHA-256 at the exact logical key, and binding a RecordRef never selects a decoder implicitly.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -79,26 +115,9 @@
       }
     },
     {
-      "id": "G3",
-      "kind": "goal",
-      "statement": "Wire requires strict key order. A successful inventory check returns one status per listed file.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
-    },
-    {
-      "id": "C2",
-      "kind": "context",
-      "statement": "A replacement can match its own inventory. Callers must inspect every row and credit only Match. For an exact package, they must also reject unlisted files.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false
-    },
-    {
       "id": "Sn2",
       "kind": "solution",
-      "statement": "verify_inventory binds and validates the manifest before reading bodies. Ok can contain both MissingBody and BindingMismatch rows.",
+      "statement": "verify_inventory validates the manifest and strict key order before reading bodies, returning per-key Match, MissingBody, and BindingMismatch statuses.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -111,150 +130,18 @@
       }
     },
     {
-      "id": "G9",
-      "kind": "goal",
-      "statement": "The reader design separates bounded decoding from trust decisions.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
-    },
-    {
-      "id": "G4",
-      "kind": "goal",
-      "statement": "Readers limit bytes, depth, nodes, entries and decoded string size per JSON document. They check the selected format or native header.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
-    },
-    {
-      "id": "Sn3",
-      "kind": "solution",
-      "statement": "Lifecycle decoding refuses an unexpected format without fallback.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-protocol/src/codec.rs",
-        "sha256": "sha256:e7c59039efae50e6ad3966171be25d6641adfc5e18c5572eb9e6f1bad2df999f",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
-      "id": "Sn4",
-      "kind": "solution",
-      "statement": "Wire caps header and payload sizes and checks the pinned schema.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-wire/src/native.rs",
-        "sha256": "sha256:d6632788d15a7dc9dba51c2d02a5a08a4011bedcaaf8080038e75c9277f53f18",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
-      "id": "Sn11",
-      "kind": "solution",
-      "statement": "Wire counts keys as nodes and rejects duplicate decoded keys and trailing values. Each read starts a fresh node budget unless the caller passes the remaining count.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-wire/src/bounded.rs",
-        "sha256": "sha256:f35ac9f6373c46a5f3cf962953155aed12e53ad6007c755c63dc925ba6f2b850",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
-      "id": "G5",
-      "kind": "goal",
-      "statement": "Pins name signers. A receipt proves neither identity nor execution.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
-    },
-    {
-      "id": "Sn5",
-      "kind": "solution",
-      "statement": "Each packet attestation pin specifies a signer, role and class.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-wire/schemas/trust-pins.schema.json",
-        "sha256": "sha256:3198ee88b9465ebf80cb13c9907fe8a8e942458ec71c6e6a6c0db50a988d6aee",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
-      "id": "Sn6",
-      "kind": "solution",
-      "statement": "The test constructs a Proved receipt without running a proof tool.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-protocol/tests/check_contracts.rs",
-        "sha256": "sha256:1a711dcec3e33267334c7cd95963417dad5cabdbca8060b5059d1fb9646db4ce",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
-      "id": "Sn12",
-      "kind": "solution",
-      "statement": "Header checks leave the producer field untrusted and unauthenticated.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-wire/src/native.rs",
-        "sha256": "sha256:d6632788d15a7dc9dba51c2d02a5a08a4011bedcaaf8080038e75c9277f53f18",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
-      "id": "Sn13",
-      "kind": "solution",
-      "statement": "Native decoding checks the typed receipt and matches its ID to the header. It neither runs the proof tool nor establishes the theorem.",
-      "status": "supported",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "evidence": {
-        "path": "crates/critx-protocol/src/checks/records.rs",
-        "sha256": "sha256:94a6ee4642e3cc970d13ce12971df39c2fb4dafddbae1c3ebe70d1dd0fc1854f",
-        "kind": "design",
-        "dimension": "evidence_linked",
-        "class": "design_record"
-      }
-    },
-    {
       "id": "G6",
       "kind": "goal",
-      "statement": "Equal canonical JSON does not identify the original bytes.",
+      "claim_kind": "design_goal",
+      "statement": "Equal canonical JSON does not merge distinct byte bindings. A repeated digest cannot supply a missing body at another key.",
       "status": "supported",
       "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "design_goal"
+      "uninstantiated": false
     },
     {
       "id": "Sn7",
       "kind": "solution",
-      "statement": "The literal fixture adds spaces after the string \"a\".",
+      "statement": "The 19-byte literal golden fixture encodes the string \"a\" followed by trailing spaces.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -269,7 +156,7 @@
     {
       "id": "Sn8",
       "kind": "solution",
-      "statement": "The escaped fixture uses a Unicode escape for the same character.",
+      "statement": "The 19-byte escaped golden fixture represents the same JSON value with a Unicode escape.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -284,7 +171,7 @@
     {
       "id": "Sn9",
       "kind": "solution",
-      "statement": "The inventory gives the two 19-byte files different SHA-256 digests.",
+      "statement": "The golden inventory records distinct SHA-256 digests for the two equal-length, equal-value JSON originals.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -299,183 +186,1618 @@
     {
       "id": "Sn10",
       "kind": "solution",
-      "statement": "The test expects one encoding and BindingMismatch for swapped digests.",
+      "statement": "Consumer tests verify swapped-digest BindingMismatch and confirm that a two-key duplicate-digest inventory with only the first file present returns Match and MissingBody.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
       "evidence": {
         "path": "fixtures/consumer/src/lib.rs",
-        "sha256": "sha256:63195fae8db0ff950f0696ec318b94e5aa17b7e2a94fca022965b107e25f0450",
+        "sha256": "sha256:2e4f7b1f6646f4a07dfe37d257b5eb829847d7451dd2512132058154e899557f",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
       }
     },
     {
-      "id": "G7",
+      "id": "G9",
       "kind": "goal",
-      "statement": "Both tools accept each bound fixture and reject each same-key swap.",
-      "status": "not_run",
-      "undeveloped": true,
+      "claim_kind": "design_goal",
+      "statement": "Foundation bounds decoding and keeps schema registration, repository observations, authored declarations and technical outcomes separate from trust and authority decisions.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "G4",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "Decoders enforce byte, depth, node, container and string limits and reject duplicate keys and trailing values. Lifecycle diagnostics escape producer names. Standalone evidence readers restrict pointers to known fields and array indices.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn3",
+      "kind": "solution",
+      "statement": "The lifecycle codec selects one of seven formats and escapes ~ and / in decoded member names, including unexpected fields. It counts compact bytes and repository nodes for constructed records.",
+      "status": "supported",
+      "undeveloped": false,
       "uninstantiated": false,
-      "claim_kind": "observed"
+      "evidence": {
+        "path": "crates/critx-protocol/src/codec.rs",
+        "sha256": "sha256:3663800ffbe7e2c2d9a6698ec360eae01014304460711111bfdfe9421b97a03e",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn4",
+      "kind": "solution",
+      "statement": "Wire requires the native format string, caps header and payload bytes separately and checks the caller's kind, schema, release and capabilities.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-wire/src/native.rs",
+        "sha256": "sha256:05b78bdfea8d946efd74d1f58904657895e2e1aab3d4ea35b0b4ac054ac4e9f5",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn11",
+      "kind": "solution",
+      "statement": "Wire charges keys and values against the shared node budget and rejects duplicate decoded keys and trailing values. Record parsers stop the pointer at the first key excluded by the supplied field filter.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-wire/src/bounded.rs",
+        "sha256": "sha256:595bdc352baf0221b6d61ada9f562d90f7697b11514cd21a3cecd8c86e384111",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "G5",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "Trust pins identify signers and roles. Proof receipts describe the tool, inputs and reported disposition. Header and payload checks establish structural consistency.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn5",
+      "kind": "solution",
+      "statement": "The trust-pins schema requires explicit signer, role, and class declarations for packet attestations.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-wire/schemas/trust-pins.schema.json",
+        "sha256": "sha256:3198ee88b9465ebf80cb13c9907fe8a8e942458ec71c6e6a6c0db50a988d6aee",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn6",
+      "kind": "solution",
+      "statement": "Tests construct a Proved receipt without running a prover. They accept all four disposition strings and reject singleton objects for the native format and proof disposition.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/check_contracts.rs",
+        "sha256": "sha256:0f4e6d3ad682b4a4c334a88608254bcfcfb8cf75e3dc6c76acac669031cf0f3b",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn13",
+      "kind": "solution",
+      "statement": "The typed proof reader checks receipt relationships, requires a string disposition and matches the payload ID to the native record ID.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/checks/records.rs",
+        "sha256": "sha256:e8b19d343ca17233196f147d81c39bc7853c06b3434445bfaaff9f12857e00c2",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "G21",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The FND-06 reader admits critx.add-bundle/2 within 1 MiB. It enforces ordered gates, consistent coverage counts, deferral notes, a single original per key and false authority flags. A graph-impact pass requires nonempty full counts and no stale overlay notes. A challenge pass requires no unresolved challenges.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn17",
+      "kind": "solution",
+      "statement": "AddBundle checks graph v2, optional overlay v1, policy and gate references. It rejects role collisions and any true authority flag.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/add.rs",
+        "sha256": "sha256:a4ae2823e2fd32de6e7e4947f9c042c5ac399a085a4f8e0fd5632ebb7329c257",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn18",
+      "kind": "solution",
+      "statement": "The closed ADD v2 schema requires a positive revision, graph v2, 1 to 64 gates and two false authority flags. It constrains the overlay reference and stale_overlay_notes.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/add-bundle.schema.json",
+        "sha256": "sha256:ecc971e38a8c7c649a05dbed1128d810a8f0442b6fa03b3576bbc6ec45409149",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn19",
+      "kind": "solution",
+      "statement": "The tests reject mixed versions, conflicting bindings, true authority flags and passes with empty, partial or stale trace counts. They also check evidence for recipes, measurements and paired builds.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/add_bundle.rs",
+        "sha256": "sha256:b61f4cc37eafbd1fc3f93fb63cf67f4a9f5e5d94071d264b6ea1186a895bdd96",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn20",
+      "kind": "solution",
+      "statement": "Seven references in the ADD v2 fixture identify five originals. The graph-impact gate cites the graph and two sources. Both authority flags are false.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/golden/add-bundle.json",
+        "sha256": "sha256:2eb6d5534f8ead34ad129cbd4371c3784643187f630eaff7d1298f702e17ee2e",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "CG5",
+      "kind": "goal",
+      "claim_kind": "hypothesis",
+      "statement": "The ADD reader admits a bundle asserting domain acceptance or release authorization.",
+      "status": "challenged",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "defeated": true
+    },
+    {
+      "id": "G22",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The FND-07 reader limits a verification recipe to 1 MiB and each container to 1,024 entries. It checks tool and artifact declarations and rejects claims of execution, certification or authorization. Replay requires all five observations to pass.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn25",
+      "kind": "solution",
+      "statement": "VerificationRecipe checks tool pins, formal obligations and the combined input and recorded-output count. Replay requires intact inputs, the pinned tool, successful completion, met formal obligations and matching output.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/verification.rs",
+        "sha256": "sha256:d773a70ee08059a243725d9ae5ace4315d2860f107e715617b966af074132127",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn26",
+      "kind": "solution",
+      "statement": "The closed Draft 2020-12 schema requires the inventory format, step and tool fields, formal obligations for model checking and proving, and three false authority flags.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/verification-recipe.schema.json",
+        "sha256": "sha256:72141ad2ea7a4b933c35451467fef0b739f3d15f7b410ef17a140dc8d5a14615",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn27",
+      "kind": "solution",
+      "statement": "Tests stop oversized containers before typed decoding, reject missing pins, conflicting bindings and true or absent authority flags, and exercise all 32 replay inputs and an equal-length report substitution.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/verification_recipe.rs",
+        "sha256": "sha256:a038cff046a9406f1f539b771dc79236980b3a46a66f00c5eaddd7ba81b90809",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn28",
+      "kind": "solution",
+      "statement": "The external overlay fixture declares C, C++ and Rust steps, separates the recorded CTest report from its replay destination and sets the three authority flags to false.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/golden/verification-recipe.json",
+        "sha256": "sha256:d473a8b0e0d7b5e9c676789fc65d50ced046a2f47fa1983325935c2ef27381ae",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "CG6",
+      "kind": "goal",
+      "statement": "The recipe reader admits a declaration asserting execution, certification or authorization.",
+      "status": "challenged",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "claim_kind": "hypothesis",
+      "defeated": true
+    },
+    {
+      "id": "S3",
+      "kind": "strategy",
+      "statement": "Check what a campaign declares separately from what paired executions demonstrate. For each reader, compare the closed schema and a canonical declaration with the validation paths and tests that change one field at a time.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "G23",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The FND-08 reader bounds critx.target-measurement/1 declarations to 1 MiB, reconciles original bindings and enforces channel budgets with decimal scales. It exposes an unmet environment minimum and refuses asserted target qualification, certification or authorization.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn29",
+      "kind": "solution",
+      "statement": "TargetMeasurement checks unique channel IDs, column roles, positive sample counts and ordered limits. Sample conversion uses checked signed integer arithmetic.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/measurement.rs",
+        "sha256": "sha256:5cddf79d5f0ae61942677ff115a78820b0f767fc2bbe07e4de2b35e011a1cecc",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn30",
+      "kind": "solution",
+      "statement": "The closed schema requires provenance, stream fields, one to 128 channel budgets with at least one bound, one of ten decimal scales and three false authority flags.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/target-measurement.schema.json",
+        "sha256": "sha256:dbfa5fb674c640f12f6e49f80c04974c36dbe8b20c57299f4c30cc39a56b57b9",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn31",
+      "kind": "solution",
+      "statement": "The tests change or omit each authority flag, vary bindings and column roles, check each environment pair and exercise signed endpoints, excess precision and overflow.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/target_measurement.rs",
+        "sha256": "sha256:1111804956977b82b4d09f1de603eac61c82ca545bfb689a73ea52eaeab03536",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn32",
+      "kind": "solution",
+      "statement": "The canonical bench declaration binds an image, stimulus and sample stream and declares the response budget and three false authority fields.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/golden/target-measurement.json",
+        "sha256": "sha256:3caf506b3b0e75af7434de7700790eb1e70b7eaed43aeda68e6619b229529449",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "CG7",
+      "kind": "goal",
+      "statement": "The measurement reader admits a campaign asserting target qualification, certification or authorization.",
+      "status": "challenged",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "claim_kind": "hypothesis",
+      "defeated": true
+    },
+    {
+      "id": "G24",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The FND-09 reader bounds critx.instrumentation-equivalence/1 declarations to 1 MiB, requires distinct builds and trace keys, and rejects declared probe interference or authority. Bounded trace comparison separates functional observations from timing and probe counts.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn33",
+      "kind": "solution",
+      "statement": "InstrumentationEquivalence requires distinct build keys and digests, distinct trace keys and both isolation flags clear. Each JSONL stream admits up to 4,096 stimulus IDs in 4 MiB. Functional comparison covers six behavioral fields.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/equivalence.rs",
+        "sha256": "sha256:57118923a9c50199cef727261a45f29b0e19546a38c61858e89dd6034853e12c",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn34",
+      "kind": "solution",
+      "statement": "The closed schema requires both builds, the stimulus corpus, both traces and probe isolation. It fixes both interference flags and all three authority flags to false.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/instrumentation-equivalence.schema.json",
+        "sha256": "sha256:69ad5a26389f786becb7dfb488474f30ead23f3db5656d5609e4fabddfb2833f",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn35",
+      "kind": "solution",
+      "statement": "The tests substitute a build or trace, change each isolation or authority flag, check stream limits and duplicate IDs, and vary every functional field independently of elapsed time and probe count.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/instrumentation_equivalence.rs",
+        "sha256": "sha256:0bed1eccff57a24a5e69a0b7d64e5664639a7d35507dfac4bf9c8d691960cb4c",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn36",
+      "kind": "solution",
+      "statement": "The canonical declaration binds two regulator builds to the same stimulus corpus, with separate traces, a ring buffer and a deadline and overhead budget.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/golden/instrumentation-equivalence.json",
+        "sha256": "sha256:21ebe8ab5aa9bce2867c91e8b854fd4aa291ec3dcfaf4bd54f10b347d57be7b1",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "CG8",
+      "kind": "goal",
+      "statement": "The equivalence reader admits one binary as both builds, declared probe interference or an assertion of target worst-case execution time, certification or authorization.",
+      "status": "challenged",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "claim_kind": "hypothesis",
+      "defeated": true
+    },
+    {
+      "id": "Sn37",
+      "kind": "solution",
+      "statement": "The shared reader clamps parser limits and filters diagnostic fields before decoding one tree. Private visitors reject positional arrays, unknown fields and nulls for omitted options. Enum tokens require strings. The binding index rejects conflicting lengths, digests and roles.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/evidence.rs",
+        "sha256": "sha256:4497993beaf29c0f8c2c7b1a448f358cc18a00b6184756216b7b5fbf0e01905f",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
     },
     {
       "id": "G10",
       "kind": "goal",
-      "statement": "Tests and proofs cover the stated bounds on the selected build.",
-      "status": "in_progress",
+      "claim_kind": "design_goal",
+      "statement": "The Wire kernels, lifecycle and review checks, Protocol decisions and repository joins enforce the stated bounds on supplied records and observations.",
+      "status": "supported",
       "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "G11",
-      "kind": "goal",
-      "statement": "Linux, Windows and macOS agree on the expected canonical bytes. Cases include both fixtures, signed zero, exponents and rounded integers with and without arbitrary_precision.",
-      "status": "not_run",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "G12",
-      "kind": "goal",
-      "statement": "Boundary tests and fuzzing cover each parser at and over its limits. Lifecycle validation shares one node budget across linked profiles. Refusals name the exhausted limit.",
-      "status": "not_run",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
+      "uninstantiated": false
     },
     {
       "id": "G13",
       "kind": "goal",
-      "statement": "For ASCII inputs through 257 bytes with label \"field\", validate_reference accepts exactly the nonempty strings of at most 256 bytes over A-Za-z0-9-_. plus :/@+= and preserves their length. The Kani proof composes the validator and bounded-text checks.",
-      "status": "not_run",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
+      "claim_kind": "design_goal",
+      "statement": "Kani checked ASCII reference validation through 257 bytes with label \"field\". Rust matched Lean on the pinned comparison stream. Closure results preserve the checked count and each table index and ID, or the refusal class.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
     },
     {
-      "id": "G14",
-      "kind": "goal",
-      "statement": "Tests distinguish selected scan subjects from reported coverage and omissions, and discovery inputs from test reports.",
-      "status": "not_run",
-      "undeveloped": true,
+      "id": "Sn21",
+      "kind": "solution",
+      "statement": "The Wire Kani receipt records acceptance of exactly the nonempty ASCII references through 256 bytes over A–Z, a–z, 0–9 and -_.:/@+=, with length preserved.",
+      "status": "supported",
+      "undeveloped": false,
       "uninstantiated": false,
-      "claim_kind": "observed"
+      "evidence": {
+        "path": "crates/critx-wire/proofs/results/kani-wire-ascii-proved.json",
+        "sha256": "sha256:ea592701e252581df42bb8200d737206768ee8ac63b4333b24d60c7d5edea5c6",
+        "kind": "formal",
+        "dimension": "formally_proved",
+        "class": "technical_check",
+        "property": "validate_reference accepts valid ASCII reference strings up to 256 bytes and rejects out-of-range inputs through 257 bytes."
+      }
     },
     {
-      "id": "G15",
-      "kind": "goal",
-      "statement": "Both tools distinguish manifest refusal from member failures. For one valid inventory they report missing, changed and matching files by key.",
-      "status": "not_run",
-      "undeveloped": true,
+      "id": "Sn22",
+      "kind": "solution",
+      "statement": "Rust and Lean agreed on 1,982,450 vectors across 30 kinds. For clo, inc and pcl, Lean maps checked rows to their first identical table positions. Rust enumerates its bitmap in index order. The driver pins each kind's count and the full stream SHA-256 78c7122d73eaeb4419b57cefcaf415f884198dd2dd4cac19d3b2b1ff84b23e44.",
+      "status": "supported",
+      "undeveloped": false,
       "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "G16",
-      "kind": "goal",
-      "statement": "With requirements set independently of the review, both tools flag omitted units. An edit outside the quote makes the old judgment stale. Another run by the same reviewer yields no route witness.",
-      "status": "not_run",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "G17",
-      "kind": "goal",
-      "statement": "Lifecycle validation requires the baseline and compares the selected attempt's output with delivery at the same key.",
-      "status": "not_run",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "G18",
-      "kind": "goal",
-      "statement": "Affected Kani checks use current sources, features and locks. Rust matches Lean on the enumerated cases, including refusals.",
-      "status": "not_run",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
+      "evidence": {
+        "path": "crates/critx-wire/proofs/results/agreement.tsv",
+        "sha256": "sha256:8eed1143dafd7fcfb0d7778ba4c532311abfef3f8b09cd93cf4c3df2d32947ee",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
     },
     {
       "id": "G19",
       "kind": "goal",
-      "statement": "Both tools require every listed file to match before reporting a full inventory match. Neither credits a missing or stale judgment on a required unit.",
-      "status": "challenged",
-      "undeveloped": false,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "CG2",
-      "kind": "goal",
-      "statement": "Hypothesis: Workflow or CERT credits the whole inventory despite a MissingBody row. Two keys name identical bytes; only the first file is present.",
-      "status": "planned",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "CG4",
-      "kind": "goal",
-      "statement": "Hypothesis: Workflow or CERT counts two required units on one file as judged. The review lists both, records one judgment and has no waiver.",
-      "status": "planned",
-      "undeveloped": true,
-      "uninstantiated": false,
-      "claim_kind": "observed"
-    },
-    {
-      "id": "C3",
-      "kind": "context",
-      "statement": "This case binds only design records. Wire reports the checks for G13 and G18 separately in kani.tsv and agreement.tsv under crates/critx-wire/proofs/results. Those checks exclude the Protocol review reader.",
+      "claim_kind": "design_goal",
+      "statement": "Lifecycle validation checks baseline originals, snapshot membership of selected references and agreement between selected outputs and delivery. Review reports coverage per required unit. A route witness binds a current judgment to its exact origin, run, admission and receipt.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
+    },
+    {
+      "id": "Sn14",
+      "kind": "solution",
+      "statement": "Review tests distinguish MissingUnit, NeverJudged, Stale and Waived. An equal-length edit outside the quoted span breaks the original binding. A judgment on one unit leaves another unit on the same file unjudged.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/review.rs",
+        "sha256": "sha256:e91b560045dab974d57867001ce1dbc6f209d5c5694d60818cfc89ea24696fb5",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn23",
+      "kind": "solution",
+      "statement": "Lifecycle tests refuse a missing baseline and a selected attempt whose output differs from delivery at the same key. An identical snapshot member at a different key cannot replace the promoted plan's candidate.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/lifecycle.rs",
+        "sha256": "sha256:75ed0a4ff0f674907dda7d86070fbda42e39f9d17eb461fc3e712cbf23899b9c",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn24",
+      "kind": "solution",
+      "statement": "Route tests require the exact run, separately pinned admission and receipt, source inventory and supporting answer. Substituting another run by the same reviewer yields AnotherRun. A clean witness preserves another origin's blocker.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/review_route.rs",
+        "sha256": "sha256:260501e224aad1760840f5a04773f6f2766f3891b5f628d08d90c127a2001bcc",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "G20",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The 10 Foundation requirement groups identify implementing Rust modules. Each of the 41 criteria names verification functions that match the corresponding Rust tags.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn15",
+      "kind": "solution",
+      "statement": "The requirements list modules by group and verification functions and strengths by criterion. FND-05 includes validate. FND-05-3 names the test for the promoted plan's candidate key.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "docs/requirements.md",
+        "sha256": "sha256:19180a580373af8c868cf5d2d6afc42a4581461d0b8a301396bc93abd18ea931",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn16",
+      "kind": "solution",
+      "statement": "The checker compares group lists with Implements tags and Wire mappings, and criterion lists with Verifies tags on tests and Kani harnesses. It checks contiguous IDs and strengths. Assessing each shall clause against the checks remains a review judgment.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "ci/check_trace.py",
+        "sha256": "sha256:8fc93e7a15e82ac55cff388992054df3bf66941c777c10f0157e9743c4b7d492",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "G25",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The registry pins 30 schemas, including five shared record contracts and seven standalone evidence formats. Reader selection remains explicit.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn38",
+      "kind": "solution",
+      "statement": "The registry combines Wire and Protocol schemas. Reference-only names remain outside the registered set.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/lib.rs",
+        "sha256": "sha256:cc9e6e218624535bb14c7dc2dc3b0c58fc1c629fbae246a296bab244e70b2681",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn39",
+      "kind": "solution",
+      "statement": "The shared catalog identifies the owner and packaged bytes for 12 schemas including the graph, overlay, brief and ADD v2.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/contracts.rs",
+        "sha256": "sha256:dcd6b00e2b0ff18403e05b99a61ed00e413a1dcc94d1e0defe6a4586503f32b6",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn40",
+      "kind": "solution",
+      "statement": "The policy schema closes criteria and metric sources. Named parameters and equality operands may hold arbitrary JSON.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/policy.schema.json",
+        "sha256": "sha256:9471e8501aa9709d9cc759156a407bf824e9f2aa4073e78f0d8776ffd0e386a2",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn41",
+      "kind": "solution",
+      "statement": "The discovery contract records a producer, suites, their status and named cases with an explicit ignored flag.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/test-discovery.schema.json",
+        "sha256": "sha256:ef1f50cdfe4fd70f07fc687cf898dcb95f247e4a189c269f197f833ce269e536",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn42",
+      "kind": "solution",
+      "statement": "The case schema distinguishes revision and predecessor, goals, evidence, challenges, citations and confidence arguments. Declared authority flags must be false.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/assurance-case.schema.json",
+        "sha256": "sha256:3122337822c2b8172b90219b9352e34313b89b5a571f42a29c424a2fb351e3d5",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn43",
+      "kind": "solution",
+      "statement": "Each set member identifies its case and binds an original by key, length and SHA-256.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/assurance-set.schema.json",
+        "sha256": "sha256:fa778e024a7c337e932d0ff947aeec61b6c8a536e49fc2e78e2eaa10ff573655",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn44",
+      "kind": "solution",
+      "statement": "The examination schema fixes the record and obligation fields while allowing reader-specific entries in options.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/examination.schema.json",
+        "sha256": "sha256:1026bed012c42696ea9a464b24249f88194766de1aeec8da12fb1c3a66f74b9c",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn45",
+      "kind": "solution",
+      "statement": "The inventory pins SHA-256 digests for all 30 registered schemas.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/golden/schemas.json",
+        "sha256": "sha256:4251cba95a7db8f7b70eac4f5df88e5ac660c4c72debd0d9e6f0a6778be250a2",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn46",
+      "kind": "solution",
+      "statement": "Schema tests compare the digest inventory, exercise optional fields and nested closure, and reject singleton objects for string tokens. They distinguish JSON value checks from integer spelling, duplicate-key checks and lifecycle dispatch.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/schema_agreement.rs",
+        "sha256": "sha256:9431c66102df02beff8ea797b85fe2a9c4057cafa1375adf193062f2356da488",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "G26",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "Protocol decisions preserve the authority boundary, order representable decimal shifts and distinguish failures from missing observations. Bounded repository decisions check span arithmetic, annotation status and trace closure over supplied observations.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn47",
+      "kind": "solution",
+      "statement": "The 10 harnesses and 35 cover sites in formal.rs address authority, environment, decimal scaling, channel limits, timing and parity, exact span ends, stale-count increments and the graph-impact predicate. The latter takes set equalities as inputs.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/formal.rs",
+        "sha256": "sha256:a11f50278c0fda63e0cdc1eea9218dd4afa3d4ac3fcc9349068ed2cc835d3237",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn48",
+      "kind": "solution",
+      "statement": "The 4 finite-table agreement tests in formal_agreement.rs specify independent expectations for gate and replay combinations, environment order, inclusive bounds and scaled products. Paired rows address equal and distinct digests, functional divergence, missing times, both deadline policies and widened overhead arithmetic.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/formal_agreement.rs",
+        "sha256": "sha256:cf2cf8d2458730ba95fa9918015e5c792f1c6f391704bbd4b9385067db6adfd5",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "G27",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The policy, test discovery, assurance case, assurance set and examination schemas close their record objects. Policy parameters and examination reader options are extensible maps.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "G28",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "FND-10 keeps authored declarations separate from observations, bounds the graph join and citations and computes distinct coverage and note freshness. A brief describes the selected snapshot and gaps without granting trace or authority credit.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "G29",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "Repository readers bound record shapes and citation work. Briefs require a baseline for both listed and omitted deltas. Citations bind bounded byte intervals.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "G30",
+      "kind": "goal",
+      "claim_kind": "design_goal",
+      "statement": "The graph v2, overlay v1 and brief v1 schemas close the record and nested row objects, including overlay citations. Each requires domain_acceptance and release_authorized to be false.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false
+    },
+    {
+      "id": "Sn49",
+      "kind": "solution",
+      "statement": "The observed graph checks semantic edge identity, endpoint kinds, original bindings and target rows. Different verification sources can cite the same requirement. The overlay checks IDs, membership, ordered declarations and citation limits.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/repo_graph.rs",
+        "sha256": "sha256:4c4749cda033fd8834be19aa4210915f6cacf657418300fdf40b5ce2e45812a9",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn50",
+      "kind": "solution",
+      "statement": "The join checks workspace identity, expansions, endpoints and containment depth. Only observed implementation and verification edges contribute distinct requirements. Missing targets and stale bindings count once per note.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/repo_graph/resolve.rs",
+        "sha256": "sha256:e57a0041b13a137e05f4678b97e4cb5a34a868dfdcc1e5b33f07abe08c22b691",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn51",
+      "kind": "solution",
+      "statement": "RepoBrief requires locked offline builds and checks any declared guard for both resource limits. Without a baseline it rejects entries and omission counts for opened, resolved and newly_stale.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/repo_brief.rs",
+        "sha256": "sha256:c03d953eb99e355a8998099d38c375df9b630cc1d82db9b064b9497ff1ca4085",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn52",
+      "kind": "solution",
+      "statement": "A span checks unsigned addition, machine-width conversion, end of source and the digest of the specified slice. The batch rejects repeated ranges and work over 64 MiB.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/src/span.rs",
+        "sha256": "sha256:c2c887d64ab19fdfcc7733220c9601eedab62c652646f0a36cb497fe22b5d5ec",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn53",
+      "kind": "solution",
+      "statement": "The tests add a second verification edge to a covered requirement while leaving another uncovered. Closure fails. Other cases exercise missing endpoints, changed digests, cycles, shared budgets and cross-chunk citations.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/repository.rs",
+        "sha256": "sha256:54eb2844ab35c3937d4d39f4ef47b6826650ed6b851b225e1e12a10e8b7da131",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn54",
+      "kind": "solution",
+      "statement": "Boundary tests exercise raw and canonical sizes, JSON budgets, collection totals, expansion, byte widths, guard combinations, delta omissions with and without a baseline, range work and refusal locations.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/tests/repository_bounds.rs",
+        "sha256": "sha256:b8fe6b5d5ba60ffccde603f551ec7053151f7d58c42c0df95b40d90ed3b0c7fe",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn55",
+      "kind": "solution",
+      "statement": "The graph schema bounds observation rows and source bindings and requires the graph v2 format and false authority flags.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/repo-graph.schema.json",
+        "sha256": "sha256:32741b4f9fac2d71f3f26d96cd54bb91505c38b2371635e3985b464034e62841",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn56",
+      "kind": "solution",
+      "statement": "The overlay schema closes subsystem, annotation, link, input and untagged citation objects. It bounds citation lengths and requires false authority flags.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/repo-graph-overlay.schema.json",
+        "sha256": "sha256:3a8291eae99d26a78b79dfae90c1ad58ac741a25924bc571bb4d725ed0f1a624",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "Sn57",
+      "kind": "solution",
+      "statement": "The brief schema bounds section counts and tree identities, fixes the build profile, groups guard fields and requires false authority flags.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/schemas/repo-brief.schema.json",
+        "sha256": "sha256:c7e04ea92888ffd0a20f53f6580efbdfce565fdce3906b71e5867a4994a7792e",
+        "kind": "design",
+        "dimension": "evidence_linked",
+        "class": "design_record"
+      }
+    },
+    {
+      "id": "CG9",
+      "kind": "goal",
+      "claim_kind": "hypothesis",
+      "statement": "Repeated verification edges or an authored declaration could inflate a count enough to pass graph impact while one requirement has no observed verification.",
+      "status": "challenged",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "defeated": true
     }
   ],
   "links": [
-    { "id": "L-1", "kind": "in_context_of", "from": "G1", "to": "C1" },
-    { "id": "L-2", "kind": "in_context_of", "from": "G1", "to": "A1" },
-    { "id": "L-3", "kind": "supported_by", "from": "G1", "to": "S1" },
-    { "id": "L-4", "kind": "supported_by", "from": "G8", "to": "G2" },
-    { "id": "L-5", "kind": "supported_by", "from": "G8", "to": "G3" },
-    { "id": "L-6", "kind": "supported_by", "from": "G9", "to": "G4" },
-    { "id": "L-7", "kind": "supported_by", "from": "G9", "to": "G5" },
-    { "id": "L-8", "kind": "supported_by", "from": "G8", "to": "G6" },
-    { "id": "L-9", "kind": "supported_by", "from": "S1", "to": "G7" },
-    { "id": "L-10", "kind": "supported_by", "from": "G2", "to": "Sn1" },
-    { "id": "L-11", "kind": "in_context_of", "from": "G3", "to": "C2" },
-    { "id": "L-12", "kind": "supported_by", "from": "G3", "to": "Sn2" },
-    { "id": "L-13", "kind": "supported_by", "from": "G4", "to": "Sn3" },
-    { "id": "L-14", "kind": "supported_by", "from": "G4", "to": "Sn4" },
-    { "id": "L-15", "kind": "supported_by", "from": "G5", "to": "Sn12" },
-    { "id": "L-16", "kind": "supported_by", "from": "G5", "to": "Sn5" },
-    { "id": "L-17", "kind": "supported_by", "from": "G5", "to": "Sn6" },
-    { "id": "L-18", "kind": "supported_by", "from": "G6", "to": "Sn7" },
-    { "id": "L-19", "kind": "supported_by", "from": "G6", "to": "Sn8" },
-    { "id": "L-20", "kind": "supported_by", "from": "G6", "to": "Sn9" },
-    { "id": "L-21", "kind": "supported_by", "from": "G6", "to": "Sn10" },
-    { "id": "L-22", "kind": "in_context_of", "from": "S1", "to": "C3" },
-    { "id": "L-23", "kind": "supported_by", "from": "G4", "to": "Sn11" },
-    { "id": "L-24", "kind": "supported_by", "from": "G5", "to": "Sn13" },
-    { "id": "L-25", "kind": "supported_by", "from": "S1", "to": "G8" },
-    { "id": "L-26", "kind": "supported_by", "from": "S1", "to": "G9" },
-    { "id": "L-27", "kind": "supported_by", "from": "S1", "to": "G10" },
-    { "id": "L-28", "kind": "supported_by", "from": "G10", "to": "G11" },
-    { "id": "L-29", "kind": "supported_by", "from": "G10", "to": "G12" },
-    { "id": "L-30", "kind": "supported_by", "from": "G10", "to": "G13" },
-    { "id": "L-31", "kind": "supported_by", "from": "G10", "to": "G14" },
-    { "id": "L-32", "kind": "supported_by", "from": "G19", "to": "G15" },
-    { "id": "L-33", "kind": "supported_by", "from": "G19", "to": "G16" },
-    { "id": "L-34", "kind": "supported_by", "from": "G10", "to": "G17" },
-    { "id": "L-35", "kind": "supported_by", "from": "G10", "to": "G18" },
-    { "id": "L-37", "kind": "challenges", "from": "CG2", "to": "G19" },
-    { "id": "L-39", "kind": "challenges", "from": "CG4", "to": "G19" },
-    { "id": "L-41", "kind": "supported_by", "from": "S1", "to": "G19" }
+    {
+      "id": "L-1",
+      "kind": "in_context_of",
+      "from": "G1",
+      "to": "C1"
+    },
+    {
+      "id": "L-2",
+      "kind": "in_context_of",
+      "from": "G1",
+      "to": "A1"
+    },
+    {
+      "id": "L-3",
+      "kind": "supported_by",
+      "from": "G1",
+      "to": "S1"
+    },
+    {
+      "id": "L-4",
+      "kind": "in_context_of",
+      "from": "S1",
+      "to": "C3"
+    },
+    {
+      "id": "L-5",
+      "kind": "supported_by",
+      "from": "S1",
+      "to": "G8"
+    },
+    {
+      "id": "L-6",
+      "kind": "supported_by",
+      "from": "S1",
+      "to": "G9"
+    },
+    {
+      "id": "L-7",
+      "kind": "supported_by",
+      "from": "S1",
+      "to": "G10"
+    },
+    {
+      "id": "L-8",
+      "kind": "supported_by",
+      "from": "S1",
+      "to": "G20"
+    },
+    {
+      "id": "L-9",
+      "kind": "supported_by",
+      "from": "G8",
+      "to": "G2"
+    },
+    {
+      "id": "L-10",
+      "kind": "supported_by",
+      "from": "G8",
+      "to": "G6"
+    },
+    {
+      "id": "L-11",
+      "kind": "supported_by",
+      "from": "G2",
+      "to": "Sn1"
+    },
+    {
+      "id": "L-12",
+      "kind": "supported_by",
+      "from": "G2",
+      "to": "Sn2"
+    },
+    {
+      "id": "L-13",
+      "kind": "supported_by",
+      "from": "G6",
+      "to": "Sn7"
+    },
+    {
+      "id": "L-14",
+      "kind": "supported_by",
+      "from": "G6",
+      "to": "Sn8"
+    },
+    {
+      "id": "L-15",
+      "kind": "supported_by",
+      "from": "G6",
+      "to": "Sn9"
+    },
+    {
+      "id": "L-16",
+      "kind": "supported_by",
+      "from": "G6",
+      "to": "Sn10"
+    },
+    {
+      "id": "L-17",
+      "kind": "supported_by",
+      "from": "G9",
+      "to": "G4"
+    },
+    {
+      "id": "L-18",
+      "kind": "supported_by",
+      "from": "G9",
+      "to": "G5"
+    },
+    {
+      "id": "L-19",
+      "kind": "supported_by",
+      "from": "G9",
+      "to": "G21"
+    },
+    {
+      "id": "L-20",
+      "kind": "supported_by",
+      "from": "G4",
+      "to": "Sn3"
+    },
+    {
+      "id": "L-21",
+      "kind": "supported_by",
+      "from": "G4",
+      "to": "Sn4"
+    },
+    {
+      "id": "L-22",
+      "kind": "supported_by",
+      "from": "G4",
+      "to": "Sn11"
+    },
+    {
+      "id": "L-23",
+      "kind": "supported_by",
+      "from": "G5",
+      "to": "Sn5"
+    },
+    {
+      "id": "L-24",
+      "kind": "supported_by",
+      "from": "G5",
+      "to": "Sn6"
+    },
+    {
+      "id": "L-25",
+      "kind": "supported_by",
+      "from": "G5",
+      "to": "Sn13"
+    },
+    {
+      "id": "L-26",
+      "kind": "in_context_of",
+      "from": "G21",
+      "to": "A1"
+    },
+    {
+      "id": "L-27",
+      "kind": "supported_by",
+      "from": "G21",
+      "to": "Sn17"
+    },
+    {
+      "id": "L-28",
+      "kind": "supported_by",
+      "from": "G21",
+      "to": "Sn18"
+    },
+    {
+      "id": "L-29",
+      "kind": "supported_by",
+      "from": "G21",
+      "to": "Sn19"
+    },
+    {
+      "id": "L-30",
+      "kind": "supported_by",
+      "from": "G21",
+      "to": "Sn20"
+    },
+    {
+      "id": "L-31",
+      "kind": "challenges",
+      "from": "CG5",
+      "to": "G21"
+    },
+    {
+      "id": "L-32",
+      "kind": "supported_by",
+      "from": "CG5",
+      "to": "Sn20"
+    },
+    {
+      "id": "L-33",
+      "kind": "challenges",
+      "from": "Sn19",
+      "to": "CG5"
+    },
+    {
+      "id": "L-34",
+      "kind": "supported_by",
+      "from": "G10",
+      "to": "G13"
+    },
+    {
+      "id": "L-35",
+      "kind": "supported_by",
+      "from": "G10",
+      "to": "G19"
+    },
+    {
+      "id": "L-36",
+      "kind": "supported_by",
+      "from": "G13",
+      "to": "Sn21"
+    },
+    {
+      "id": "L-37",
+      "kind": "supported_by",
+      "from": "G13",
+      "to": "Sn22"
+    },
+    {
+      "id": "L-39",
+      "kind": "supported_by",
+      "from": "G19",
+      "to": "Sn14"
+    },
+    {
+      "id": "L-40",
+      "kind": "supported_by",
+      "from": "G19",
+      "to": "Sn23"
+    },
+    {
+      "id": "L-41",
+      "kind": "supported_by",
+      "from": "G19",
+      "to": "Sn24"
+    },
+    {
+      "id": "L-42",
+      "kind": "supported_by",
+      "from": "G20",
+      "to": "Sn15"
+    },
+    {
+      "id": "L-43",
+      "kind": "supported_by",
+      "from": "G20",
+      "to": "Sn16"
+    },
+    {
+      "id": "L-44",
+      "kind": "supported_by",
+      "from": "G9",
+      "to": "G22"
+    },
+    {
+      "id": "L-45",
+      "kind": "in_context_of",
+      "from": "G22",
+      "to": "A1"
+    },
+    {
+      "id": "L-46",
+      "kind": "supported_by",
+      "from": "G22",
+      "to": "Sn25"
+    },
+    {
+      "id": "L-47",
+      "kind": "supported_by",
+      "from": "G22",
+      "to": "Sn26"
+    },
+    {
+      "id": "L-48",
+      "kind": "supported_by",
+      "from": "G22",
+      "to": "Sn27"
+    },
+    {
+      "id": "L-49",
+      "kind": "supported_by",
+      "from": "G22",
+      "to": "Sn28"
+    },
+    {
+      "id": "L-50",
+      "kind": "challenges",
+      "from": "CG6",
+      "to": "G22"
+    },
+    {
+      "id": "L-51",
+      "kind": "supported_by",
+      "from": "CG6",
+      "to": "Sn28"
+    },
+    {
+      "id": "L-52",
+      "kind": "challenges",
+      "from": "Sn27",
+      "to": "CG6"
+    },
+    {
+      "id": "L-53",
+      "kind": "supported_by",
+      "from": "G9",
+      "to": "S3"
+    },
+    {
+      "id": "L-54",
+      "kind": "supported_by",
+      "from": "S3",
+      "to": "G23"
+    },
+    {
+      "id": "L-55",
+      "kind": "in_context_of",
+      "from": "G23",
+      "to": "A1"
+    },
+    {
+      "id": "L-56",
+      "kind": "supported_by",
+      "from": "G23",
+      "to": "Sn29"
+    },
+    {
+      "id": "L-57",
+      "kind": "supported_by",
+      "from": "G23",
+      "to": "Sn30"
+    },
+    {
+      "id": "L-58",
+      "kind": "supported_by",
+      "from": "G23",
+      "to": "Sn31"
+    },
+    {
+      "id": "L-59",
+      "kind": "supported_by",
+      "from": "G23",
+      "to": "Sn32"
+    },
+    {
+      "id": "L-60",
+      "kind": "supported_by",
+      "from": "G23",
+      "to": "Sn37"
+    },
+    {
+      "id": "L-61",
+      "kind": "challenges",
+      "from": "CG7",
+      "to": "G23"
+    },
+    {
+      "id": "L-62",
+      "kind": "supported_by",
+      "from": "CG7",
+      "to": "Sn32"
+    },
+    {
+      "id": "L-63",
+      "kind": "challenges",
+      "from": "Sn31",
+      "to": "CG7"
+    },
+    {
+      "id": "L-64",
+      "kind": "supported_by",
+      "from": "S3",
+      "to": "G24"
+    },
+    {
+      "id": "L-65",
+      "kind": "in_context_of",
+      "from": "G24",
+      "to": "A1"
+    },
+    {
+      "id": "L-66",
+      "kind": "supported_by",
+      "from": "G24",
+      "to": "Sn33"
+    },
+    {
+      "id": "L-67",
+      "kind": "supported_by",
+      "from": "G24",
+      "to": "Sn34"
+    },
+    {
+      "id": "L-68",
+      "kind": "supported_by",
+      "from": "G24",
+      "to": "Sn35"
+    },
+    {
+      "id": "L-69",
+      "kind": "supported_by",
+      "from": "G24",
+      "to": "Sn36"
+    },
+    {
+      "id": "L-70",
+      "kind": "supported_by",
+      "from": "G24",
+      "to": "Sn37"
+    },
+    {
+      "id": "L-71",
+      "kind": "challenges",
+      "from": "CG8",
+      "to": "G24"
+    },
+    {
+      "id": "L-72",
+      "kind": "supported_by",
+      "from": "CG8",
+      "to": "Sn36"
+    },
+    {
+      "id": "L-73",
+      "kind": "challenges",
+      "from": "Sn35",
+      "to": "CG8"
+    },
+    {
+      "id": "L-74",
+      "kind": "supported_by",
+      "from": "G21",
+      "to": "Sn37"
+    },
+    {
+      "id": "L-75",
+      "kind": "supported_by",
+      "from": "G22",
+      "to": "Sn37"
+    },
+    {
+      "id": "L-76",
+      "kind": "supported_by",
+      "from": "G9",
+      "to": "G25"
+    },
+    {
+      "id": "L-77",
+      "kind": "supported_by",
+      "from": "G25",
+      "to": "Sn38"
+    },
+    {
+      "id": "L-78",
+      "kind": "supported_by",
+      "from": "G25",
+      "to": "Sn39"
+    },
+    {
+      "id": "L-79",
+      "kind": "supported_by",
+      "from": "G27",
+      "to": "Sn40"
+    },
+    {
+      "id": "L-80",
+      "kind": "supported_by",
+      "from": "G27",
+      "to": "Sn41"
+    },
+    {
+      "id": "L-81",
+      "kind": "supported_by",
+      "from": "G27",
+      "to": "Sn42"
+    },
+    {
+      "id": "L-82",
+      "kind": "supported_by",
+      "from": "G27",
+      "to": "Sn43"
+    },
+    {
+      "id": "L-83",
+      "kind": "supported_by",
+      "from": "G27",
+      "to": "Sn44"
+    },
+    {
+      "id": "L-84",
+      "kind": "supported_by",
+      "from": "G25",
+      "to": "Sn45"
+    },
+    {
+      "id": "L-85",
+      "kind": "supported_by",
+      "from": "G25",
+      "to": "Sn46"
+    },
+    {
+      "id": "L-86",
+      "kind": "supported_by",
+      "from": "G10",
+      "to": "G26"
+    },
+    {
+      "id": "L-87",
+      "kind": "supported_by",
+      "from": "G26",
+      "to": "Sn47"
+    },
+    {
+      "id": "L-88",
+      "kind": "supported_by",
+      "from": "G26",
+      "to": "Sn48"
+    },
+    {
+      "id": "L-89",
+      "kind": "supported_by",
+      "from": "G25",
+      "to": "G27"
+    },
+    {
+      "id": "L-90",
+      "kind": "supported_by",
+      "from": "G10",
+      "to": "G28"
+    },
+    {
+      "id": "L-91",
+      "kind": "supported_by",
+      "from": "G28",
+      "to": "G29"
+    },
+    {
+      "id": "L-92",
+      "kind": "supported_by",
+      "from": "G25",
+      "to": "G30"
+    },
+    {
+      "id": "L-93",
+      "kind": "in_context_of",
+      "from": "G28",
+      "to": "A1"
+    },
+    {
+      "id": "L-94",
+      "kind": "supported_by",
+      "from": "G28",
+      "to": "Sn49"
+    },
+    {
+      "id": "L-95",
+      "kind": "supported_by",
+      "from": "G28",
+      "to": "Sn50"
+    },
+    {
+      "id": "L-96",
+      "kind": "supported_by",
+      "from": "G29",
+      "to": "Sn51"
+    },
+    {
+      "id": "L-97",
+      "kind": "supported_by",
+      "from": "G29",
+      "to": "Sn52"
+    },
+    {
+      "id": "L-98",
+      "kind": "supported_by",
+      "from": "G28",
+      "to": "Sn53"
+    },
+    {
+      "id": "L-99",
+      "kind": "supported_by",
+      "from": "G29",
+      "to": "Sn54"
+    },
+    {
+      "id": "L-100",
+      "kind": "supported_by",
+      "from": "G30",
+      "to": "Sn55"
+    },
+    {
+      "id": "L-101",
+      "kind": "supported_by",
+      "from": "G30",
+      "to": "Sn56"
+    },
+    {
+      "id": "L-102",
+      "kind": "supported_by",
+      "from": "G30",
+      "to": "Sn57"
+    },
+    {
+      "id": "L-103",
+      "kind": "supported_by",
+      "from": "G29",
+      "to": "Sn37"
+    },
+    {
+      "id": "L-104",
+      "kind": "challenges",
+      "from": "CG9",
+      "to": "G28"
+    },
+    {
+      "id": "L-105",
+      "kind": "supported_by",
+      "from": "CG9",
+      "to": "Sn49"
+    },
+    {
+      "id": "L-106",
+      "kind": "challenges",
+      "from": "Sn53",
+      "to": "CG9"
+    },
+    {
+      "id": "L-107",
+      "kind": "supported_by",
+      "from": "G4",
+      "to": "Sn37"
+    }
   ],
   "authority_boundary": {
     "domain_acceptance": false,

@@ -1,4 +1,5 @@
 //! Typed lifecycle documents. Implements: FND-05.
+use crate::evidence::{closed_object, present};
 use critx_wire::{Bytes, Key, RecordRef, Sha256Hex};
 use serde::{Deserialize, Deserializer, Serialize, de};
 use serde_json::Value;
@@ -8,28 +9,11 @@ use std::{collections::BTreeMap, num::NonZeroU64};
 // distinguish an omitted optional field from a present field of the wrong type (null).
 macro_rules! object {
     ($name:ident { $($k:ident: $t:ty),* $(,)? } { $($o:ident: $u:ty),* $(,)? }) => {
-        #[derive(Clone, Debug, PartialEq, Serialize)]
-        pub struct $name {
-            $(pub $k: $t,)*
-            $(#[serde(skip_serializing_if="Option::is_none")] pub $o: Option<$u>,)*
-        }
-        impl<'de> Deserialize<'de> for $name {
-            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self,D::Error> {
-                struct Object;
-                impl<'de> de::Visitor<'de> for Object {
-                    type Value = $name;
-                    fn expecting(&self,f: &mut std::fmt::Formatter<'_>)->std::fmt::Result { f.write_str("an object") }
-                    fn visit_map<A: de::MapAccess<'de>>(self, map:A)->Result<$name,A::Error>{
-                        #[derive(Deserialize)] #[serde(deny_unknown_fields)]
-                        struct Fields {
-                            $($k: $t,)*
-                            $(#[serde(default,deserialize_with="present")] $o: Option<$u>,)*
-                        }
-                        let Fields { $($k,)* $($o,)* } = Fields::deserialize(de::value::MapAccessDeserializer::new(map))?;
-                        Ok($name { $($k,)* $($o,)* })
-                    }
-                }
-                d.deserialize_map(Object)
+        closed_object! {
+            plain pub struct $name {
+                $(pub $k: $t,)*
+                $(#[serde(default, deserialize_with="present", skip_serializing_if="Option::is_none")]
+                  pub $o: Option<$u>,)*
             }
         }
         #[cfg(test)]
@@ -39,9 +23,6 @@ macro_rules! object {
             }
         }
     };
-}
-fn present<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T>, D::Error> {
-    T::deserialize(d).map(Some)
 }
 macro_rules! vocab {
     ($name:ident { $($v:ident = $s:literal),+ }) => {

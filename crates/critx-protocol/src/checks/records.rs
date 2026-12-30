@@ -1,6 +1,6 @@
-use crate::{Code, P, Refusal};
+use crate::{Code, P, Refusal, codec::record_shape_error, evidence::closed_object};
 use critx_wire::{Digest, JsonLimits, canonical_json_bytes, parse_record_json};
-use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
+use serde::{Deserialize, Deserializer};
 use std::collections::BTreeSet;
 
 #[cfg_attr(
@@ -53,66 +53,10 @@ fn field(s: &str) -> bool {
     )
 }
 
-// Serde reports decoded map names, including unexpected ones. Only schema field
-// names and array indices may escape into a public JSON pointer.
-fn proof_shape_error(error: &serde_path_to_error::Error<serde_json::Error>) -> Refusal {
-    use serde_path_to_error::Segment;
-    let mut pointer = String::new();
-    for part in error.path() {
-        match part {
-            Segment::Map { key } if field(key) => {
-                pointer.push('/');
-                pointer.push_str(key);
-            }
-            Segment::Seq { index } => {
-                use std::fmt::Write;
-                let _ = write!(pointer, "/{index}");
-            }
-            _ => break,
-        }
-    }
-    // A missing required member has no input segment in serde's path.
-    let message = error.inner().to_string();
-    if let Some(name) = message
-        .strip_prefix("missing field `")
-        .and_then(|s| s.strip_suffix('`'))
-        .filter(|s| field(s))
-    {
-        pointer.push('/');
-        pointer.push_str(name);
-    }
-    invalid(&pointer)
-}
 fn nullable<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
     Option::deserialize(d)
 }
 
-// Serde normally also accepts positional arrays for structs. The published proof shapes
-// are objects at *every* nesting level, including objects inside lists.
-macro_rules! object_codec {
-    ($ty:ident) => {
-        impl<'de> Deserialize<'de> for $ty {
-            fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-                struct Object;
-                impl<'de> de::Visitor<'de> for Object {
-                    type Value = $ty;
-                    fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                        f.write_str("a proof receipt object")
-                    }
-                    fn visit_map<A: de::MapAccess<'de>>(self, map: A) -> Result<$ty, A::Error> {
-                        $ty::deserialize(de::value::MapAccessDeserializer::new(map))
-                    }
-                }
-                d.deserialize_map(Object)
-            }
-        }
-        impl Serialize for $ty {
-            fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-                $ty::serialize(self, s)
-            }
-        }
-    };
-}
 #[cfg_attr(
     test,
     expect(
@@ -150,8 +94,8 @@ impl ProofReceipt {
         if format != Self::FORMAT {
             return Err(Refusal::new(Code::UnsupportedFormat, None, "/format"));
         }
-        let receipt: Self =
-            serde_path_to_error::deserialize(value).map_err(|error| proof_shape_error(&error))?;
+        let receipt: Self = serde_path_to_error::deserialize(value)
+            .map_err(|error| record_shape_error(&error, field))?;
         receipt.validate()?;
         Ok(receipt)
     }
@@ -253,13 +197,14 @@ fn unique_ids<'a>(values: impl Iterator<Item = &'a str>, at: &str) -> P<()> {
     }
     Ok(())
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
-pub struct ArtifactBinding {
-    pub id: String,
-    pub format: String,
-    pub digest: Digest,
-    pub bytes: u64,
+closed_object! {
+    plain #[derive(Eq)]
+    pub struct ArtifactBinding {
+        pub id: String,
+        pub format: String,
+        pub digest: Digest,
+        pub bytes: u64,
+    }
 }
 #[cfg_attr(
     test,
@@ -283,57 +228,61 @@ impl ArtifactBinding {
         self.bytes == bytes.len() as u64 && self.digest == Digest::from_bytes(bytes)
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum ProofDisposition {
-    Proved,
-    Disproved,
-    Unknown,
-    Error,
+crate::evidence::string_enum! {
+    "snake_case",
+    pub enum ProofDisposition {
+        Proved,
+        Disproved,
+        Unknown,
+        Error,
+    }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
-pub struct ProofTool {
-    pub package: String,
-    pub version: String,
-    pub executable: ArtifactBinding,
+closed_object! {
+    plain #[derive(Eq)]
+    pub struct ProofTool {
+        pub package: String,
+        pub version: String,
+        pub executable: ArtifactBinding,
+    }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
-pub struct ProofExecution {
-    #[serde(deserialize_with = "nullable")]
-    pub receipt: Option<ArtifactBinding>,
-    pub environment: ArtifactBinding,
-    pub isolation_profile: String,
-    #[serde(deserialize_with = "nullable")]
-    pub observation: Option<ArtifactBinding>,
-    #[serde(deserialize_with = "nullable")]
-    pub started_at_ms: Option<u64>,
-    #[serde(deserialize_with = "nullable")]
-    pub completed_at_ms: Option<u64>,
-    pub assumptions_checked: Vec<ArtifactBinding>,
-    pub bounds: Vec<ArtifactBinding>,
-    pub limitations: Vec<String>,
+closed_object! {
+    plain #[derive(Eq)]
+    pub struct ProofExecution {
+        #[serde(deserialize_with = "nullable")]
+        pub receipt: Option<ArtifactBinding>,
+        pub environment: ArtifactBinding,
+        pub isolation_profile: String,
+        #[serde(deserialize_with = "nullable")]
+        pub observation: Option<ArtifactBinding>,
+        #[serde(deserialize_with = "nullable")]
+        pub started_at_ms: Option<u64>,
+        #[serde(deserialize_with = "nullable")]
+        pub completed_at_ms: Option<u64>,
+        pub assumptions_checked: Vec<ArtifactBinding>,
+        pub bounds: Vec<ArtifactBinding>,
+        pub limitations: Vec<String>,
+    }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(remote = "Self", deny_unknown_fields)]
-pub struct ProofReceipt {
-    pub format: String,
-    pub id: String,
-    pub revision: u64,
-    pub statement: ArtifactBinding,
-    #[serde(deserialize_with = "nullable")]
-    pub model: Option<ArtifactBinding>,
-    pub assumptions: Vec<ArtifactBinding>,
-    pub theorems: Vec<String>,
-    pub tool: ProofTool,
-    pub effective_configuration: Digest,
-    pub inputs: Vec<ArtifactBinding>,
-    pub outputs: Vec<ArtifactBinding>,
-    pub logs: Vec<ArtifactBinding>,
-    pub disposition: ProofDisposition,
-    pub execution: ProofExecution,
-    pub exclusions: Vec<String>,
+closed_object! {
+    plain #[derive(Eq)]
+    pub struct ProofReceipt {
+        pub format: String,
+        pub id: String,
+        pub revision: u64,
+        pub statement: ArtifactBinding,
+        #[serde(deserialize_with = "nullable")]
+        pub model: Option<ArtifactBinding>,
+        pub assumptions: Vec<ArtifactBinding>,
+        pub theorems: Vec<String>,
+        pub tool: ProofTool,
+        pub effective_configuration: Digest,
+        pub inputs: Vec<ArtifactBinding>,
+        pub outputs: Vec<ArtifactBinding>,
+        pub logs: Vec<ArtifactBinding>,
+        pub disposition: ProofDisposition,
+        pub execution: ProofExecution,
+        pub exclusions: Vec<String>,
+    }
 }
 #[cfg_attr(
     test,
@@ -433,8 +382,3 @@ impl ProofReceipt {
         texts(&self.exclusions, "/exclusions")
     }
 }
-
-object_codec!(ArtifactBinding);
-object_codec!(ProofExecution);
-object_codec!(ProofTool);
-object_codec!(ProofReceipt);

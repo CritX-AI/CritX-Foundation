@@ -105,7 +105,7 @@ impl<'a> Edges<'a> {
                 self.typed(
                     format!("/criteria/{i}/goals/{j}/record"),
                     &e.record,
-                    Some("critx.assurance-case/2"),
+                    Some(crate::contracts::ASSURANCE_CASE_FORMAT),
                 );
             }
             for (j, k) in c.checks.iter().enumerate() {
@@ -114,7 +114,7 @@ impl<'a> Edges<'a> {
                 self.typed(
                     format!("{at}/policy"),
                     &k.policy,
-                    Some("critx-cert-policy/1"),
+                    Some(crate::contracts::POLICY_FORMAT),
                 );
                 if let Some(r) = &k.mapping {
                     self.raw(format!("{at}/mapping"), r);
@@ -130,7 +130,11 @@ impl<'a> Edges<'a> {
             Some("critx.release-description/1"),
         );
         self.typed("/candidate", &a.candidate, Some(INVENTORY_FORMAT));
-        self.typed("/argument", &a.argument, Some("critx.assurance-case/2"));
+        self.typed(
+            "/argument",
+            &a.argument,
+            Some(crate::contracts::ASSURANCE_CASE_FORMAT),
+        );
         if let Some(t) = &a.train {
             let expected = if t.format == "critx.release-train/2" {
                 "critx.release-train/2"
@@ -214,7 +218,11 @@ pub fn references(record: &Record) -> impl Iterator<Item = (FieldRole, EdgeRef<'
         Record::ReleaseAuthorization(a) => {
             edges.typed("/decision", &a.decision, Some(Decision::FORMAT));
             edges.typed("/candidate", &a.candidate, Some(INVENTORY_FORMAT));
-            edges.typed("/argument", &a.argument, Some("critx.assurance-case/2"));
+            edges.typed(
+                "/argument",
+                &a.argument,
+                Some(crate::contracts::ASSURANCE_CASE_FORMAT),
+            );
             if let Some(t) = &a.train {
                 edges.typed("/train", t, Some("critx.release-train/1"));
             }

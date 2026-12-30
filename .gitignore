@@ -1,0 +1,39 @@
+# Build outputs and generated guide trees
+/target/
+**/target/
+/public/
+/.regen/
+
+# Operating-system and editor state
+.DS_Store
+**/.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# Local credentials, overrides, and coverage artifacts
+.env
+.env.*
+*.local.toml
+*.local.json
+*.profraw
+*.lcov
+**/__pycache__/
+*.py[cod]
+
+# Device-local agent harness and CritX runtime state
+/.critx/
+/.omp/
+/.claude/
+/.codex/
+/.gemini/
+/.vibe/
+/.agents/
+/.herdr/
+/.impeccable/config.local.json
+/.impeccable/hook.cache.json
+/.impeccable/hook.pending.json
+/.impeccable/live/

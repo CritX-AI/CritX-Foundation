@@ -17,11 +17,11 @@ struct RawPayload<'a> {
     payload: &'a serde_json::value::RawValue,
 }
 
-/// The native envelope version is independent of producer package `SemVer`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum NativeFormat {
-    #[serde(rename = "critx-native/2")]
-    V2,
+crate::json::string_enum! {
+    /// The native envelope version is independent of producer package `SemVer`.
+    pub enum NativeFormat {
+        V2 => "critx-native/2",
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

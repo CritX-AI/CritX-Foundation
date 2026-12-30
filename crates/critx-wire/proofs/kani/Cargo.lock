@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "critx-wire-kernel-proofs"
-version = "0.3.0"
+version = "0.4.0"

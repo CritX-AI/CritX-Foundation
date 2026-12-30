@@ -7,28 +7,42 @@
   --brand-paper: block;
   --brand-silver: none;
 
-  // Surfaces and ink
-  --void: #f5f7fa;
-  --surface: #eef2fa;
-  --raised: #e6edf9;
-  --ink: #181c23;
-  --muted-ink: #57637a;
-  --half-ink: #353f52;
-  --line: #b4c4e2;
-  --line-strong: #7888a6;
+  // Surfaces and ink — Foundation Glacier-Sapphire (mineral gem)
+  --void: #eaf4fa;
+  --surface: #dfeef7;
+  --raised: #cbe2f0;
+  --ink: #091d2b;
+  --muted-ink: #396079;
+  --half-ink: #1f445b;
+  --line: #a4c5da;
+  --line-strong: #56829f;
 
-  // Identity hues: Cobalt signal, Oxide accent
-  --cobalt: #355da8;
-  --cobalt-hover: #284988;
+  // Identity hues: Glacier-Sapphire signal, Oxide accent
+  --cobalt: #005e78;
+  --cobalt-hover: #004558;
   --oxide: #a44933;
   --verdigris: #0f766e;
   --amethyst: #6344a6;
   --carmine: #b02a4a;
 
+  // Guide sections: glacier, verdigris, amber, iris
+  --core-ink: #125492;
+  --core-plane: #d1e6fc;
+  --core-line: #215c94;
+  --mechanisms-ink: #006155;
+  --mechanisms-plane: #c9eee4;
+  --mechanisms-line: #0b6559;
+  --records-ink: #784900;
+  --records-plane: #fce9bd;
+  --records-line: #804f06;
+  --files-ink: #5041a0;
+  --files-plane: #e5e2ff;
+  --files-line: #564aa2;
+
   // Semantic roles
   --signal: var(--cobalt);
-  --focus: var(--cobalt);
-  --on-bright: #f5f7fa;
+  --focus: #004e66;
+  --on-bright: #f0f9fd;
   --context-ink: var(--cobalt);
   --context-bright: var(--cobalt);
   --context-plane: var(--surface);
@@ -36,13 +50,13 @@
   --context-rule: var(--line);
   --link-hover: var(--cobalt-hover);
   --identity-first: var(--cobalt);
-  --identity-second: var(--oxide);
-  --seam-mid: var(--line-strong);
+  --identity-second: var(--half-ink);
+  --seam-mid: var(--cobalt);
 
   // Translucent chrome plates
-  --plate: rgba(245, 247, 250, 0.86);
-  --plate-sheet: rgba(238, 242, 250, 0.96);
-  --plate-shadow: rgba(18, 28, 45, 0.12);
+  --plate: rgba(234, 244, 250, 0.88);
+  --plate-sheet: rgba(223, 238, 247, 0.96);
+  --plate-shadow: rgba(9, 29, 43, 0.14);
 
   // Callout tones
   --note-ink: #2f559b;
@@ -98,28 +112,42 @@
   --brand-paper: none;
   --brand-silver: block;
 
-  // Surfaces and ink
-  --void: #181c23;
-  --surface: #1e2430;
-  --raised: #242c3c;
-  --ink: #f5f7fa;
-  --muted-ink: #8f9cb5;
-  --half-ink: #c3cbd9;
-  --line: #3c4d6e;
-  --line-strong: #637596;
+  // Surfaces and ink — Foundation Glacier-Sapphire (mineral gem)
+  --void: #07121c;
+  --surface: #0d1d2c;
+  --raised: #162c40;
+  --ink: #eef7fc;
+  --muted-ink: #8cb3cc;
+  --half-ink: #bed9eb;
+  --line: #214059;
+  --line-strong: #49799c;
 
-  // Identity hues: Cobalt signal, Oxide accent
-  --cobalt: #7ca5f4;
-  --cobalt-hover: #a5c3fa;
+  // Identity hues: Glacier-Sapphire signal, Oxide accent
+  --cobalt: #76ddff;
+  --cobalt-hover: #a6e9ff;
   --oxide: #e78f78;
   --verdigris: #4db8a3;
   --amethyst: #b79cf2;
   --carmine: #ea7b95;
 
+  // Guide sections: glacier, verdigris, amber, iris
+  --core-ink: #8dcaff;
+  --core-plane: #102f4b;
+  --core-line: #68adf2;
+  --mechanisms-ink: #60d9bc;
+  --mechanisms-plane: #0c362f;
+  --mechanisms-line: #47b395;
+  --records-ink: #ffca65;
+  --records-plane: #392b10;
+  --records-line: #dba646;
+  --files-ink: #bcb2ff;
+  --files-plane: #282647;
+  --files-line: #9b94f4;
+
   // Semantic roles
   --signal: var(--cobalt);
-  --focus: var(--cobalt);
-  --on-bright: #0b0e14;
+  --focus: #9ee8ff;
+  --on-bright: #07121c;
   --context-ink: var(--cobalt);
   --context-bright: var(--cobalt);
   --context-plane: var(--surface);
@@ -127,13 +155,13 @@
   --context-rule: var(--line);
   --link-hover: var(--cobalt-hover);
   --identity-first: var(--cobalt);
-  --identity-second: var(--oxide);
-  --seam-mid: var(--line-strong);
+  --identity-second: var(--half-ink);
+  --seam-mid: var(--cobalt);
 
   // Translucent chrome plates
-  --plate: rgba(24, 28, 35, 0.84);
-  --plate-sheet: rgba(30, 36, 48, 0.96);
-  --plate-shadow: rgba(0, 0, 0, 0.45);
+  --plate: rgba(7, 18, 28, 0.86);
+  --plate-sheet: rgba(13, 29, 44, 0.96);
+  --plate-shadow: rgba(2, 7, 13, 0.52);
 
   // Callout tones
   --note-ink: #8cb2f8;
@@ -194,7 +222,7 @@
   --radius-control: 6px;
   --radius-panel: 10px;
   --header-height: 4rem;
-  --page-max: 90rem;
+  --page-max: 88rem;
   --page-gutter: clamp(1rem, 3vw, 2.25rem);
   --nav-width: 16.5rem;
   --toc-width: 12.5rem;
@@ -215,4 +243,35 @@
 
 :root[data-theme="light"] {
   @include light-tokens;
+}
+
+// The chapter inherits its palette from html. Each navigation group sets its own.
+[data-section="core"] {
+  --section-ink: var(--core-ink);
+  --section-plane: var(--core-plane);
+  --section-line: var(--core-line);
+}
+
+[data-section="mechanisms"] {
+  --section-ink: var(--mechanisms-ink);
+  --section-plane: var(--mechanisms-plane);
+  --section-line: var(--mechanisms-line);
+}
+
+[data-section="records"] {
+  --section-ink: var(--records-ink);
+  --section-plane: var(--records-plane);
+  --section-line: var(--records-line);
+}
+
+[data-section="files"] {
+  --section-ink: var(--files-ink);
+  --section-plane: var(--files-plane);
+  --section-line: var(--files-line);
+}
+
+[data-section="more"] {
+  --section-ink: var(--half-ink);
+  --section-plane: var(--surface);
+  --section-line: var(--line-strong);
 }

@@ -1,4 +1,4 @@
-# Push to ci/<all|linux|windows|macos>/<name>, or dispatch with targets (default: all).
+# Pushes and pull requests to main run every system. Push to ci/<all|linux|windows|macos>/<name>, or dispatch with targets (default: all).
 # Tested systems: Linux x86_64 (kernel 7.3, glibc 2.44); Windows 11 x64 build 26200;
 # macOS 27 on Apple silicon. CI uses the checkout's Rust 1.100.1 pin.
 # ubuntu-26.04 hosts the pinned Arch container: glibc 2.44, host VM kernel.
@@ -9,7 +9,9 @@
 name: Native suite checks
 on:
   push:
-    branches: ["ci/all/**", "ci/linux/**", "ci/windows/**", "ci/macos/**"]
+    branches: [main, "ci/all/**", "ci/linux/**", "ci/windows/**", "ci/macos/**"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       targets:
@@ -20,15 +22,16 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.targets }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.head.sha || inputs.targets || github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 defaults:
   run:
     shell: bash
 
 env:
-  PRODUCT: ${{ github.event.repository.name }}
+  # Match the checkout path used by the Workflow and CERT Cargo patches.
+  PRODUCT: critx-foundation
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: core.autocrlf
   GIT_CONFIG_VALUE_0: 'false'
@@ -38,6 +41,8 @@ jobs:
   suite-linux:
     timeout-minutes: 90
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'linux')) ||
       (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/linux/')))
     name: ${{ matrix.target }}
@@ -127,10 +132,17 @@ jobs:
           {
             echo '[patch.crates-io]'
             (cd "$PRODUCT" && cargo metadata --locked --offline --no-deps --format-version 1) |
-              jq -r '.packages[] | "\(.name) = { path = \(.manifest_path | sub("[/\\\\]Cargo.toml$"; "") | @json) }"'
+              jq -er '
+                .workspace_root as $root | .packages | sort_by(.name) |
+                select(map(.name) == ["critx-protocol", "critx-wire"]) |
+                select(all(.[]; .version == "0.4.0" and .source == null and
+                  (.manifest_path | gsub("\\\\"; "/")) ==
+                  (($root | gsub("\\\\"; "/")) + "/crates/" + .name + "/Cargo.toml"))) |
+                .[] | "\(.name) = { path = \(.manifest_path | sub("[/\\\\]Cargo.toml$"; "") | @json) }"'
           } > .cargo/config.next
           mv .cargo/config.next .cargo/config.toml
       - name: Foundation Rust suite
+        id: suite
         if: ${{ !cancelled() && steps.overlay.outcome == 'success' }}
         working-directory: ${{ env.PRODUCT }}
         run: |
@@ -140,7 +152,10 @@ jobs:
             local -a selection=("${common[@]}" --all-targets --config-file ci/nextest.toml --profile ci)
             cargo test --no-run --all-targets "${common[@]}"
             cargo nextest list "${selection[@]}" --message-format json > "$RUNNER_TEMP/nextest-list$1.json"
-            cargo nextest run "${selection[@]}" --test-threads 2 --no-tests=fail --retries 0 --no-fail-fast
+            local status=0
+            cargo nextest run "${selection[@]}" --test-threads 2 --no-tests=fail --retries 0 --no-fail-fast || status=$?
+            mv .test-chain-nextest/ci/junit.xml "$RUNNER_TEMP/junit$1.xml"
+            if ((status)); then return "$status"; fi
             cargo test --doc "${common[@]}" -- --test-threads=2
           }
           suite --no-default-features -p critx-wire -p critx-protocol
@@ -148,14 +163,29 @@ jobs:
           cargo fetch --locked --target "$TARGET" --manifest-path fixtures/consumer/Cargo.toml
           cargo test --locked --offline --target "$TARGET" --manifest-path fixtures/consumer/Cargo.toml
           cargo test --locked --offline --target "$TARGET" --features arbitrary_precision --manifest-path fixtures/consumer/Cargo.toml
+          cargo fetch --locked --target "$TARGET" --manifest-path guide/Cargo.toml
+          cargo test --locked --offline --target "$TARGET" --manifest-path guide/Cargo.toml
+      - name: Archive nextest discovery and JUnit reports
+        if: ${{ always() && (steps.suite.outcome == 'success' || steps.suite.outcome == 'failure') }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: foundation-tests-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/nextest-list--*.json
+            ${{ runner.temp }}/junit--*.xml
+          if-no-files-found: error
       - name: Format, lint and build documentation
         working-directory: ${{ env.PRODUCT }}
+        env:
+          RUSTDOCFLAGS: -D warnings
         run: |
           cargo fmt --all -- --check
+          cargo fmt --manifest-path guide/Cargo.toml --all -- --check
           for features in --no-default-features --all-features; do
             cargo clippy --workspace --all-targets "$features" --locked --offline -- -D warnings
             cargo doc --workspace --no-deps "$features" --locked --offline
           done
+          cargo clippy --manifest-path guide/Cargo.toml --all-targets --locked --offline -- -D warnings
       - name: Minimum Rust version
         working-directory: ${{ env.PRODUCT }}
         run: |
@@ -176,18 +206,168 @@ jobs:
           rustup toolchain install nightly-2026-11-15 --profile minimal
           cargo install --locked --version 0.13.1 cargo-fuzz
           bash fuzz/run.sh all 60 "$RUNNER_TEMP/fuzz-results"
-      - name: Check fuzz scheduling and requirement tags
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+      - name: Check fuzz scheduling, requirement tags and proof inputs
+        id: trace
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
         working-directory: ${{ env.PRODUCT }}
         run: |
           python3 -B ci/test_check_trace.py
           python3 -B ci/test_fuzz_runner.py
-          python3 ci/check_trace.py
+          mkdir -p "$RUNNER_TEMP/examination"
+          python3 -B ci/check_trace.py | tee "$RUNNER_TEMP/examination/check-trace.txt"
+          python3 -B ci/cert_gate.py case --bindings-only --repo . | tee "$RUNNER_TEMP/examination/bindings.txt"
+          sha256sum -c crates/critx-wire/proofs/replay-inputs.sha256
+      - name: Resolve and record sibling commits
+        id: siblings
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.PRODUCT }}
+        env:
+          GH_TOKEN: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
+          CRITX_CERT_SHA: ${{ vars.CRITX_CERT_SHA }}
+          CRITX_WORKFLOW_SHA: ${{ vars.CRITX_WORKFLOW_SHA }}
+          CRITX_REGEN_SHA: ${{ vars.CRITX_REGEN_SHA }}
+        run: |
+          python3 -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import re
+          from urllib.request import Request, urlopen
+
+          api = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY_OWNER']}"
+          headers = {"Accept": "application/vnd.github.sha",
+                     "Authorization": f"Bearer {os.environ['GH_TOKEN']}"}
+
+          def resolve(repo, ref):
+              request = Request(f"{api}/{repo}/commits/{ref}", headers=headers)
+              with urlopen(request, timeout=30) as response:
+                  # Read one byte past a 40-digit SHA and optional newline to detect excess data.
+                  return response.read(42).decode("ascii").removesuffix("\n")
+
+          commits = {
+              "critx-guidelines": json.loads(Path("critx-guidelines.lock").read_bytes())["commit"],
+              "ReGen": os.environ["CRITX_REGEN_SHA"] or resolve("ReGen", "tags/v2.2.0"),
+              "critx-cert": os.environ["CRITX_CERT_SHA"] or resolve("critx-cert", "tags/v0.3.0"),
+              "critx-workflow": os.environ["CRITX_WORKFLOW_SHA"] or resolve("critx-workflow", "tags/v0.2.0"),
+          }
+          for repo, sha in commits.items():
+              if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                  raise SystemExit(f"Expected a commit SHA for {repo}")
+          results = Path(os.environ["RUNNER_TEMP"]) / "examination"
+          (results / "sibling-commits.json").write_text(json.dumps(commits, indent=2) + "\n")
+          (results / "regen-commit.txt").write_text(commits["ReGen"] + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              for repo, sha in commits.items():
+                  print(f"{repo}={sha}", file=output)
+          PY
+      - name: Check out Guidelines for profile and policy checks
+        if: runner.os == 'Linux'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository_owner }}/critx-guidelines
+          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
+          ref: ${{ steps.siblings.outputs.critx-guidelines }}
+          path: critx-guidelines
+          persist-credentials: false
+      - name: Check out ReGen for requirement import
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository_owner }}/ReGen
+          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
+          ref: ${{ steps.siblings.outputs.ReGen }}
+          path: ReGen
+          persist-credentials: false
+      - name: Check out CERT for offline examination
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository_owner }}/critx-cert
+          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
+          ref: ${{ steps.siblings.outputs.critx-cert }}
+          path: critx-cert
+          persist-credentials: false
+      - name: Check out Workflow for the Guidelines check
+        if: runner.os == 'Linux'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: ${{ github.repository_owner }}/critx-workflow
+          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
+          ref: ${{ steps.siblings.outputs.critx-workflow }}
+          path: critx-workflow
+          persist-credentials: false
+      - name: Check the Guidelines lock and library and guide lint settings
+        if: runner.os == 'Linux'
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          rm -f "$GITHUB_WORKSPACE/.cargo/config.toml"
+          config=()
+          if [[ -f ../critx-workflow/ci/cargo-siblings.toml ]]; then
+            config=(--config ../critx-workflow/ci/cargo-siblings.toml)
+          fi
+          cargo "${config[@]}" build --locked --manifest-path ../critx-workflow/Cargo.toml \
+            --bin critx-workflow --target-dir "$RUNNER_TEMP/tools-target"
+          "$RUNNER_TEMP/tools-target/debug/critx-workflow" guidelines update --from ../critx-guidelines --check
+          # The guide is a separate binary workspace. Apply the checked binary-only adjustments.
+          python3 -B - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          workspace = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]
+          baseline = workspace["lints"]
+          policy = Path("../critx-guidelines/lints/workspace-lints.toml")
+          guidelines = tomllib.loads(policy.read_text(encoding="utf-8"))["workspace"]
+          adjustments = guidelines["metadata"]["critx-guidelines"]["binary-only"]["lints"]
+          binary = {group: rules | adjustments.get(group, {}) for group, rules in baseline.items()}
+          guide = tomllib.loads(Path("guide/Cargo.toml").read_text(encoding="utf-8"))
+          if guide["lints"] not in (baseline, binary):
+              raise SystemExit("guide/Cargo.toml differs from the checked binary-only lint settings")
+          PY
+      - name: Examine test populations, requirement import, and assurance case with CERT
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          results="$RUNNER_TEMP/examination"
+          cargo build --locked --manifest-path ../ReGen/crates/regen-cli/Cargo.toml --bin regen --target-dir "$RUNNER_TEMP/tools-target"
+          cargo --config ../critx-cert/ci/cargo-siblings.toml build --locked --manifest-path ../critx-cert/Cargo.toml \
+            --features cli --bin critx-cert --target-dir "$RUNNER_TEMP/tools-target"
+          regen_bin="$RUNNER_TEMP/tools-target/debug/regen"
+          cert_bin="$RUNNER_TEMP/tools-target/debug/critx-cert"
+          sha256sum "$regen_bin" "$cert_bin" "$RUNNER_TEMP/tools-target/debug/critx-workflow" > "$results/tools.sha256"
+          for consumer in critx-cert critx-workflow; do
+            cargo --config "../$consumer/ci/cargo-siblings.toml" fetch --locked \
+              --manifest-path "../$consumer/Cargo.toml"
+            cargo --config "../$consumer/ci/cargo-siblings.toml" metadata --locked --offline \
+              --manifest-path "../$consumer/Cargo.toml" --format-version 1 --filter-platform "$TARGET" |
+              jq -e --arg root "$PWD" '
+                [.packages[] | select(.name == "critx-wire" or .name == "critx-protocol")] |
+                sort_by(.name) | select(map(.name) == ["critx-protocol", "critx-wire"]) |
+                select(all(.[]; .version == "0.4.0" and .source == null and
+                  .manifest_path == ($root + "/crates/" + .name + "/Cargo.toml"))) |
+                map({id, version, manifest_path})' > "$results/$consumer-foundation.json"
+          done
+          for flag in --no-default-features --all-features; do
+            python3 -B ci/cert_gate.py junit --cert "$cert_bin" --format json \
+              --discovery "$RUNNER_TEMP/nextest-list$flag.json" \
+              --report "$RUNNER_TEMP/junit$flag.xml" | tee "$results/cert-junit$flag.json"
+          done
+          python3 -B ci/cert_gate.py case --cert "$cert_bin" --repo . --format json | tee "$results/cert-case.json"
+          python3 -B ci/check_trace.py --regen "$regen_bin" --cert "$cert_bin" \
+            --receipts "$results/import" | tee "$results/check-trace-import.txt"
+      - name: Archive requirement trace, ReGen import and CERT receipts
+        if: ${{ always() && runner.os == 'Linux' && (steps.trace.outcome == 'success' || steps.trace.outcome == 'failure') }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: foundation-examination-${{ matrix.target }}
+          path: ${{ runner.temp }}/examination/
+          if-no-files-found: error
 
 
   suite-macos:
     timeout-minutes: 90
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'macos')) ||
       (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/macos/')))
     name: ${{ matrix.target }}
@@ -208,6 +388,8 @@ jobs:
   suite-windows:
     timeout-minutes: 90
     if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && (inputs.targets == 'all' || inputs.targets == 'windows')) ||
       (github.event_name == 'push' && (startsWith(github.ref_name, 'ci/all/') || startsWith(github.ref_name, 'ci/windows/')))
     name: ${{ matrix.target }}

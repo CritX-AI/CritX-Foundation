@@ -28,7 +28,7 @@ dependencies = [
 
 [[package]]
 name = "critx-wire-production-harnesses"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "critx-wire-production-proofs",
  "serde",
@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "critx-wire-production-proofs"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "semver",
  "serde",

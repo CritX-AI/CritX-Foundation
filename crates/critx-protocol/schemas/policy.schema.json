@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx-cert-policy/1",
+  "$comment": "The examiner checks criterion identity, metric references, operand types, limits and selected artifacts. Parameter values and equality operands may be arbitrary JSON.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "release", "criteria"],
+  "properties": {
+    "format": {"const": "critx-cert-policy/1"},
+    "release": {"$ref": "#/$defs/text"},
+    "parameters": {"type": "object", "additionalProperties": true},
+    "metrics": {"type": "object", "additionalProperties": {"$ref": "#/$defs/source"}},
+    "criteria": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/criterion"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "pointer"],
+      "properties": {
+        "source": {"enum": ["artifact", "binding"]},
+        "artifact_id": {"$ref": "#/$defs/text"},
+        "path": {"$ref": "#/$defs/text"},
+        "pointer": {"type": "string"}
+      },
+      "if": {"properties": {"source": {"const": "binding"}}},
+      "then": {"required": ["path"], "not": {"required": ["artifact_id"]}},
+      "else": {"required": ["artifact_id"], "not": {"required": ["path"]}}
+    },
+    "criterion": {
+      "type": "object",
+      "required": ["id", "check"],
+      "properties": {"id": {"$ref": "#/$defs/text"}},
+      "unevaluatedProperties": false,
+      "oneOf": [
+        {
+          "required": ["artifact_id"],
+          "properties": {
+            "check": {"enum": ["artifact_valid", "assurance_case_structure", "assurance_case_evidence_binding", "assurance_case_completeness"]},
+            "artifact_id": {"$ref": "#/$defs/text"}
+          }
+        },
+        {
+          "required": ["path"],
+          "properties": {"check": {"const": "binding_matches"}, "path": {"$ref": "#/$defs/text"}}
+        },
+        {
+          "required": ["path", "pointer", "expected"],
+          "properties": {
+            "check": {"const": "binding_field_equals"},
+            "path": {"$ref": "#/$defs/text"},
+            "pointer": {"type": "string"},
+            "expected": true
+          }
+        },
+        {
+          "required": ["artifact_id", "pointer", "expected"],
+          "properties": {
+            "check": {"const": "declared_field_equals"},
+            "artifact_id": {"$ref": "#/$defs/text"},
+            "pointer": {"type": "string"},
+            "expected": true
+          }
+        },
+        {
+          "required": ["expression"],
+          "properties": {"check": {"const": "metric"}, "expression": {"$ref": "#/$defs/expression"}}
+        }
+      ]
+    },
+    "operand": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {"literal": true, "parameter": {"$ref": "#/$defs/text"}}
+    },
+    "operands": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/expression"}},
+    "expression": {
+      "type": "object",
+      "unevaluatedProperties": false,
+      "oneOf": [
+        {"required": ["all"], "properties": {"all": {"$ref": "#/$defs/operands"}}},
+        {"required": ["any"], "properties": {"any": {"$ref": "#/$defs/operands"}}},
+        {"required": ["not"], "properties": {"not": {"$ref": "#/$defs/expression"}}},
+        {
+          "required": ["metric", "op", "value"],
+          "properties": {
+            "metric": {"$ref": "#/$defs/text"},
+            "op": {"enum": ["eq", "ne", "gt", "gte", "lt", "lte"]},
+            "value": {"$ref": "#/$defs/operand"}
+          }
+        },
+        {
+          "required": ["metric", "op", "min", "max"],
+          "properties": {
+            "metric": {"$ref": "#/$defs/text"},
+            "op": {"const": "between"},
+            "min": {"$ref": "#/$defs/operand"},
+            "max": {"$ref": "#/$defs/operand"},
+            "include_min": {"type": "boolean"},
+            "include_max": {"type": "boolean"}
+          }
+        }
+      ]
+    }
+  }
+}

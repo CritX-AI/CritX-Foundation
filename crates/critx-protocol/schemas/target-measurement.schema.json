@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.target-measurement/1",
+  "$comment": "The reader also checks byte limits, duplicate decoded keys, integer spellings, binding agreement, inventory exclusion, distinct stream roles, channel ID uniqueness and ordered bounds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "revision", "environment", "inventory", "provenance", "samples", "channels", "authority"],
+  "properties": {
+    "format": {"const": "critx.target-measurement/1"},
+    "id": {"$ref": "#/$defs/id"},
+    "revision": {"$ref": "#/$defs/positive"},
+    "environment": {"$ref": "#/$defs/environment"},
+    "required_environment": {"$ref": "#/$defs/environment"},
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "byte_len", "sha256", "format"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/u64"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "format": {"const": "critx.inventory/1"}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_id", "artifact", "stimulus", "clock_domain"],
+      "properties": {
+        "target_id": {"$ref": "#/$defs/id"},
+        "artifact": {"$ref": "#/$defs/bytes"},
+        "stimulus": {"$ref": "#/$defs/bytes"},
+        "clock_domain": {"$ref": "#/$defs/id"}
+      }
+    },
+    "samples": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "stream_format", "sequence_column", "timestamp_column"],
+      "properties": {
+        "source": {"$ref": "#/$defs/bytes"},
+        "stream_format": {"enum": ["telemetry_csv", "jsonl"]},
+        "sequence_column": {"$ref": "#/$defs/id"},
+        "timestamp_column": {"$ref": "#/$defs/id"}
+      }
+    },
+    "channels": {
+      "type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/channel"}
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_qualified", "certified", "authorized"],
+      "properties": {
+        "target_qualified": {"const": false},
+        "certified": {"const": false},
+        "authorized": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "environment": {"enum": ["sil_simulation", "hil_bench", "embedded_target"]},
+    "id": {
+      "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+(?![\\s\\S])",
+      "not": {"enum": [".", ".."]}
+    },
+    "requirements": {
+      "type": "array", "maxItems": 256, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+    "i64": {"type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807},
+    "u64": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "positive": {"$ref": "#/$defs/u64", "minimum": 1},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "key": {
+      "type": "string",
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*(?![\\s\\S])"
+    },
+    "bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "byte_len", "sha256"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/u64"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "column", "unit", "scale", "min_samples"],
+      "anyOf": [{"required": ["min_value"]}, {"required": ["max_value"]}],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "column": {"$ref": "#/$defs/id"},
+        "unit": {
+          "type": "string", "minLength": 1, "maxLength": 64,
+          "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+(?![\\s\\S])",
+          "not": {"pattern": "^[\\u0020\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+$"}
+        },
+        "scale": {"enum": [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000]},
+        "min_samples": {"$ref": "#/$defs/positive"},
+        "min_value": {"$ref": "#/$defs/i64"},
+        "max_value": {"$ref": "#/$defs/i64"},
+        "requirement_ids": {"$ref": "#/$defs/requirements"}
+      }
+    }
+  }
+}

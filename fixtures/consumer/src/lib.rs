@@ -220,6 +220,52 @@ fn flat_inventory_reports_individual_outcomes_without_reading_packet_members()
 }
 
 #[test]
+fn duplicate_digest_inventory_reports_missing_second_key_without_full_match()
+-> Result<(), Box<dyn std::error::Error>> {
+    let l = Limits::default();
+    let payload = b"identical original bytes\n";
+    let key_a = Key::parse("a.txt")?;
+    let key_b = Key::parse("b.txt")?;
+    let entry_a = Bytes::of(key_a.clone(), payload);
+    let entry_b = Bytes::of(key_b.clone(), payload);
+    assert_eq!(entry_a.byte_len, entry_b.byte_len);
+    assert_eq!(entry_a.sha256, entry_b.sha256);
+
+    let inventory = inventory_bytes(&[entry_a.clone(), entry_b.clone()], &l)?;
+    let reference = RecordRef {
+        key: Key::parse("inventory.json")?,
+        format: critx_wire::INVENTORY_FORMAT.into(),
+        byte_len: inventory.len() as u64,
+        sha256: sha256_hex(&inventory),
+    };
+    let view = ArtifactSet::new(
+        &[SealedArtifact {
+            key: "inventory.json",
+            bytes: &inventory,
+        }],
+        l.artifacts,
+    )?;
+
+    // Supply only a.txt; omit b.txt even though both entries record identical bytes and SHA-256.
+    let rows = verify_inventory(
+        &reference,
+        &view,
+        std::iter::once((key_a, payload.as_slice())),
+        &l,
+    )?;
+    assert_eq!(
+        rows,
+        vec![
+            (entry_a, BodyStatus::Match),
+            (entry_b, BodyStatus::MissingBody),
+        ]
+    );
+    let all_match = rows.iter().all(|(_, status)| *status == BodyStatus::Match);
+    assert!(!all_match);
+    Ok(())
+}
+
+#[test]
 fn a_refusal_omits_an_absent_key() {
     let r = Refusal::new(Code::UnsupportedFormat, None, "/format");
     let bytes = golden!("refusal-unlocated.json").as_slice();

@@ -1,7 +1,7 @@
 //! Bounded closed decoding; the caller selects the reader.
 use crate::{Code, P, Record, Refusal};
 use critx_wire::{Limits, canonical_json_bytes, parse_bounded_json_with_budget};
-use serde::de::DeserializeOwned;
+use serde::{Serialize, de::DeserializeOwned};
 use serde_json::Value;
 use serde_path_to_error::Segment;
 
@@ -31,6 +31,102 @@ pub(crate) fn append_member(
         pointer.push('/');
         pointer.push_str(&escape(key));
     }
+}
+
+// Serde reports decoded map names, including unexpected ones. Only schema field
+// names and array indices may escape into a public JSON pointer.
+pub(crate) fn record_shape_error(
+    error: &serde_path_to_error::Error<serde_json::Error>,
+    field: impl Fn(&str) -> bool,
+) -> Refusal {
+    let mut pointer = String::new();
+    for part in error.path() {
+        match part {
+            Segment::Map { key } if field(key) => {
+                pointer.push('/');
+                pointer.push_str(key);
+            }
+            Segment::Seq { index } => {
+                use std::fmt::Write;
+                let _ = write!(pointer, "/{index}");
+            }
+            _ => break,
+        }
+    }
+    // A missing required member has no input segment in serde's path.
+    let message = error.inner().to_string();
+    if let Some(name) = message
+        .strip_prefix("missing field `")
+        .and_then(|s| s.strip_suffix('`'))
+        .filter(|s| field(s))
+    {
+        pointer.push('/');
+        pointer.push_str(name);
+    }
+    Refusal::new(Code::MalformedInput, None, pointer)
+}
+
+// For caller-constructed records, charge the compact JSON size (including escapes)
+// before indexing bindings or building Wire's canonical tree. Sorting keys has no
+// effect on the byte count. This sink stores no bytes and performs no external I/O.
+struct Remaining(usize);
+
+impl std::io::Write for Remaining {
+    fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+        self.0 = self
+            .0
+            .checked_sub(data.len())
+            .ok_or(std::io::ErrorKind::FileTooLarge)?;
+        Ok(data.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+pub(crate) fn check_size(value: &impl Serialize, max: usize, at: &str) -> P<()> {
+    serde_json::to_writer(Remaining(max), value)
+        .map_err(|_full| Refusal::new(Code::Limit, None, at))
+}
+
+// Each array item contributes a value, each map entry a key and a value.
+// Count these while sizing a constructed record, without building another tree.
+struct Nodes<'a>(&'a mut usize);
+
+impl serde_json::ser::Formatter for Nodes<'_> {
+    fn begin_array_value<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        first: bool,
+    ) -> std::io::Result<()> {
+        *self.0 = self.0.saturating_add(1);
+        serde_json::ser::CompactFormatter.begin_array_value(writer, first)
+    }
+
+    fn begin_object_key<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        first: bool,
+    ) -> std::io::Result<()> {
+        *self.0 = self.0.saturating_add(2);
+        serde_json::ser::CompactFormatter.begin_object_key(writer, first)
+    }
+}
+
+pub(crate) fn check_record_size(
+    value: &impl Serialize,
+    limits: critx_wire::JsonLimits,
+    at: &str,
+) -> P<()> {
+    let mut nodes = 1;
+    value
+        .serialize(&mut serde_json::Serializer::with_formatter(
+            Remaining(limits.max_bytes),
+            Nodes(&mut nodes),
+        ))
+        .map_err(|_full| Refusal::new(Code::Limit, None, at))?;
+    crate::evidence::bound(nodes, limits.max_nodes, "json/max_nodes", "")
 }
 
 pub(crate) fn typed<T: DeserializeOwned>(value: Value) -> P<T> {

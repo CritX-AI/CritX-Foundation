@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.assurance-case/2",
+  "$comment": "The case reader checks identifier uniqueness, link endpoints, module and claim-point references, evidence compatibility, graph completeness and original bindings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "case", "nodes", "links"],
+  "properties": {
+    "format": {"const": "critx.assurance-case/2"},
+    "case": {"$ref": "#/$defs/header"},
+    "nodes": {"type": "array", "minItems": 1, "maxItems": 1024, "items": {"$ref": "#/$defs/node"}},
+    "links": {"type": "array", "maxItems": 1024, "items": {"$ref": "#/$defs/link"}},
+    "authority_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain_acceptance", "external_authority"],
+      "properties": {"domain_acceptance": {"const": false}, "external_authority": {"const": false}}
+    }
+  },
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$"},
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "text": {"type": "string", "minLength": 1},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "subject", "root_goal", "revision"],
+      "properties": {
+        "id": {"$ref": "#/$defs/identifier"},
+        "title": {"$ref": "#/$defs/text"},
+        "subject": {"$ref": "#/$defs/text"},
+        "root_goal": {"$ref": "#/$defs/id"},
+        "revision": {"$ref": "#/$defs/revision"},
+        "modules": {"type": "array", "items": {"$ref": "#/$defs/module"}}
+      }
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "predecessor_sha256"],
+      "properties": {
+        "number": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+        "predecessor_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/digest"}]}
+      },
+      "if": {"properties": {"number": {"const": 1}}},
+      "then": {"properties": {"predecessor_sha256": {"type": "null"}}},
+      "else": {"properties": {"predecessor_sha256": {"$ref": "#/$defs/digest"}}}
+    },
+    "module": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "title": {"$ref": "#/$defs/text"}}
+    },
+    "claimPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "confidence"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "confidence": {"$ref": "#/$defs/id"}}
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {"path": {"$ref": "#/$defs/text"}, "sha256": {"$ref": "#/$defs/digest"}}
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256", "kind", "dimension", "class"],
+      "properties": {
+        "path": {"$ref": "#/$defs/text"},
+        "sha256": {"$ref": "#/$defs/digest"},
+        "kind": {"$ref": "#/$defs/text"},
+        "dimension": {"enum": ["schema_validated", "evidence_linked", "formally_proved", "observed_execution", "independently_reviewed"]},
+        "class": {"enum": ["technical_check", "human_review", "design_record"]},
+        "property": {"$ref": "#/$defs/text"}
+      }
+    },
+    "away": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["module", "goal"],
+      "properties": {"module": {"$ref": "#/$defs/id"}, "goal": {"$ref": "#/$defs/id"}}
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "statement", "status", "undeveloped", "uninstantiated"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["goal", "strategy", "solution", "context", "assumption", "justification", "away_goal", "module"]},
+        "statement": {"$ref": "#/$defs/text"},
+        "module": {"$ref": "#/$defs/id"},
+        "status": {"enum": ["planned", "in_progress", "supported", "challenged", "unknown", "not_run"]},
+        "undeveloped": {"type": "boolean"},
+        "uninstantiated": {"type": "boolean"},
+        "claim_kind": {"enum": ["design_goal", "hypothesis", "observed", "formal"]},
+        "pcx_claim": {"$ref": "#/$defs/identifier"},
+        "evidence": {"$ref": "#/$defs/evidence"},
+        "away": {"$ref": "#/$defs/away"},
+        "defeated": {"type": "boolean"},
+        "claim_point": {"$ref": "#/$defs/claimPoint"},
+        "cites": {"type": "array", "items": {"$ref": "#/$defs/citation"}}
+      },
+      "if": {"properties": {"kind": {"const": "goal"}}},
+      "then": {"required": ["claim_kind"]},
+      "else": {"not": {"required": ["claim_kind"]}}
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "from", "to"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["supported_by", "in_context_of", "challenges"]},
+        "from": {"$ref": "#/$defs/id"},
+        "to": {"$ref": "#/$defs/id"},
+        "defeated": {"type": "boolean"},
+        "claim_point": {"$ref": "#/$defs/claimPoint"}
+      }
+    }
+  }
+}

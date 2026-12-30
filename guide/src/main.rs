@@ -1,5 +1,7 @@
 //! Assemble a fresh, self-contained ReGen project from selected Foundation originals.
 mod catalog;
+#[cfg(test)]
+mod formalization_tests;
 
 use std::{
     env,
@@ -59,7 +61,7 @@ fn record(file: &FileRecord, files: &[FileRecord]) -> Result<String> {
             };
             writeln!(md, "| `{}` | {key} | {status} |", edge.field)?;
         }
-        md.push_str("\n[How to read these comparisons](gaps.md)\n");
+        md.push_str("\n[How the guide checks bindings](catalog.md)\n");
     }
     for (state, heading) in [
         ("Match", "Cited by"),
@@ -81,6 +83,9 @@ fn record(file: &FileRecord, files: &[FileRecord]) -> Result<String> {
     match file.id.as_str() {
         "file-native-v2" => {
             md.push_str("\n[Compare the embedded payload with proof.json](proof.md)\n")
+        }
+        "file-target-measurement" | "file-instrumentation-equivalence" => {
+            md.push_str("\n[Check the campaign and trace evidence](proof.md)\n");
         }
         "file-proof" => md.push_str("\n[Inspect the native envelope](file-native-v2.md)\n"),
         "file-assurance-case" => md.push_str("\n[Explore the argument](assurance.md)\n"),
@@ -145,6 +150,7 @@ fn catalog(files: &[FileRecord]) -> Result<String> {
     Ok(out)
 }
 
+#[cfg(test)]
 fn gaps(files: &[FileRecord]) -> Result<String> {
     let mut out = String::new();
     for state in ["Stale", "Missing"] {
@@ -223,31 +229,56 @@ fn comparison(files: &[FileRecord]) -> Result<String> {
     Ok(md)
 }
 
-fn graph(files: &[FileRecord], title: &str, ids: &[&str]) -> Result<String> {
+fn graph(files: &[FileRecord], id: &str, title: &str, ids: &[&str]) -> Result<String> {
     let mut nodes = Vec::new();
     let mut edges = Vec::new();
-    for id in ids {
-        let file = find(files, id)?;
+    for &item_id in ids {
+        let file = find(files, item_id)?;
         nodes.push(json!({
-            "id": id, "label": file.name().trim_end_matches(".json"),
-            "description": format!("{}. SHA-256 prefix: {:.12}", byte_count(file.text.len() as u64), file.digest.as_str())
+            "id": item_id,
+            "label": file.name().trim_end_matches(".json"),
+            "technical": format!("{}, {:.12}", byte_count(file.text.len() as u64), file.digest.as_str()),
         }));
         for edge in &file.links {
             if edge.state == "Match"
                 && let Some(to) = &edge.target
                 && ids.contains(&to.as_str())
             {
-                edges.push(json!({
-                    "id": format!("edge-{}", edges.len()), "from": id, "to": to,
-                    "description": format!("{}: {}", edge.field, edge.state)
-                }));
+                let short_field = if edge.field.chars().count() <= 14 {
+                    edge.field.as_str()
+                } else {
+                    edge.field.trim_start_matches('/')
+                };
+                let mut rel = serde_json::Map::from_iter([
+                    ("id".into(), json!(format!("edge-{}", edges.len()))),
+                    ("from".into(), json!(item_id)),
+                    ("to".into(), json!(to)),
+                ]);
+                if !short_field.is_empty() && short_field.chars().count() <= 14 {
+                    rel.insert("label".into(), json!(short_field));
+                }
+                edges.push(serde_json::Value::Object(rel));
             }
         }
     }
-    let description = "An arrow points from a record to a matching file. Select a file to see its SHA-256 prefix and neighboring records.";
-    let book = json!({"format":"regen.diagram/1", "id":"bindings", "title":title, "description":description, "root":"records", "views":[{
-        "id":"records", "title":title, "description":description, "size":"fit", "layout":{"kind":"architecture","direction":"right"}, "nodes":nodes, "edges":edges
-    }]});
+    let description = "Each record shows its byte count and SHA-256 prefix; arrows link each named field to its matching original.";
+    let book = json!({
+        "format": "regen.diagram/1",
+        "id": format!("{id}-bindings"),
+        "title": title,
+        "description": description,
+        "root": "records",
+        "interactive": false,
+        "views": [{
+            "id": "records",
+            "title": title,
+            "description": description,
+            "size": "fit",
+            "layout": {"kind": "architecture", "direction": "down"},
+            "nodes": nodes,
+            "edges": edges,
+        }]
+    });
     Ok(format!("```regen-diagram\n{book}\n```\n"))
 }
 
@@ -340,8 +371,40 @@ fn argument(stage: &Path, regen: &Path, case: &FileRecord) -> Result<String> {
     Ok(format!("```regen-diagram\n{book}\n```\n"))
 }
 
+fn formalizations(stage: &Path, regen: &Path) -> Result<String> {
+    let output = stage.join("formalizations");
+    let status = Command::new(regen)
+        .args([
+            "formalizations",
+            "--root",
+            ".",
+            "--spec",
+            "guide/formalizations.json",
+            "--output",
+        ])
+        .arg(&output)
+        .stdout(Stdio::null())
+        .status()
+        .map_err(|error| {
+            format!("formalizations: cannot run ReGen: {error}; check REGEN_BIN and its execute permission")
+        })?;
+    if !status.success() {
+        return Err(format!(
+            "formalizations: ReGen failed ({status}). Check support for formalizations and the diagnostics for guide/formalizations.json"
+        )
+        .into());
+    }
+    let md = catalog::read(&output.join("formalizations.md"), 1024 * 1024).map_err(|error| {
+        format!("formalizations: cannot read formalizations.md: {error}; check the ReGen output")
+    })?;
+    if md.trim().is_empty() {
+        return Err("formalizations: empty formalizations.md; check the ReGen output".into());
+    }
+    Ok(md)
+}
+
 fn prepare(stage: &Path, regen: &Path) -> Result<()> {
-    let files = catalog::selection()?;
+    let files = catalog::selection(Path::new("."))?;
     fs::create_dir(stage).map_err(|error| {
         let path = stage.to_string_lossy();
         let (prefix, rest) = path.split_at(path.floor_char_boundary(256));
@@ -388,23 +451,42 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
             path,
         )?;
     }
+    let raw_tags = catalog::read(Path::new("guide/assurance-tags.json"), 16 * 1024)
+        .map_err(|error| format!("stage: cannot read guide/assurance-tags.json: {error}"))?;
+    let tag_map: std::collections::BTreeMap<String, Vec<String>> =
+        serde_json::from_value(critx_wire::parse_unique_json(raw_tags.as_bytes())?)
+            .map_err(|error| format!("stage: invalid guide/assurance-tags.json: {error}"))?;
     let mut pages = Vec::new();
     let mut page = |id: &str, slug: &str, title: &str, md: &str| -> Result<()> {
         let source = format!("pages/{id}.md");
         stage_io(fs::write(stage.join(&source), md), "write", &source)?;
-        pages.push(json!({"id":id,"title":title,"source":source,"slug":slug}));
+        let mut entry = serde_json::Map::from_iter([
+            ("id".into(), json!(id)),
+            ("title".into(), json!(title)),
+            ("source".into(), json!(source)),
+            ("slug".into(), json!(slug)),
+        ]);
+        if let Some(assurance) = tag_map.get(id).filter(|tags| !tags.is_empty()) {
+            entry.insert("assurance".into(), json!(assurance));
+        }
+        pages.push(entry);
         Ok(())
     };
     for (id, title) in [
-        ("home", "Compare two files"),
+        ("home", "Design philosophy and use cases"),
+        ("assurance-driven-design", "Assurance-driven design"),
+        ("compare", "Compare two files"),
         ("wire", "Inventories and packets"),
+        ("limits", "Reader limits"),
         ("lifecycle", "Trace a decision"),
         ("review", "Check a review"),
-        ("proof", "Read a proof receipt"),
-        ("catalog", "All files"),
-        ("gaps", "Evidence gaps"),
-        ("limits", "Reader limits"),
+        ("proof", "Examine verification and target evidence"),
+        (
+            "verification-strategy",
+            "Verification strategy and formalizations",
+        ),
         ("assurance", "Assurance case"),
+        ("catalog", "All files"),
     ] {
         let path = format!("guide/{id}.md");
         page(
@@ -453,7 +535,8 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
             "inventory",
             graph(
                 files,
-                "Which original does each record name?",
+                "inventory",
+                "Matching inventory bindings",
                 &[
                     "file-inventory",
                     "file-literal-bytes",
@@ -467,6 +550,7 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
             "decision",
             graph(
                 files,
+                "decision",
                 "From decision to verification inputs",
                 &[
                     "file-decision",
@@ -482,7 +566,7 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         ("proof", proof(files)?),
         ("limits", limits()),
         ("catalog", catalog(files)?),
-        ("gaps", gaps(files)?),
+        ("formalizations", formalizations(stage, regen)?),
         (
             "argument",
             argument(stage, regen, find(files, "file-assurance-case")?)?,
@@ -517,20 +601,41 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
     )
 }
 
+fn render(stage: &Path, regen: &Path) -> Result<()> {
+    prepare(stage, regen)?;
+    let status = Command::new(regen)
+        .args(["run", "--root"])
+        .arg(stage)
+        .status()
+        .map_err(|error| format!("render: cannot run ReGen: {error}"))?;
+    if !status.success() {
+        return Err(format!("render: ReGen failed ({status}), check its diagnostics").into());
+    }
+    Ok(())
+}
+
 fn run() -> Result<()> {
-    const USAGE: &str = "usage: foundation-guide NEW_STAGE REGEN_BIN";
-    let mut args = env::args_os().skip(1);
-    let output = match (args.next(), args.next(), args.next()) {
-        (Some(flag), None, None) if flag == "--help" || flag == "-h" => USAGE,
-        (Some(flag), None, None) if flag == "--version" || flag == "-V" => {
+    const USAGE: &str = "usage: foundation-guide NEW_STAGE REGEN_BIN\n       foundation-guide --regen REGEN_BIN --output NEW_STAGE";
+    let args: Vec<_> = env::args_os().skip(1).take(5).collect();
+    let output = match args.as_slice() {
+        [flag] if flag == "--help" || flag == "-h" => USAGE,
+        [flag] if flag == "--version" || flag == "-V" => {
             concat!("foundation-guide ", env!("CARGO_PKG_VERSION"))
         }
-        (Some(flag), Some(_), None)
-            if matches!(flag.to_str(), Some("--help" | "-h" | "--version" | "-V")) =>
-        {
-            return Err(USAGE.into());
+        [first, regen, second, stage] if first == "--regen" && second == "--output" => {
+            return render(Path::new(stage), Path::new(regen));
         }
-        (Some(stage), Some(regen), None) => return prepare(Path::new(&stage), Path::new(&regen)),
+        [first, stage, second, regen] if first == "--output" && second == "--regen" => {
+            return render(Path::new(stage), Path::new(regen));
+        }
+        [stage, regen]
+            if !matches!(
+                stage.to_str(),
+                Some("--help" | "-h" | "--version" | "-V" | "--regen" | "--output")
+            ) =>
+        {
+            return prepare(Path::new(stage), Path::new(regen));
+        }
         _ => return Err(USAGE.into()),
     };
     let mut out = io::stdout().lock();

@@ -296,7 +296,11 @@ pub(super) fn round_answer(a: &crate::ReleaseAuthorizationV2) -> P<()> {
         ),
         (&a.decision, Decision::FORMAT, "/decision"),
         (&a.candidate, critx_wire::INVENTORY_FORMAT, "/candidate"),
-        (&a.argument, "critx.assurance-case/2", "/argument"),
+        (
+            &a.argument,
+            crate::contracts::ASSURANCE_CASE_FORMAT,
+            "/argument",
+        ),
     ] {
         require(r.format == expected, p)?;
     }
@@ -410,7 +414,9 @@ fn decision(d: &Decision) -> P<()> {
         require(criterion_id(id), &at)?;
         if r.status == Status::AcceptedOnEvidence {
             require(
-                r.support.iter().any(|s| s.format == "critx.examination/1"),
+                r.support
+                    .iter()
+                    .any(|s| s.format == crate::contracts::EXAMINATION_FORMAT),
                 format!("{at}/support"),
             )?;
         }

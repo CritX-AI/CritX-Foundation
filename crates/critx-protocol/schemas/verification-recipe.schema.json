@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.verification-recipe/1",
+  "$comment": "The reader additionally checks byte budgets, duplicate decoded keys, integer spellings, strict list order, uniqueness by ID, role and destination, portable output names, the combined binding count and consistent originals across steps.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "revision", "onboarding_mode", "inventory", "steps", "authority"],
+  "properties": {
+    "format": {"const": "critx.verification-recipe/1"},
+    "id": {"$ref": "#/$defs/id"},
+    "revision": {"$ref": "#/$defs/positive"},
+    "onboarding_mode": {"enum": ["greenfield", "migrated", "external_overlay"]},
+    "guidelines_policy_sha256": {"$ref": "#/$defs/sha256"},
+    "inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "byte_len", "sha256", "format"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/u64"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "format": {"const": "critx.inventory/1"}
+      }
+    },
+    "steps": {
+      "type": "array", "minItems": 1, "maxItems": 256, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/step"}
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["executed", "certified", "authorized"],
+      "properties": {
+        "executed": {"const": false},
+        "certified": {"const": false},
+        "authorized": {"const": false}
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9._-]+(?![\\s\\S])",
+      "not": {"enum": [".", ".."]}
+    },
+    "reference": {
+      "type": "string", "maxLength": 256, "pattern": "^[A-Za-z0-9._:/@+=-]+(?![\\s\\S])"
+    },
+    "argument": {
+      "type": "string", "maxLength": 4096,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]*(?![\\s\\S])"
+    },
+    "text": {
+      "$ref": "#/$defs/argument",
+      "pattern": "[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]"
+    },
+    "u64": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "positive": {"$ref": "#/$defs/u64", "minimum": 1},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "key": {
+      "type": "string",
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]+)*(?![\\s\\S])"
+    },
+    "bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "byte_len", "sha256"],
+      "properties": {
+        "key": {"$ref": "#/$defs/key"},
+        "byte_len": {"$ref": "#/$defs/u64"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["driver", "executable", "args", "env_allowlist", "timeout_seconds"],
+      "properties": {
+        "driver": {
+          "enum": [
+            "cargo-nextest", "cargo-test", "ctest", "gtest", "clippy", "miri", "clang-tidy",
+            "cppcheck", "kani", "cbmc", "frama-c-wp", "lean", "z3", "custom-pinned"
+          ]
+        },
+        "executable": {
+          "type": "string", "maxLength": 128, "pattern": "^(?!.*\\.\\.)[A-Za-z0-9_][A-Za-z0-9._+-]*(?![\\s\\S])"
+        },
+        "version": {"$ref": "#/$defs/text"},
+        "executable_sha256": {"$ref": "#/$defs/sha256"},
+        "args": {"type": "array", "maxItems": 128, "items": {"$ref": "#/$defs/argument"}},
+        "env_allowlist": {
+          "type": "array", "maxItems": 64, "uniqueItems": true,
+          "items": {"type": "string", "maxLength": 128, "pattern": "^[A-Z_][A-Z0-9_]*(?![\\s\\S])"}
+        },
+        "timeout_seconds": {"$ref": "#/$defs/positive"}
+      },
+      "if": {"properties": {"driver": {"const": "custom-pinned"}}},
+      "then": {"required": ["executable_sha256"]}
+    },
+    "formal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "require_unwinding_assertions", "require_reachability_cover",
+        "forbid_sorry_axioms", "require_mechanical_tie"
+      ],
+      "properties": {
+        "require_unwinding_assertions": {"type": "boolean"},
+        "require_reachability_cover": {"type": "boolean"},
+        "forbid_sorry_axioms": {"type": "boolean"},
+        "require_mechanical_tie": {"type": "boolean"},
+        "unwind_bound": {"$ref": "#/$defs/positive"}
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "reader", "output_relpath"],
+      "properties": {
+        "role": {"$ref": "#/$defs/id"},
+        "reader": {"$ref": "#/$defs/reference"},
+        "recorded": {"$ref": "#/$defs/bytes"},
+        "output_relpath": {"$ref": "#/$defs/key"}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "title", "pillar", "language", "strength",
+        "requirements", "tool", "inputs", "outputs"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "title": {"$ref": "#/$defs/text"},
+        "pillar": {"enum": ["test", "static_analysis", "model_check", "prover"]},
+        "language": {"enum": ["c", "cpp", "rust", "polyglot"]},
+        "strength": {"enum": ["V1", "V2", "V3", "V4", "V5"]},
+        "requirements": {
+          "type": "array", "maxItems": 1024, "items": {"$ref": "#/$defs/reference"}
+        },
+        "tool": {"$ref": "#/$defs/tool"},
+        "inputs": {
+          "type": "array", "maxItems": 1024, "uniqueItems": true,
+          "items": {"$ref": "#/$defs/bytes"}
+        },
+        "formal": {"$ref": "#/$defs/formal"},
+        "outputs": {
+          "type": "array", "minItems": 1, "maxItems": 1024, "uniqueItems": true,
+          "items": {"$ref": "#/$defs/output"}
+        }
+      },
+      "if": {"properties": {"pillar": {"enum": ["model_check", "prover"]}}},
+      "then": {
+        "required": ["formal"],
+        "if": {"properties": {"pillar": {"const": "prover"}}},
+        "then": {"properties": {"strength": {"const": "V5"}}},
+        "else": {"properties": {"strength": {"enum": ["V4", "V5"]}}}
+      },
+      "else": {"not": {"required": ["formal"]}}
+    }
+  }
+}

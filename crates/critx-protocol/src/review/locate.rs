@@ -200,15 +200,15 @@ fn index_sections<'a>(
         if source.len() - source.trim_start_matches(' ').len() > 3 {
             continue;
         }
-        let marker = line.as_bytes().first().copied();
-        if matches!(marker, Some(b'~' | b'`')) {
-            let width = line.bytes().take_while(|b| Some(*b) == marker).count();
+        if let Some(marker @ (b'~' | b'`')) = line.as_bytes().first().copied() {
+            let width = line.bytes().take_while(|&b| b == marker).count();
             if width >= 3 {
+                let rest = line.get(width..).unwrap_or("");
                 match fence {
-                    None => fence = Some((marker, width)),
-                    Some((m, w))
-                        if m == marker && width >= w && line[width..].trim().is_empty() =>
-                    {
+                    None if marker == b'~' || !rest.contains('`') => {
+                        fence = Some((marker, width));
+                    }
+                    Some((m, w)) if m == marker && width >= w && rest.trim().is_empty() => {
                         fence = None;
                     }
                     _ => (),
@@ -240,4 +240,65 @@ fn index_sections<'a>(
         finish(name, start, text.len());
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inline_backtick_code_span_does_not_open_fence_and_swallow_headings() -> Result<(), Error> {
+        let doc = concat!(
+            "```code``` at line start\n",
+            "# Heading After Inline Code\n",
+            "body text\n",
+            "```rust\n",
+            "# Ignored Inside Backtick Fence\n",
+            "```\n",
+            "~~~info ~tilde~\n",
+            "# Ignored Inside Tilde Fence\n",
+            "~~~\n",
+            "# Heading After Fences\n",
+            "tail\n",
+        );
+        let index = SubjectIndex::new(doc.as_bytes());
+        let mut budget = usize::MAX;
+
+        let after_inline = index.locate(
+            &Target::Section {
+                heading: "Heading After Inline Code".into(),
+            },
+            true,
+            &mut budget,
+        )?;
+        assert!(matches!(after_inline, Location::Exact(_)));
+
+        let ignored_bt = index.locate(
+            &Target::Section {
+                heading: "Ignored Inside Backtick Fence".into(),
+            },
+            true,
+            &mut budget,
+        )?;
+        assert_eq!(ignored_bt, Location::Missing("section not found"));
+
+        let ignored_tilde = index.locate(
+            &Target::Section {
+                heading: "Ignored Inside Tilde Fence".into(),
+            },
+            true,
+            &mut budget,
+        )?;
+        assert_eq!(ignored_tilde, Location::Missing("section not found"));
+
+        let after_fences = index.locate(
+            &Target::Section {
+                heading: "Heading After Fences".into(),
+            },
+            true,
+            &mut budget,
+        )?;
+        assert!(matches!(after_fences, Location::Exact(_)));
+        Ok(())
+    }
 }

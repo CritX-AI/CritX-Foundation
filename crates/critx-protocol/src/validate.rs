@@ -1,4 +1,4 @@
-//! Validate only the supplied originals and caller-selected views. Implements: FND-01.
+//! Validate only the supplied originals and caller-selected views. Implements: FND-01, FND-05.
 use crate::{
     Code, P, Refusal,
     codec::{decode_with_budget, escape, typed},

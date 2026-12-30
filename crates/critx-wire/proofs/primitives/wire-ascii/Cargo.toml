@@ -1,7 +1,7 @@
 # ASCII text checks against the public API of the production library.
 [package]
 name = "critx-wire-production-ascii-harnesses"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.98"
 publish = false

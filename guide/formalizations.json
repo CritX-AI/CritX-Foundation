@@ -1,0 +1,771 @@
+{
+  "format": "regen.formalization-spec/1",
+  "id": "foundation-formalizations",
+  "title": "Foundation formalizations",
+  "kani_tsv": "crates/critx-wire/proofs/results/kani.tsv",
+  "lean_tsv": "crates/critx-wire/proofs/results/lean.tsv",
+  "agreement_tsv": "crates/critx-wire/proofs/results/agreement.tsv",
+  "requirements_md": "docs/requirements.md",
+  "assurance_case_json": "assurance-case.json",
+  "source_links": {
+    "assurance-case.json": "file-assurance-case.md",
+    "crates/critx-protocol/src/equivalence.rs": "file-equivalence-rs.md",
+    "crates/critx-protocol/src/formal.rs": "file-formal-rs.md",
+    "crates/critx-protocol/src/measurement.rs": "file-measurement-rs.md",
+    "crates/critx-protocol/src/repo_graph.rs": "file-repo-graph-rs.md",
+    "crates/critx-protocol/src/repo_graph/resolve.rs": "file-resolve-rs.md",
+    "crates/critx-protocol/src/span.rs": "file-span-rs.md",
+    "crates/critx-protocol/src/verification.rs": "file-verification-rs.md",
+    "crates/critx-protocol/tests/formal_agreement.rs": "file-formal-agreement-rs.md",
+    "crates/critx-wire/proofs/agreement/src/main.rs": "file-agreement-rs.md",
+    "crates/critx-wire/proofs/kani/lib.rs": "file-wire-kani.md",
+    "crates/critx-wire/proofs/lean/Conformance.lean": "file-conformance-lean.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Citation.lean": "file-lean-citation.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Closure.lean": "file-lean-closure.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Custody.lean": "file-lean-custody.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Disclosure.lean": "file-lean-disclosure.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Extension.lean": "file-lean-extension.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Incremental.lean": "file-lean-incremental.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Keys.lean": "file-lean-keys.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Outcome.lean": "file-lean-outcome.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Relation.lean": "file-lean-relation.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Vocabulary.lean": "file-lean-vocabulary.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Witness.lean": "file-lean-witness.md",
+    "crates/critx-wire/proofs/lean/WireRevision/WitnessPacket.lean": "file-lean-witness-packet.md",
+    "crates/critx-wire/proofs/primitives/ascii.rs": "file-wire-ascii-model.md",
+    "crates/critx-wire/proofs/primitives/wire-ascii/src/lib.rs": "file-wire-ascii.md",
+    "crates/critx-wire/proofs/primitives/wire-harness/src/lib.rs": "file-wire-harness.md",
+    "crates/critx-wire/proofs/replay-inputs.sha256": "file-replay-inputs-sha256.md",
+    "crates/critx-wire/proofs/results/agreement.tsv": "file-agreement.md",
+    "crates/critx-wire/proofs/results/inputs.sha256": "file-inputs-sha256.md",
+    "crates/critx-wire/proofs/results/kani.tsv": "file-kani-tsv.md",
+    "crates/critx-wire/proofs/results/lean.tsv": "file-lean-tsv.md",
+    "crates/critx-wire/src/bounded.rs": "file-bounded-rs.md",
+    "crates/critx-wire/src/digest.rs": "file-wire-digest.md",
+    "crates/critx-wire/src/json.rs": "file-json-rs.md",
+    "crates/critx-wire/src/kernel/citation.rs": "file-wire-kernel-citation.md",
+    "crates/critx-wire/src/kernel/closure.rs": "file-wire-kernel-closure.md",
+    "crates/critx-wire/src/kernel/custody.rs": "file-wire-kernel-custody.md",
+    "crates/critx-wire/src/kernel/digest.rs": "file-wire-kernel-digest.md",
+    "crates/critx-wire/src/kernel/disclosure.rs": "file-wire-kernel-disclosure.md",
+    "crates/critx-wire/src/kernel/extension.rs": "file-wire-kernel-extension.md",
+    "crates/critx-wire/src/kernel/incremental.rs": "file-wire-kernel-incremental.md",
+    "crates/critx-wire/src/kernel/keys.rs": "file-wire-kernel-keys.md",
+    "crates/critx-wire/src/kernel/lexical.rs": "file-wire-kernel-lexical.md",
+    "crates/critx-wire/src/kernel/mod.rs": "file-wire-kernel-mod.md",
+    "crates/critx-wire/src/kernel/outcome.rs": "file-wire-kernel-outcome.md",
+    "crates/critx-wire/src/kernel/relation.rs": "file-wire-kernel-relation.md",
+    "crates/critx-wire/src/kernel/vocabulary.rs": "file-wire-kernel-vocabulary.md",
+    "crates/critx-wire/src/packet/examine.rs": "file-wire-packet-examine.md",
+    "crates/critx-wire/src/packet/mod.rs": "file-wire-packet-mod.md",
+    "crates/critx-wire/src/packet/table.rs": "file-wire-packet-table.md",
+    "docs/requirements.md": "file-requirements.md"
+  },
+  "require_complete_coverage": true,
+  "units": [
+    {
+      "id": "FM-PROT-01",
+      "title": "Non-escalating authority flags and five-gate replay admission",
+      "layer": "Protocol",
+      "summary": "The authority predicate admits a declaration of two or three flags only when all are false. ReplayVerdict reports the first failed observation in order of input integrity, tool pin, completion, formal obligations and output parity. A replay pass leaves every authority restriction in force.",
+      "invariants_math": [
+        "\\operatorname{admit}(F) \\iff \\forall f \\in F, \\lnot f",
+        "\\operatorname{replay}(i,t,c,o,p)=\\mathrm{Pass} \\iff i \\land t \\land c \\land o \\land p"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-PROT-03",
+          "label": "authority limits",
+          "rationale": "Meeting every channel bound gives no authority to qualify the target."
+        },
+        {
+          "to": "FM-PROT-04",
+          "label": "authority limits",
+          "rationale": "Neither functional parity nor complete graph coverage grants release authority."
+        }
+      ],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-protocol/src/formal.rs",
+          "kani_harnesses": [
+            "no_self_authorization"
+          ]
+        },
+        {
+          "path": "crates/critx-protocol/src/verification.rs",
+          "kani_harnesses": [
+            "pass_requires_every_observation",
+            "missing_unwinding_or_axiom_check_blocks_pass"
+          ]
+        },
+        {
+          "path": "crates/critx-protocol/tests/formal_agreement.rs",
+          "agreement_tests": [
+            "evidence_never_confers_authority"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-06-5",
+        "FND-07-4",
+        "FND-07-5",
+        "FND-08-01",
+        "FND-09-02",
+        "FND-10-08"
+      ]
+    },
+    {
+      "id": "FM-PROT-02",
+      "title": "Measurement environment total order and outcome lattice",
+      "layer": "Protocol",
+      "summary": "MeasurementEnvironment orders simulation, hardware bench and embedded target by increasing credit. OutcomeClass combines observations by taking the more severe outcome. Below the required environment, a pass becomes unknown and an observed failure remains decisive.",
+      "invariants_math": [
+        "\\mathrm{SilSimulation}<\\mathrm{HilBench}<\\mathrm{EmbeddedTarget}",
+        "\\operatorname{combine}(x,y)=\\max(x,y), \\mathrm{Pass}<\\mathrm{Unknown}<\\mathrm{Fail}"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-PROT-03",
+          "label": "environment floor",
+          "rationale": "A value inside the interval still needs a sufficient measurement environment to pass."
+        },
+        {
+          "to": "FM-PROT-04",
+          "label": "failure priority",
+          "rationale": "A timing failure remains decisive below the required environment."
+        }
+      ],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-protocol/src/formal.rs",
+          "kani_harnesses": [
+            "environment_order_and_failure_priority"
+          ]
+        },
+        {
+          "path": "crates/critx-protocol/tests/formal_agreement.rs",
+          "agreement_tests": [
+            "environment_and_outcome_tables"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-08-03",
+        "FND-09-04"
+      ]
+    },
+    {
+      "id": "FM-PROT-03",
+      "title": "Fixed-point decimal scaling and inclusive channel budgets",
+      "layer": "Protocol",
+      "summary": "Valid scales cover zero through nine decimal places. One checked shift preserves order when both signed products fit. The composition harness covers signed 8-bit inputs and both signed 64-bit endpoints. At least one inclusive channel bound must be explicit. Missing endpoints L or U default to the corresponding signed limit.",
+      "invariants_math": [
+        "\\operatorname{valid}(s) \\iff \\exists n \\in \\mathbb{N}, n \\le 9 \\land s=10^n",
+        "\\operatorname{pass}(v) \\iff \\operatorname{hasBound} \\land L \\le v \\le U \\land \\operatorname{meetsFloor}"
+      ],
+      "composes_with": [],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-protocol/src/formal.rs",
+          "kani_harnesses": [
+            "decimal_scales",
+            "integer_scaling_step",
+            "integer_scaling_composition",
+            "inclusive_channel_limits"
+          ]
+        },
+        {
+          "path": "crates/critx-protocol/src/measurement.rs"
+        },
+        {
+          "path": "crates/critx-protocol/tests/formal_agreement.rs",
+          "agreement_tests": [
+            "decimal_products_and_inclusive_intervals"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-08-03"
+      ]
+    },
+    {
+      "id": "FM-PROT-04",
+      "title": "Paired timing equivalence, checked byte spans and graph impact",
+      "layer": "Protocol",
+      "summary": "Equal build digests prevent comparison. Functional divergence fails independently of timing. TimingEquivalenceBudget checks required deadlines and positive overhead from baseline a to instrumented time b. A span of length n at offset o must fit the source length S. Only stale annotations and missing targets increase the stale count. Graph impact requires a complete scan with zero omissions, nonempty requirements, equality of both coverage sets and a zero stale count.",
+      "invariants_math": [
+        "\\operatorname{overhead}(a,b)=\\max(0,b-a)",
+        "\\operatorname{span}(o,n,S) \\iff 1 \\le n \\le 16384 \\land o+n \\le \\min(S,2^{64}-1)"
+      ],
+      "composes_with": [],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-protocol/src/formal.rs",
+          "kani_harnesses": [
+            "parity_and_timing",
+            "span_admission",
+            "annotation_precedence_and_count",
+            "graph_closure_and_authority"
+          ]
+        },
+        {
+          "path": "crates/critx-protocol/src/equivalence.rs"
+        },
+        {
+          "path": "crates/critx-protocol/src/span.rs"
+        },
+        {
+          "path": "crates/critx-protocol/src/repo_graph.rs"
+        },
+        {
+          "path": "crates/critx-protocol/src/repo_graph/resolve.rs"
+        },
+        {
+          "path": "crates/critx-protocol/tests/formal_agreement.rs",
+          "agreement_tests": [
+            "distinct_builds_parity_deadlines_and_overhead"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-09-04",
+        "FND-10-06",
+        "FND-10-07",
+        "FND-10-08"
+      ]
+    },
+    {
+      "id": "FM-WIRE-01",
+      "title": "Digest, hex and ASCII identifier grammars",
+      "layer": "Wire",
+      "summary": "Sha256Hex preserves 64 lowercase hex digits. Adding the seven-byte prefix yields the 71 bytes that Digest parses. An identifier admits 1 to 128 ASCII letters, digits, hyphens, underscores or periods. References also admit colon, slash, at sign, plus and equals. For ASCII inputs labeled “field”, a single control-byte probe models every production scan result through 257 bytes.",
+      "invariants_math": [
+        "h \\in \\operatorname{Hex}^{64} \\implies \\operatorname{digits}(\\operatorname{parse}(\\operatorname{format}(h)))=h",
+        "\\operatorname{reference}(s) \\iff 1 \\le |s| \\le 256 \\land \\operatorname{alphabetOK}(s)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-02",
+          "label": "byte identity",
+          "rationale": "For a bound record, the caller checks the digest of the original bytes before decoding JSON."
+        },
+        {
+          "to": "FM-WIRE-06",
+          "label": "digest equality",
+          "rationale": "A reference must match every digest byte on the named occurrence."
+        },
+        {
+          "to": "FM-WIRE-09",
+          "label": "digest identity",
+          "rationale": "An input binding contains both the occurrence identity and its digest."
+        },
+        {
+          "to": "FM-WIRE-11",
+          "label": "digest syntax",
+          "rationale": "A restricted entry still publishes a digest for later comparison."
+        }
+      ],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/digest.rs"
+        },
+        {
+          "path": "crates/critx-wire/src/json.rs"
+        },
+        {
+          "path": "crates/critx-wire/src/kernel/digest.rs",
+          "kani_prefixes": [
+            "kernel::digest::"
+          ],
+          "include_in_file_kani": false
+        },
+        {
+          "path": "crates/critx-wire/proofs/primitives/ascii.rs"
+        },
+        {
+          "path": "crates/critx-wire/proofs/primitives/wire-ascii/src/lib.rs",
+          "kani_prefixes": [
+            "ascii_",
+            "bounded_text_",
+            "next_ascii_"
+          ],
+          "include_in_file_kani": false
+        },
+        {
+          "path": "crates/critx-wire/proofs/primitives/wire-harness/src/lib.rs",
+          "kani_prefixes": [
+            "alphabet_proofs::",
+            "digest_api_proofs::",
+            "digest_production::",
+            "input::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-02-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-02",
+      "title": "Bounded JSON node budget",
+      "layer": "Wire",
+      "summary": "Budget::node checks depth d against ceiling D before charging one of the n remaining nodes. The harness starts within the node ceiling with no prior failure. A refusal records the failure and leaves n unchanged.",
+      "invariants_math": [
+        "\\operatorname{admit}(d,n) \\iff d \\le D \\land n > 0",
+        "\\lnot\\operatorname{admit}(d,n) \\implies n_{\\mathrm{next}}=n"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-03",
+          "label": "bounded manifest",
+          "rationale": "Custody admission counts the manifest and the artifacts declared in it."
+        },
+        {
+          "to": "FM-WIRE-04",
+          "label": "decoded strings",
+          "rationale": "Key and size admission inspect strings from the bounded reader."
+        },
+        {
+          "to": "FM-WIRE-05",
+          "label": "region declarations",
+          "rationale": "The reader bounds the arrays of path tokens before checking them for overlap."
+        },
+        {
+          "to": "FM-PROT-01",
+          "label": "bounded records",
+          "rationale": "Protocol decoders reject oversized objects before evaluating their authority flags."
+        },
+        {
+          "to": "FM-PROT-02",
+          "label": "environment fields",
+          "rationale": "Closed decoders admit the declared environment and any required minimum."
+        }
+      ],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/bounded.rs",
+          "kani_prefixes": [
+            "bounded::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-02-1"
+      ]
+    },
+    {
+      "id": "FM-WIRE-03",
+      "title": "Custody ceilings and profile narrowing",
+      "layer": "Wire",
+      "summary": "A custody Profile limits manifest bytes m, each artifact size, total bytes T and source count S. The manifest contributes to both totals. For up to eight artifacts, the harness checks u64 overflow refusal against a u128 sum. Narrowing takes fieldwise minima of operator ceilings O and request R. Packet admission derives the ceilings directly from the caller’s Limits.",
+      "invariants_math": [
+        "\\operatorname{admit}(m,a) \\implies m+\\sum_{i=1}^{n} a_i \\le T \\land n+1 \\le S",
+        "\\operatorname{narrow}(O,R)_i=\\min(O_i,R_i) \\le O_i"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-06",
+          "label": "admitted sizes",
+          "rationale": "The adapter checks custody limits before traversing references between occurrences."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Custody.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/custody.rs",
+          "kani_prefixes": [
+            "kernel::custody::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "cus",
+        "nar"
+      ],
+      "requirements": [
+        "FND-03-1"
+      ]
+    },
+    {
+      "id": "FM-WIRE-04",
+      "title": "Lexical size admission and symbolic key disjointness",
+      "layer": "Wire",
+      "summary": "Packet sizes require canonical unsigned decimal strings through maximum M. Each nonempty key segment admits ASCII letters, digits, hyphens, underscores and periods, excluding the segments dot and double dot. The case-folded segment prefix test rejects equality and directory containment between distinct entries. Inventory keys admit a broader character set.",
+      "invariants_math": [
+        "\\operatorname{parse}(s,M)=v \\implies s=\\operatorname{decimal}(v) \\land 0 \\le v \\le M",
+        "\\operatorname{admit}(K) \\land i \\neq j \\implies \\lnot\\operatorname{foldedPrefix}(K_i,K_j)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-06",
+          "label": "distinct keys",
+          "rationale": "Disjoint paths keep each declared body separate during verification."
+        },
+        {
+          "to": "FM-WIRE-07",
+          "label": "admitted entries",
+          "rationale": "The table adapter takes its occurrence declarations from an admitted manifest."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Keys.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/lexical.rs",
+          "kani_prefixes": [
+            "kernel::lexical::"
+          ],
+          "include_in_file_kani": false
+        },
+        {
+          "path": "crates/critx-wire/src/kernel/keys.rs",
+          "kani_prefixes": [
+            "kernel::keys::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "dec",
+        "kad",
+        "kcf",
+        "key"
+      ],
+      "requirements": [
+        "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-05",
+      "title": "Pointer region wildcards and disjointness",
+      "layer": "Wire",
+      "summary": "Two pointer regions intersect when their tokens agree throughout the shorter path. A ReadSpec wildcard accepts any one token. A pattern must avoid every unadmitted region, and a dynamic read requires the list of unadmitted regions to be empty. Declared regions must be pairwise disjoint.",
+      "invariants_math": [
+        "\\operatorname{intersects}(p,q) \\iff \\forall i < \\min(|p|,|q|), p_i=q_i",
+        "\\operatorname{instance}(p,x) \\land \\operatorname{intersects}(x,r) \\implies \\operatorname{mayIntersect}(p,r)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-11",
+          "label": "possible reads",
+          "rationale": "Any pattern that could reach withheld content blocks the public check."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Extension.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/extension.rs",
+          "kani_prefixes": [
+            "kernel::extension::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "dis",
+        "ins",
+        "int",
+        "may",
+        "pol",
+        "wip"
+      ],
+      "requirements": [
+        "FND-03-2",
+        "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-06",
+      "title": "Occurrence tables and budgeted reference closure",
+      "layer": "Wire",
+      "summary": "A Ref resolves the first occurrence of its ID and checks role, digest and any interpretation requirement. On admission, the checked set C contains every resolved root and dependency of an interpreted member. The traversal verifies membership, charges each queued reference and enforces node, edge, depth and capacity bounds.",
+      "invariants_math": [
+        "\\operatorname{resolvedRoots} \\subseteq C \\land \\forall i \\in C, \\operatorname{verified}(i)",
+        "\\forall i \\in C, \\operatorname{interpreted}(i) \\implies \\operatorname{dependencies}(i) \\subseteq C"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-09",
+          "label": "checked members",
+          "rationale": "A citation identifies the exact inputs used for a view."
+        },
+        {
+          "to": "FM-WIRE-10",
+          "label": "checked set",
+          "rationale": "The carry test compares each checked occurrence with its current declaration."
+        },
+        {
+          "to": "FM-WIRE-11",
+          "label": "required bodies",
+          "rationale": "A successful public check needs bytes for every checked member."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Closure.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/closure.rs",
+          "kani_prefixes": [
+            "kernel::closure::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "clo",
+        "ids"
+      ],
+      "requirements": [
+        "FND-03-2"
+      ]
+    },
+    {
+      "id": "FM-WIRE-07",
+      "title": "Typed relations, ranked acyclicity and impact reachability",
+      "layer": "Wire",
+      "summary": "Each Edge needs a declared carrier and a permitted pair of first-declared endpoint kinds. A functional relation permits one target per source. Falling rank excludes strict cycles. Impact returns exactly the IDs reachable from the changed set C along influence pairs, including C itself, or refuses on exhaustion.",
+      "invariants_math": [
+        "\\operatorname{ranked}(E) \\land (u,r,v) \\in E_{\\mathrm{strict}} \\implies \\operatorname{rank}(v)<\\operatorname{rank}(u)",
+        "\\operatorname{impact}(C)=I \\implies I=\\operatorname{reachable}(C)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-08",
+          "label": "base signature",
+          "rationale": "The profile checks each renamed endpoint pair against the base relation."
+        },
+        {
+          "to": "FM-WIRE-12",
+          "label": "typed edges",
+          "rationale": "The witness packet checks its relation table against the declared kinds."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Relation.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/relation.rs",
+          "kani_prefixes": [
+            "kernel::relation::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "clu",
+        "edg",
+        "fnc",
+        "inf",
+        "ipt",
+        "rnk"
+      ],
+      "requirements": [
+        "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-08",
+      "title": "Profile vocabulary renaming and signature narrowing",
+      "layer": "Wire",
+      "summary": "A profile maps listed relations and kinds to base names through R and K. The image preserves occurrence IDs, edge endpoints and the base direction of influence. Narrowing rejects any signature triple in the extension X that the base vocabulary B would refuse.",
+      "invariants_math": [
+        "\\operatorname{allowed}_{X}(r,a,b) \\implies \\operatorname{allowed}_{B}(R(r),K(a),K(b))",
+        "\\operatorname{influence}_{X}(E)=\\operatorname{influence}_{B}(\\operatorname{image}(E))"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-12",
+          "label": "admitted names",
+          "rationale": "Packet witnesses use the selected vocabulary to interpret relation names."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Vocabulary.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/vocabulary.rs",
+          "kani_prefixes": [
+            "kernel::vocabulary::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "ext"
+      ],
+      "requirements": [
+        "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-09",
+      "title": "View citations and retention availability",
+      "layer": "Wire",
+      "summary": "Citation binds the record, nonempty ordered input list, parameters and reader selection of a ResultIdentity. Even with equal digests, a different occurrence or role prevents transfer across closures. Only the Retained variant of Availability promises later retrieval.",
+      "invariants_math": [
+        "\\operatorname{cites}(c,r) \\iff |\\operatorname{inputs}(c)|>0 \\land \\operatorname{bindings}(c)=\\operatorname{bindings}(r)",
+        "\\operatorname{promisesRetrieval}(a) \\iff \\operatorname{retained}(a)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-12",
+          "label": "bound result",
+          "rationale": "A result from a different closure cannot discharge a citation check."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Citation.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/citation.rs",
+          "kani_prefixes": [
+            "kernel::citation::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "cit"
+      ],
+      "requirements": [
+        "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-10",
+      "title": "Incremental closure carry and re-examination equivalence",
+      "layer": "Wire",
+      "summary": "Change compares the first occurrence of each ID in the base table B and the new table N. It distinguishes additions, removals and modifications from unchanged entries. A change to a checked member or an oversized table prevents carry. With fixed edges, roots and budgets, a carried closure retains the same members and count as a fresh examination, even after reordering.",
+      "invariants_math": [
+        "\\operatorname{carry}(B,N,C) \\implies \\forall i \\in C, \\lnot\\operatorname{changed}(B,N,i)",
+        "C=\\operatorname{members}(B) \\land \\operatorname{carry}(B,N,C) \\implies C=\\operatorname{members}(N)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-12",
+          "label": "closure equality",
+          "rationale": "A successful carry preserves the membership used by the closure check."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Incremental.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/incremental.rs",
+          "kani_prefixes": [
+            "kernel::incremental::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "chg",
+        "inc"
+      ],
+      "requirements": [
+        "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-11",
+      "title": "Public and private disclosure and commitment openings",
+      "layer": "Wire",
+      "summary": "Public entries expose bytes and digest, restricted entries expose the digest alone, and internal entries substitute a commitment. A withheld member or a possible read of a withheld region blocks a public pass. Two openings imply the same digest under the no-collision hypothesis for that pair.",
+      "invariants_math": [
+        "\\operatorname{publicPass}(C) \\implies \\forall i \\in C, \\lnot\\operatorname{withheld}(i)",
+        "\\operatorname{noCollision}(x,y) \\land H(x)=H(y) \\implies \\operatorname{digest}(x)=\\operatorname{digest}(y)"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-WIRE-12",
+          "label": "public verdict",
+          "rationale": "An obligation that depends on withheld content cannot count as a public pass."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Disclosure.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/disclosure.rs",
+          "kani_prefixes": [
+            "kernel::disclosure::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "opn",
+        "pbo",
+        "pcl",
+        "pub"
+      ],
+      "requirements": [
+        "FND-03-2"
+      ]
+    },
+    {
+      "id": "FM-WIRE-12",
+      "title": "Obligation outcomes and witness packet composition",
+      "layer": "Wire",
+      "summary": "Only the required obligations R contribute to satisfaction and coverage. A completed receipt needs at least one required obligation and excludes unsupported required checks. A refusal carries no verdict. Lean witness examples combine closure, disclosure, relation and vocabulary rules on concrete packets.",
+      "invariants_math": [
+        "\\operatorname{satisfied}(R) \\iff \\forall o \\in R, \\operatorname{outcome}(o)=\\mathrm{Pass}",
+        "\\operatorname{covered}(R) \\iff \\forall o \\in R, \\operatorname{outcome}(o) \\in \\{\\mathrm{Pass},\\mathrm{Fail}\\}"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-PROT-01",
+          "label": "obligation results",
+          "rationale": "Replay requires independent confirmation that every selected formal obligation passed."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Outcome.lean",
+        "crates/critx-wire/proofs/lean/WireRevision/Witness.lean",
+        "crates/critx-wire/proofs/lean/WireRevision/WitnessPacket.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/outcome.rs",
+          "kani_prefixes": [
+            "kernel::outcome::"
+          ],
+          "include_in_file_kani": false
+        }
+      ],
+      "agreement_kinds": [
+        "rcp",
+        "sat"
+      ],
+      "requirements": [
+        "FND-03-3"
+      ]
+    }
+  ]
+}
