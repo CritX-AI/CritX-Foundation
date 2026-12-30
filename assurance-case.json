@@ -6,8 +6,8 @@
     "subject": "Original bindings, bounded decoders, shared schemas, repository evidence and lifecycle decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 17,
-      "predecessor_sha256": "sha256:a71744d9eacce1d33bf12838b92f3ed1315e853ca409dbbe7f52fe77384bc60d"
+      "number": 18,
+      "predecessor_sha256": "sha256:c15d53e4aea9639de5502f2fa1827c4d03ab7535d5ed10d17c8a56b12c11b4bf"
     },
     "modules": []
   },
@@ -412,7 +412,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/src/verification.rs",
-        "sha256": "sha256:8ad8c4a43181c6a2fbde9ba04e0de6e9bce61b9801758a4c49e9b64ea2a8fcdf",
+        "sha256": "sha256:d773a70ee08059a243725d9ae5ace4315d2860f107e715617b966af074132127",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -775,7 +775,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "docs/requirements.md",
-        "sha256": "sha256:6c8b5fe9716c33c544f89711c718135c8b2e5f666a019bee26fd14a1b765dbb7",
+        "sha256": "sha256:19180a580373af8c868cf5d2d6afc42a4581461d0b8a301396bc93abd18ea931",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -790,7 +790,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "ci/check_trace.py",
-        "sha256": "sha256:d2e339b86f978cb32481b3e5040ddd5b425435e91a82141793a32df47750749f",
+        "sha256": "sha256:8fc93e7a15e82ac55cff388992054df3bf66941c777c10f0157e9743c4b7d492",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -958,7 +958,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/src/formal.rs",
-        "sha256": "sha256:63d8365f1b2008bbae8dc67353999f0b6c6b109b838bb963629761690914a310",
+        "sha256": "sha256:a11f50278c0fda63e0cdc1eea9218dd4afa3d4ac3fcc9349068ed2cc835d3237",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -973,7 +973,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/formal_agreement.rs",
-        "sha256": "sha256:fcb47916dee5547d40f35bc8478f855c6db44bbb617584b0b9d4df5a28c85158",
+        "sha256": "sha256:cf2cf8d2458730ba95fa9918015e5c792f1c6f391704bbd4b9385067db6adfd5",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
