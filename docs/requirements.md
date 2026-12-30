@@ -1,11 +1,11 @@
 # Foundation requirements
 
-Foundation links each requirement to its implementing modules and tests using the [verification strengths](https://critx.ai/guidelines/assurance/#verification-strength) defined in the CritX development guidelines. The [Wire proof runs](../crates/critx-wire/proofs/README.md) document the bounds and assumptions behind the proof results.
+Foundation links each requirement group to its implementing modules and each criterion to its verification functions using the [verification strengths](https://critx.ai/guidelines/assurance/#verification-strength) defined in the CritX development guidelines. The [Wire proof runs](../crates/critx-wire/proofs/README.md) document the bounds and assumptions behind the proof results.
 
 <details>
 <summary>Trace audit and requirement import</summary>
 
-Run `python3 ci/check_trace.py` to check module (`Implements:`) and test and harness (`Verifies:`) links for all 41 criteria in `FND-01` through `FND-10` across verification strengths `V2`–`V5`. The checker maps proof-bound Wire modules to Foundation IDs without changing the source bytes.
+Run `python3 ci/check_trace.py` to compare each group's tagged modules (`Implements:`) with the module list and each criterion's tagged tests and harnesses (`Verifies:`) with the functions named in its acceptance text. The checker maps proof-bound Wire modules to Foundation IDs. The 10 groups contain 41 criteria at strengths `V2`–`V5`. Reviewers assess whether the named checks establish each shall clause.
 
 Add `--regen REGEN_BIN --cert CERT_BIN` to import the tables with ReGen and check each mapped ID and strength. The mapping keeps the two-digit group and removes padding from the ordinal. For example, `FND-01-1` maps to `REQ-FND01-1` and `FND-08-01` to `REQ-FND08-1`. The authored IDs stay unchanged in the tables and Rust tags. CritX CERT audits the scratch inventory, including the mapped sources, and checks the imported set's source and mapping bindings.
 
@@ -71,14 +71,14 @@ Tagged modules: `critx-protocol::review`
 
 Verifying delivery against an approved plan grants no release authority. A run records selected inputs and scan subjects separately from the tool receipt's reported outputs, coverage, and omissions.
 
-Tagged modules: `critx-protocol::contracts`, `critx-protocol::model`
+Tagged modules: `critx-protocol::contracts`, `critx-protocol::model`, `critx-protocol::validate`
 
 | ID | Shall | Acceptance | Strength |
 | --- | --- | --- | --- |
 | FND-05-1 | A build that requires approval shall cite an approving verdict for its own plan revision, consistent with the original critic answer. | `critx-protocol::lifecycle::revise_cannot_be_recorded_or_consumed_as_approve` accepts a matching approval and rejects approval from another revision or a verdict that contradicts a revise answer. | ![](ranks/v2.svg) `V2` |
 | FND-05-2 | A delivery decision shall bind its snapshot and compare the selected attempt's outputs to delivery without substituting delivery for the baseline. | `critx-protocol::lifecycle::judge_baseline_and_selected_attempt_against_delivery` accepts baseline `A` and delivery `B` at one key and rejects a selected output of `A` even when the snapshot contains a newer run that produced `B`. | ![](ranks/v2.svg) `V2` |
 | FND-05-3 | A release authorization shall name the candidate at the key designated by the promoted plan. | `critx-protocol::lifecycle::authorization_uses_promoted_plan_role_keys` refuses identical candidate bytes stored under another key in the same snapshot. | ![](ranks/v2.svg) `V2` |
-| FND-05-4 | Protocol shall register 30 distinct schema IDs, including the five policy, discovery, assurance and examination contracts and seven standalone evidence schemas. Each ID shall identify the exact packaged bytes by SHA-256. Registration shall preserve independent reader selection. | `critx-protocol::schema_agreement::shared_contracts_are_closed_and_preserve_optional_fields` checks IDs, ownership, optional fields, nested closure and lifecycle refusal. `critx-protocol::schema_agreement::sampled_schema_boundaries_and_decoder_only_rules` compares the complete digest map and checks closed shapes, integer spelling and decoded keys. | ![](ranks/v2.svg) `V2` |
+| FND-05-4 | Protocol shall register 30 distinct schema IDs, including the five policy, discovery, assurance and examination contracts and seven standalone evidence schemas. Each ID shall identify the exact packaged bytes by SHA-256. Registration shall preserve independent reader selection. | `critx-protocol::schema_agreement::shared_contracts_are_closed_and_preserve_optional_fields` checks IDs, ownership, optional fields, nested closure and lifecycle refusal. `critx-protocol::schema_agreement::sampled_schema_boundaries_and_decoder_only_rules` compares the complete digest map and checks closed shapes, string tokens, integer spelling and decoded keys. | ![](ranks/v2.svg) `V2` |
 
 ### `FND-06` — Assurance-Driven Design handoffs
 
