@@ -61,7 +61,7 @@ fn record(file: &FileRecord, files: &[FileRecord]) -> Result<String> {
             };
             writeln!(md, "| `{}` | {key} | {status} |", edge.field)?;
         }
-        md.push_str("\n[How to read these comparisons](gaps.md)\n");
+        md.push_str("\n[How the guide checks bindings](catalog.md)\n");
     }
     for (state, heading) in [
         ("Match", "Cited by"),
@@ -150,6 +150,7 @@ fn catalog(files: &[FileRecord]) -> Result<String> {
     Ok(out)
 }
 
+#[cfg(test)]
 fn gaps(files: &[FileRecord]) -> Result<String> {
     let mut out = String::new();
     for state in ["Stale", "Missing"] {
@@ -485,7 +486,6 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
             "Verification strategy and formalizations",
         ),
         ("assurance", "Assurance case"),
-        ("gaps", "Evidence gaps"),
         ("catalog", "All files"),
     ] {
         let path = format!("guide/{id}.md");
@@ -566,7 +566,6 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         ("proof", proof(files)?),
         ("limits", limits()),
         ("catalog", catalog(files)?),
-        ("gaps", gaps(files)?),
         ("formalizations", formalizations(stage, regen)?),
         (
             "argument",

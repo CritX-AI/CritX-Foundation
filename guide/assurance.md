@@ -1,6 +1,6 @@
 # Foundation assurance case
 
-Revision 19 of [assurance-case.json](file-assurance-case.md) links 56 solutions to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
+Revision 19 of [assurance-case.json](file-assurance-case.md) links 56 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
 
 ## Scope and authority boundaries
 

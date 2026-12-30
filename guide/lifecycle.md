@@ -64,11 +64,11 @@ The [critic verdict](file-critic-verdict.md) cites the [critic run](file-critic-
 2. In the [verification inputs](file-inputs.md), identify which revision the tool received. Compare it with the subject of the [report](file-report.md) and [delivery review](file-review.md).
 3. Follow the decision's [snapshot](file-snapshot.md). Check that its report binding agrees with the run's output.
 
-The tests construct both source bodies in memory. The [evidence gaps](gaps.md) show which comparisons you cannot make from these files alone.
+The [baseline source](file-baseline-lib.md) contains the single byte `A`. The implementation writes `B` to the same key. The verification run, review and snapshot all bind that [delivered source](file-delivery-lib.md).
 
 ## Trace an assurance-driven design handoff
 
-Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level (see [Assurance-driven design](assurance-driven-design.md) for the full loop). Seven references identify five originals. The [graph](file-repo-graph.md) is available here. The [gap list](gaps.md) identifies missing bodies.
+Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the [case](file-add-assurance-case.md) and [graph](file-repo-graph.md) at the top level. The graph binds the same [manifest](file-add-cargo.md) and [source](file-add-src-lib.md) as the graph-impact gate. Including the [guidelines lock](file-add-critx-guidelines.md), the bundle's seven references identify five originals. See [Assurance-driven design](assurance-driven-design.md) for the full loop.
 
 1. In Workflow, bind the guidelines lock, assurance case or set, and repository graph. Include the ReGen transformation records and reviews used for this revision. Preserve each original in the handoff inventory.
 2. Select [`critx_protocol::add::AddBundle`](file-add-rs.md) explicitly to decode `critx.add-bundle/2`. Its `all_bindings()` method returns one entry per key and refuses a conflicting length, SHA-256 digest or role format for that key.
@@ -78,4 +78,4 @@ Recompute coverage from the graph and any bound overlay. A missing annotation ta
 
 ## Distinguish the decision from permission
 
-A [single-step answer](file-release-authorization.md) cites a candidate and a decision. A [batch answer](file-multi-step-allow.md) lists individual steps, and a [denial](file-row-deny.md) selects one row. The batch fixtures refer to another version of the decision. Compare those references before treating files with the same name as a set.
+The [single-step answer](file-release-authorization.md), [batch answer](file-multi-step-allow.md) and [denial](file-row-deny.md) cite the same [decision](file-decision.md) and [candidate](file-candidate.md). Compare `members` in the two example answers for sheet 7. The batch answer allows both `stage` and `deliver`, while the denial covers only `deliver`. Both bind the [release description](file-description.md) in the plan and the [lab environment](file-lab.md) in delivery.

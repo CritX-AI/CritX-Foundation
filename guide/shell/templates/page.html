@@ -22,7 +22,7 @@
 {% endmacro section %}
 {%- set core = ["home", "assurance-driven-design"] -%}
 {%- set mechanisms = ["compare", "wire", "limits", "lifecycle", "review", "proof"] -%}
-{%- set records = ["verification-strategy", "assurance", "gaps", "catalog"] -%}
+{%- set records = ["verification-strategy", "assurance", "catalog"] -%}
 {%- set group_clusters = [core, mechanisms, records] -%}
 {%- set group_keys = ["core", "mechanisms", "records"] -%}
 {%- set group_labels = ["Core concepts", "Enabling mechanisms", "Verification and records"] -%}
@@ -214,7 +214,6 @@
         {% if artifact %}
         <span class="record-tools">
           <a href="{{ site_root }}catalog/index.html">All files</a>
-          <a href="{{ site_root }}gaps/index.html">Evidence gaps</a>
           <a class="download" href="{{ site_root }}assets/source/originals/{{ translation_id }}.txt" download>Download original</a>
         </span>
         {% endif %}

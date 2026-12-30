@@ -72,7 +72,7 @@ An ADD gate can bind a recipe, campaign and paired trace declaration in one evid
 
 ## Follow a packet root
 
-In the [packet](file-packet.md), follow `roots[0]` to the occurrence with the same `id`. Its `path` is the logical key. Its digest has a `sha256:` prefix, unlike an inventory digest. The occurrence is opaque, and the selection contains no body for it. Even a byte match would tell you nothing about its contents.
+In the [packet](file-packet.md), follow `roots[0]` to the occurrence with the same `id`. Its `path` is the logical key. Its digest has a `sha256:` prefix, unlike an inventory digest. The [empty input](file-input.md) matches the recorded length and digest. The packet marks the occurrence as opaque, so the reader checks its bytes without interpreting them as a record.
 
 This packet declares no relations. For comparison, the separate [derivation](file-derivation.md) relates an original occurrence to a derivative. The [attestation](file-attestation.md) names a subject by occurrence and digest. Neither supplies an edge for the packet: matching a label or finding the same digest elsewhere does not create a relationship.
 

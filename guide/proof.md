@@ -72,7 +72,7 @@ Read the raw CSV or JSONL using the declared sequence, timestamp and channel col
 
 ### Example of a response-time limit
 
-The [bench campaign](file-target-measurement.md) specifies at least two samples and an upper limit of 1,250 at scale 100. In microseconds, `12.50` meets the limit and `12.51` exceeds it. The [conversion tests](file-target-measurement-rs.md) also cover both signed 64-bit endpoints.
+The [bench campaign](file-target-measurement.md) specifies at least two samples and an upper limit of 1,250 at scale 100. The second value in the [sample stream](file-measurement-logs-samples.md), `12.50` microseconds, meets the limit. A value of `12.51` would exceed it. The [conversion tests](file-target-measurement-rs.md) also cover both signed 64-bit endpoints.
 
 ## Compare two builds with the same stimuli
 
@@ -85,7 +85,9 @@ Use [`InstrumentationEquivalence::decode`](file-equivalence-rs.md) for [`critx.i
 
 Equal build digests refuse comparison. With a timing budget, a missing elapsed time leaves the timing obligation open unless an observed breach already establishes failure. Without a budget the comparison evaluates behavior and environment alone. Apply any stricter policy requirements before crediting a result.
 
-The [paired declaration](file-instrumentation-equivalence.md) binds both builds and traces. The [comparison tests](file-instrumentation-equivalence-rs.md) vary the observations independently. Agreement covers the recorded stimuli. It establishes neither worst-case execution time nor target qualification.
+The [paired declaration](file-instrumentation-equivalence.md) binds two build images and their synthetic traces. For the same load step, the [baseline trace](file-equivalence-logs-base.md) records 10 microseconds and the [instrumented trace](file-equivalence-logs-traced.md) records 12. The two-microsecond overhead meets the declared limit.
+
+The [comparison tests](file-instrumentation-equivalence-rs.md) vary the observations independently. Agreement covers the recorded stimuli. It establishes neither worst-case execution time nor target qualification.
 
 ## Interpret the decision
 
@@ -127,7 +129,7 @@ Call `admit_replay_step` with observations from that same run. It returns the fi
 
 The [external overlay](file-verification-recipe.md) pairs Cppcheck with CBMC on C and CTest with Clang-Tidy on C++. For the CTest step, compare the supplier's `supplier/ctest.xml` with `out/ctest.xml` from the replay. The [test](file-verification-recipe-rs.md) changes the test count from one to zero without changing the report length. The digest changes and the verdict is `ParityMismatch`.
 
-The Rust steps describe Nextest, Kani and a Lean proof with a separate agreement output. The fixture supplies declarations and illustrative bindings. The [gap list](gaps.md) shows which originals the guide omits.
+The Rust steps specify Nextest, Kani and a Lean proof with a separate agreement output. Follow the [recipe inventory](file-recipe-inventory.md) to the [Rust source](file-recipe-src-lib.md), [Lean input](file-recipe-proof-limit.md) and [recorded CTest report](file-recipe-supplier-ctest.md). Matching these files establishes byte identity. Proof credit requires a separate result.
 
 ## Read the proof receipt
 
