@@ -1386,7 +1386,79 @@ pre .tk-prompt {
   }
 }
 
-// 8. ReGen diagram and glossary integration -----------------------------------
+// 8. ReGen math, disclosures, diagrams and glossary --------------------------
+
+.guide-article math {
+  color: var(--ink);
+  font-family: math;
+}
+
+.guide-article .guide-math-block {
+  max-width: 100%;
+  margin-block: 1rem;
+  padding-block: 0.625rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+
+  math {
+    width: max-content;
+    margin: 0 auto;
+    font-size: clamp(1rem, 4vw, 1.125rem);
+  }
+}
+
+[data-chapter="verification-strategy"] > .table-scroll :is(th, td) {
+  padding-inline: 0.625rem;
+}
+
+.guide-article details.guide-disclosure {
+  margin-block: 0.75rem;
+  border-block-start: 1px solid var(--line);
+
+  > summary {
+    min-height: var(--target-min);
+    padding-block: 0.625rem;
+    color: var(--context-ink);
+    font-weight: 550;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:is(:hover, :focus-visible) {
+      color: var(--link-hover);
+      text-decoration: underline;
+    }
+  }
+
+  .table-scroll {
+    margin-block: 0.5rem 1.5rem;
+  }
+
+  // Give declarations, source paths and property text room to wrap.
+  td:has(a), td:first-child:has(code) {
+    min-width: clamp(10rem, 36vw, 13.25rem);
+  }
+
+  td:first-child:has(a) + td, td:has(math) + td:not(:empty) {
+    min-width: clamp(11.25rem, 44vw, 18rem);
+  }
+
+  td a code, td:first-child code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  td:nth-child(3) > code {
+    white-space: nowrap;
+  }
+
+  // Adjacent identifiers in the generated Lean applications are arguments.
+  math mi + mi {
+    padding-inline-start: 0.25em;
+  }
+}
 
 .guide-article .rgd-slot,
 .guide-article > figure,

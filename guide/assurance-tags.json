@@ -7,6 +7,7 @@
   "lifecycle": ["G10", "G19", "G21"],
   "review": ["G19"],
   "proof": ["G5", "G22", "CG6", "G23", "CG7", "G24", "CG8", "G26", "G28"],
+  "verification-strategy": ["G4", "G10", "G13", "G20", "G21", "G22", "G23", "G24", "G26", "G28"],
   "assurance": ["G1", "G10", "G20", "G25", "G26", "G27", "G28", "G29", "G30", "CG9"],
   "gaps": ["G8", "G19"],
   "catalog": ["G2", "G8", "G25", "G28", "G30"]
