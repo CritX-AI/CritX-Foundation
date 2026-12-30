@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.repo-graph-overlay/1",
+  "$comment": "The reader also checks UTF-8 byte lengths, lexical integers, strict set ordering, aggregate bounds and relationships.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "workspace_id",
+    "subsystems",
+    "annotations",
+    "links",
+    "inputs",
+    "authority_boundary"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx.repo-graph-overlay/1"
+    },
+    "workspace_id": {
+      "$ref": "#/$defs/id"
+    },
+    "subsystems": {
+      "type": "array",
+      "maxItems": 512,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/overlaySubsystem"
+      }
+    },
+    "annotations": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/boundAnnotation"
+      }
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 8192,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/declaredLink"
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "maxItems": 4096,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/declaredInput"
+      }
+    },
+    "authority_boundary": {
+      "$ref": "#/$defs/authority"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "overlaySubsystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "summary",
+        "members",
+        "invariants",
+        "closed"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/label"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "members": {
+          "type": "array",
+          "maxItems": 16384,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "invariants": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "closed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "author": {
+      "type": "string",
+      "enum": [
+        "agent",
+        "human"
+      ]
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128}(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128})*$",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "u64": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "range": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16384
+    },
+    "sessionSpanRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_key",
+        "byte_offset",
+        "byte_len",
+        "sha256"
+      ],
+      "properties": {
+        "source_key": {
+          "$ref": "#/$defs/key"
+        },
+        "byte_offset": {
+          "$ref": "#/$defs/u64"
+        },
+        "byte_len": {
+          "$ref": "#/$defs/range"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "boundAnnotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target_id",
+        "author",
+        "summary",
+        "invariants",
+        "citations"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        },
+        "role": {
+          "$ref": "#/$defs/label"
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "invariants": {
+          "type": "array",
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "bound_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "citations": {
+          "type": "array",
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/sessionSpanRef"
+          }
+        }
+      }
+    },
+    "relation": {
+      "type": "string",
+      "enum": [
+        "allows",
+        "architectural_contract",
+        "depends_on",
+        "forbids"
+      ]
+    },
+    "declaredLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "relation",
+        "rationale",
+        "author"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "relation": {
+          "$ref": "#/$defs/relation"
+        },
+        "rationale": {
+          "$ref": "#/$defs/text"
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        }
+      }
+    },
+    "inputKind": {
+      "type": "string",
+      "enum": [
+        "build_read",
+        "catalog",
+        "embed",
+        "fixture",
+        "path_module",
+        "policy",
+        "rerun_if_changed",
+        "runtime",
+        "source",
+        "template",
+        "workspace_config"
+      ]
+    },
+    "declaredInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target_id",
+        "key",
+        "tree",
+        "kind",
+        "rationale",
+        "author"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_id": {
+          "$ref": "#/$defs/id"
+        },
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "tree": {
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/$defs/inputKind"
+        },
+        "rationale": {
+          "$ref": "#/$defs/text"
+        },
+        "author": {
+          "$ref": "#/$defs/author"
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain_acceptance",
+        "release_authorized"
+      ],
+      "properties": {
+        "domain_acceptance": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        }
+      }
+    }
+  }
+}
