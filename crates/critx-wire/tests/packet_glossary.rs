@@ -89,7 +89,7 @@ fn profile(terms: [Option<&str>; 3]) -> Value {
     })
 }
 
-/// The terms the fixture's profile gives, each an entry of [`glossary`].
+/// Each term in the fixture's profile names a glossary entry.
 const TERMS: [Option<&str>; 3] = [Some("formal-model"), Some("mirroring"), Some("proof-check")];
 
 /// The small packet with a profile that a contract binds and, unless

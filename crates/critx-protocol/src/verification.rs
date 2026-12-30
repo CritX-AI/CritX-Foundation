@@ -98,7 +98,7 @@ crate::evidence::string_enum! {
 closed_object! {
     plain
     #[derive(Eq)]
-    /// Literal arguments exclude argv[0]. A custom driver always needs an executable digest.
+    /// Literal arguments exclude `argv[0]`. A custom driver always needs an executable digest.
     pub struct VerificationToolPin {
         pub driver: VerifierDriver,
         pub executable: String,

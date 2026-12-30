@@ -6,8 +6,8 @@
     "subject": "Original bindings, bounded decoders, shared schemas, repository evidence and lifecycle decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 16,
-      "predecessor_sha256": "sha256:d4c9821946fb1ecb8d68b36230d3e33365ea73abb200ce70b8e08b444a0881c5"
+      "number": 17,
+      "predecessor_sha256": "sha256:a71744d9eacce1d33bf12838b92f3ed1315e853ca409dbbe7f52fe77384bc60d"
     },
     "modules": []
   },
@@ -412,7 +412,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/src/verification.rs",
-        "sha256": "sha256:f4af29dab41f2895bcd7cf8a797eb30a9c6860f84b5b14da7d102d1c895465fc",
+        "sha256": "sha256:8ad8c4a43181c6a2fbde9ba04e0de6e9bce61b9801758a4c49e9b64ea2a8fcdf",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
