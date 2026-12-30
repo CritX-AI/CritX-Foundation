@@ -74,8 +74,7 @@ impl SessionSpanRef {
     /// # Errors
     /// The key, range or canonical size exceeds its bound.
     pub fn validate(&self) -> P<()> {
-        self.check("")?;
-        check_size(self, MAX_SPAN_BYTES, BYTE_LIMIT)
+        self.check("")
     }
 
     fn check(&self, at: &str) -> P<()> {
@@ -90,7 +89,7 @@ impl SessionSpanRef {
         if self.byte_offset.checked_add(self.byte_len.get()).is_none() {
             return Err(conflict(format!("{at}/byte_offset")));
         }
-        Ok(())
+        check_size(self, MAX_SPAN_BYTES, BYTE_LIMIT)
     }
 
     /// # Errors
@@ -129,7 +128,7 @@ impl SessionSpanRef {
 
 /// One examination charges each distinct interval before hashing it. Conflicting
 /// digests for the same interval also constitute a duplicate.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct CitationBudget<'a> {
     seen: BTreeSet<(&'a Key, u64, NonZeroU64)>,
     bytes: u64,

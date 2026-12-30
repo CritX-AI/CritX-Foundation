@@ -762,7 +762,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "docs/requirements.md",
-        "sha256": "sha256:43044d437a4aa1f5c442f3e2b997d68a578a98183889a4d7154be5e338379b6b",
+        "sha256": "sha256:e33c99f7f32037d977b3ffd58012755e969b01213621914855e186183532b970",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -1056,7 +1056,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/src/span.rs",
-        "sha256": "sha256:cdf25e03d9549b2f65c013d1a63c09be5874b0f2dbc91289c1d645de1a821854",
+        "sha256": "sha256:c2c887d64ab19fdfcc7733220c9601eedab62c652646f0a36cb497fe22b5d5ec",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
@@ -1086,7 +1086,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/repository_bounds.rs",
-        "sha256": "sha256:5515e22d86975478dfb0fe16bf8796ef533b4933bbf32b4946ab0535265ae961",
+        "sha256": "sha256:5f90190cd5985e155fc16d780721fb525bd32e5426fbce8c1bc09162c2e8d6e7",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"

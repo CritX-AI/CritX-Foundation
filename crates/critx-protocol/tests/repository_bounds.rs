@@ -8,7 +8,7 @@ use critx_protocol::{
     },
     span::{CitationBudget, MAX_RANGE_BYTES, MAX_RANGE_WORK, MAX_SPAN_BYTES, SessionSpanRef},
 };
-use critx_wire::{Bytes, Key, Limits, sha256_hex};
+use critx_wire::{Bytes, Key, Limits, canonical_json_bytes, sha256_hex};
 use serde_json::{Value, json};
 use std::num::NonZeroU64;
 
@@ -66,9 +66,9 @@ macro_rules! document_bounds {
     }};
 }
 
-/// Verifies: FND-10-01, FND-10-04, FND-10-05.
+/// Verifies: FND-10-05.
 #[test]
-fn raw_and_canonical_bytes_are_separate_ceilings() -> Result {
+fn span_byte_limit_applies_before_charging() -> Result {
     let limits = Limits::default();
     let mut citation = span()?;
     let span_limit = document_bounds!(
@@ -90,9 +90,38 @@ fn raw_and_canonical_bytes_are_separate_ceilings() -> Result {
     };
     citation.source_key = key(escaped)?;
     assert_eq!(citation.encode()?.len(), MAX_SPAN_BYTES);
-    citation.source_key = key(escaped + 1)?;
-    assert_eq!(citation.validate().err(), Some(span_limit));
+    let mut overlay = GraphOverlay::decode(OVERLAY, &limits)?;
+    overlay.annotations.first_mut().ok_or("note")?.citations = vec![citation.clone()];
+    overlay.validate()?;
 
+    // One more quote adds one escape byte without changing the decoded key length.
+    let oversized = SessionSpanRef {
+        source_key: key(escaped + 1)?,
+        ..citation.clone()
+    };
+    assert_eq!(oversized.source_key.as_str().len(), 1024);
+    let bytes = canonical_json_bytes(&oversized)?;
+    assert_eq!(bytes.len(), MAX_SPAN_BYTES + 1);
+    overlay.annotations.first_mut().ok_or("note")?.citations = vec![oversized.clone()];
+    let nested = canonical_json_bytes(&overlay)?;
+    let expected = Some(span_limit);
+    assert_eq!(SessionSpanRef::decode(&bytes, &limits).err(), expected);
+    assert_eq!(oversized.validate().err(), expected);
+    assert_eq!(GraphOverlay::decode(&nested, &limits).err(), expected);
+    assert_eq!(overlay.validate().err(), expected);
+    assert_eq!(overlay.encode().err(), expected);
+
+    let mut budget = CitationBudget::default();
+    assert_eq!(budget.charge(&oversized).err(), expected);
+    assert_eq!(budget, CitationBudget::default());
+    budget.charge(&citation)?;
+    Ok(())
+}
+
+/// Verifies: FND-10-01, FND-10-04.
+#[test]
+fn raw_and_canonical_bytes_are_separate_ceilings() -> Result {
+    let limits = Limits::default();
     let brief_limit = document_bounds!(
         RepoBrief,
         BRIEF,
