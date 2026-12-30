@@ -1,6 +1,6 @@
-# CritX Foundation: design philosophy and wire contracts
+# CritX Foundation
 
-To reuse a review or a test result, you need to know which files it covered and whether the delivery still contains those exact bytes. Foundation lets you check both the originals and the records that refer to them offline.
+CritX Foundation pairs a zero-I/O Rust wire kernel (`critx-wire`) with shared protocol schemas and readers (`critx-protocol`). The kernel binds each original by logical key, byte length, and SHA-256 digest of its raw bytes. These bindings link source files, repository graphs and architectural overlays, plans, reviews, verification recipes, assurance-driven design bundles, and Dialectical Goal Structuring Notation assurance cases. With resource bounds set before decoding, tools and offline examiners can verify the same claims from the exact delivered bytes without invoking producers.
 
 ## Core concepts
 
