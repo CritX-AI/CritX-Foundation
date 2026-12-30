@@ -1,4 +1,4 @@
-# critx-wire 0.3.0
+# critx-wire 0.4.0
 
 Use `critx-wire` when you need to check that a file whose name stayed the same still matches its recorded bytes, without reading ambient files or trusting unverified paths. For a runnable walkthrough that binds a file against its recorded byte length and SHA-256 digest and rejects a same-length substitution, see [Check that a file matches its recorded bytes](https://github.com/CritX-AI/CritX-Foundation/blob/main/README.md#check-that-a-file-matches-its-recorded-bytes) in the root README.
 
@@ -8,7 +8,7 @@ On top of exact byte bindings, `critx-wire` reads bounded JSON and `critx-native
 
 The crate has no optional features, exports an empty default feature set, and requires Rust 1.98 or newer. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json` 1.0.157 exactly with `float_roundtrip` and `raw_value` enabled. Adopting a newer serializer requires a new `critx-wire` release. Cargo cannot resolve a dependency that requires a later 1.0.x release (for example, `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, Cargo unifies `float_roundtrip` and `raw_value` for normal dependencies that share the same resolved `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.
 
-Before 1.0, a `0.3.z` release only restores the documented contract, while adding or breaking an API or reader increments the second number (for example, `0.4.0`), which Cargo treats as incompatible with `^0.3`. From 1.0 onward, patch releases restore the contract, minor releases add APIs or readers, and major releases may break APIs or drop readers. Changes to schema bytes, canonical encoding, binding meaning, or validation semantics require a new format ID.
+Before 1.0, a `0.4.z` release only restores the documented contract, while adding or breaking an API or reader increments the second number (for example, `0.5.0`), which Cargo treats as incompatible with `^0.4`. From 1.0 onward, patch releases restore the contract, minor releases add APIs or readers, and major releases may break APIs or drop readers. Changes to schema bytes, canonical encoding, binding meaning, or validation semantics require a new format ID.
 
 ## Bindings, inventories, and limits
 
@@ -19,6 +19,8 @@ Bind original bytes in a caller-supplied `ArtifactSet`: a `Bytes` edge carries `
 `Limits::default()` allows 65,536 files, 256 MiB per file, and 4 GiB of total bodies, with key and component limits of 1,024 and 128 UTF-8 bytes. Keys preserve their spelling, and two names in the same directory that match after NFC, Unicode default case folding, and NFC again are refused as aliases. `Key::check_destination` checks names without inspecting the filesystem; the writer must contain link traversal when opening a destination.
 
 Default JSON budgets cap inputs at 64 MiB, nesting depth 64 (root zero), 4,194,304 nodes including keys, 1,048,576 entries per container, and 8 MiB per decoded string; duplicate decoded keys and trailing values are refused. Integer tokens from −2^63 through 2^64−1 remain exact except that `-0` preserves its sign as binary64, while other integers and tokens with a decimal point or exponent round to the nearest binary64 and overflow to infinity is refused as malformed input. Canonical bytes use the pinned scalar encoding: `1e2` becomes `100.0`, `-0` becomes `-0.0`, and reading and writing the result produces the same bytes.
+
+Use `parse_record_json_with_budget` across documents that share a node allowance. The field predicate takes a parent JSON pointer and decoded key. It limits the fields a diagnostic can name. It checks each document against the smaller of its own node limit and the remaining allowance. A successful parse debits the tree once, including object keys. Stop the examination on any parse or record error.
 
 Avoid the private `serde_json` member name `$serde_json::private::RawValue`. The bounded reader refuses an object if that decoded name comes first in the input or would sort first in canonical JSON. The writer also refuses to emit it first, so canonicalization cannot produce an object the reader would reject for that reason.
 

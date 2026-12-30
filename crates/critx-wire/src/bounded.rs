@@ -96,7 +96,21 @@ pub fn parse_record_json(
     field: fn(&str, &str) -> bool,
 ) -> Result<Value, WireError> {
     let mut remaining = limits.max_nodes;
-    parse_with_fields(input, limits, &mut remaining, field)
+    parse_record_json_with_budget(input, limits, &mut remaining, field)
+}
+
+/// Parse a record with field-restricted diagnostics and a shared node allowance.
+/// Only a successful parse debits the allowance. Stop the handoff on error.
+///
+/// # Errors
+/// The input is malformed, repeats a decoded key or exceeds either budget.
+pub fn parse_record_json_with_budget(
+    input: &[u8],
+    limits: JsonLimits,
+    remaining: &mut usize,
+    field: fn(&str, &str) -> bool,
+) -> Result<Value, WireError> {
+    parse_with_fields(input, limits, remaining, field)
 }
 
 fn parse_with_fields(

@@ -1,6 +1,6 @@
 [package]
 name = "foundation-consumer"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 publish = false
 
@@ -12,6 +12,6 @@ resolver = "3"
 arbitrary_precision = ["serde_json/arbitrary_precision"]
 
 [dev-dependencies]
-critx-wire = { path = "../../crates/critx-wire", version = "=0.3.0", default-features = false }
-critx-protocol = { path = "../../crates/critx-protocol", version = "=0.3.0", default-features = false }
+critx-wire = { path = "../../crates/critx-wire", version = "=0.4.0", default-features = false }
+critx-protocol = { path = "../../crates/critx-protocol", version = "=0.4.0", default-features = false }
 serde_json = "=1.0.157"

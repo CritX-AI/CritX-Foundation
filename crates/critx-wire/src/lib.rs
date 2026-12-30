@@ -21,6 +21,7 @@ pub type W<T> = Result<T, WireError>;
 
 pub use bounded::{
     JsonLimits, parse_bounded_json, parse_bounded_json_with_budget, parse_record_json,
+    parse_record_json_with_budget,
 };
 pub use digest::{Digest, Sha256Hex, sha256_digest, sha256_hex};
 pub use format::{Format, PROOF_RECEIPT_FORMAT, formats};

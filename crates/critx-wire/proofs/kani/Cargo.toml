@@ -1,6 +1,6 @@
 [package]
 name = "critx-wire-kernel-proofs"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 publish = false
 license = "SUL-1.0"
