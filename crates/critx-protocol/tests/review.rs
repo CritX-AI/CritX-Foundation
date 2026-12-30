@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 type Test = Result<(), Box<dyn std::error::Error>>;
 const SAVED: &[u8] = include_bytes!("golden/review/review-r1.json");
 const DRAFT: &[u8] = include_bytes!("golden/review/draft.md");
+const PROFILE: &[u8] = include_bytes!("golden/review/profile.json");
 
 #[test]
 fn refusal_keeps_the_decoded_member_without_printing_control_characters() -> Test {
@@ -311,8 +312,8 @@ fn two_required_units_on_one_file_with_one_judgment_leave_second_unit_unjudged()
             "profile": {
                 "key": "profile.json",
                 "format": "critx.profile/1",
-                "byte_len": 2,
-                "sha256": sha256_hex(b"{}"),
+                "byte_len": PROFILE.len(),
+                "sha256": sha256_hex(PROFILE),
             },
             "scope": {"subjects": ["repo/src/lib.rs"], "criteria": ["correctness"]},
             "subjects": [{"path": "repo/src/lib.rs", "original": revision}],

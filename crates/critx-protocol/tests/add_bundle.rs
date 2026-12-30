@@ -554,7 +554,7 @@ fn projected_bindings_detect_an_equal_length_substitution() -> Result {
                 },
                 SealedArtifact {
                     key: "critx-guidelines.lock",
-                    bytes: br#"{"version":"1.3.0"}"#,
+                    bytes: include_bytes!("golden/add/critx-guidelines.lock"),
                 },
                 SealedArtifact {
                     key: "repo-graph.json",
@@ -562,11 +562,11 @@ fn projected_bindings_detect_an_equal_length_substitution() -> Result {
                 },
                 SealedArtifact {
                     key: "Cargo.toml",
-                    bytes: b"[package]\nname = \"sample\"\n",
+                    bytes: include_bytes!("golden/add/Cargo.toml.txt"),
                 },
                 SealedArtifact {
                     key: "src/lib.rs",
-                    bytes: b"pub fn read() {}\n",
+                    bytes: include_bytes!("golden/add/src/lib.rs"),
                 },
             ],
             limits.artifacts,
@@ -576,7 +576,7 @@ fn projected_bindings_detect_an_equal_length_substitution() -> Result {
         }
         Ok(())
     };
-    check(br#"{"case":{}}"#)?;
+    check(include_bytes!("golden/add/assurance-case.json"))?;
     let r = check(br#"{"case":[]}"#)
         .err()
         .ok_or("credited a different case")?;
