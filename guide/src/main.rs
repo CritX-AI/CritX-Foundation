@@ -1,5 +1,7 @@
 //! Assemble a fresh, self-contained ReGen project from selected Foundation originals.
 mod catalog;
+#[cfg(test)]
+mod formalization_tests;
 
 use std::{
     env,
