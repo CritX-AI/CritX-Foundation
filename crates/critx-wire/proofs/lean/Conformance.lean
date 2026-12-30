@@ -115,6 +115,17 @@ def refusalCode : Closure.Refusal → String
   | .nodeBudget => "nodes"
   | .edgeBudget => "edges"
 
+-- Resolution selects the first occurrence. Look up the full row so a shadowed
+-- duplicate never acquires the first row's membership, even for identical rows.
+def closureResult (table : List Closure.Occ)
+    (result : Except Closure.Refusal (List Closure.Occ)) : String :=
+  match result with
+  | .ok checked =>
+      let members := checked.map fun o => (table.idxOf o, o.id)
+      let ordered := members.mergeSort fun a b => a.1 <= b.1
+      s!"ok:{checked.length}:" ++ join "," (ordered.map fun (i, id) => s!"{i}={id}")
+  | .error refusal => "err:" ++ refusalCode refusal
+
 def closureTables (out : IO.FS.Stream) : IO Unit := do
   let flags := [true, false]
   let occs : List Closure.Occ :=
@@ -141,15 +152,9 @@ def closureTables (out : IO.FS.Stream) : IO Unit := do
       for roots in rootSets do
         let rootCode := join ";" (roots.map refCode)
         for limit in limits do
-          let expected :=
-            match Closure.admit table deps limit roots with
-            | .ok checked =>
-                "ok:" ++ join "," (([0, 1, 2].filter fun id =>
-                  checked.any fun o => o.id == id).map toString)
-            | .error refusal => "err:" ++ refusalCode refusal
           emit out "clo"
             s!"{tableCode}|{edgeCode}|{rootCode}|{limit.maxNodes},{limit.maxEdges},{limit.maxDepth}"
-            expected
+            (closureResult table (Closure.admit table deps limit roots))
   for table in listsUpTo occs 3 do
     emit out "ids" (join ";" (table.map occCode)) (bit (Closure.distinctIds table))
 
@@ -157,12 +162,6 @@ def closureTables (out : IO.FS.Stream) : IO Unit := do
 
 def changeCode : Incremental.Change → String
   | .unchanged => "unchanged" | .added => "added" | .removed => "removed" | .modified => "modified"
-
-def closureResult (result : Except Closure.Refusal (List Closure.Occ)) : String :=
-  match result with
-  | .ok checked =>
-      "ok:" ++ join "," (([0, 1, 2].filter fun id => checked.any fun o => o.id == id).map toString)
-  | .error refusal => "err:" ++ refusalCode refusal
 
 def incrementalTables (out : IO.FS.Stream) : IO Unit := do
   let flags := [true, false]
@@ -191,7 +190,7 @@ def incrementalTables (out : IO.FS.Stream) : IO Unit := do
           emit out "inc"
             (s!"{baseCode}|{newCode}|{join ";" (edgeSet.map fun e => s!"{e.1}>{refCode e.2}")}|" ++
               s!"{refCode (ref root)}")
-            s!"{closureResult before};{carry};{closureResult (Closure.admit new deps limit [ref root])}"
+            s!"{closureResult base before};{carry};{closureResult new (Closure.admit new deps limit [ref root])}"
 
 def ofMask {α : Type} : List α → Nat → List α
   | [], _ => []
@@ -424,7 +423,7 @@ def disclosureTables (out : IO.FS.Stream) : IO Unit := do
               (s!"{tableCode}|{edgeCode}|{rootCode}|" ++
                 s!"{limit.maxNodes},{limit.maxEdges},{limit.maxDepth}|{idsCode hidden}")
               (s!"{optionalOutcome (Disclosure.publicClosureOutcome withheld shown)};" ++
-                s!"{closureResult shown};{closureResult (Closure.admit table deps limit roots)}")
+                s!"{closureResult table shown};{closureResult table (Closure.admit table deps limit roots)}")
 
 /-! Tailoring without widening -/
 
