@@ -68,13 +68,13 @@ The tests construct both source bodies in memory. The [evidence gaps](gaps.md) s
 
 ## Trace an assurance-driven design handoff
 
-Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level (see [Assurance-driven design](assurance-driven-design.md) for the full loop). Five references identify three originals. The example supplies only the declarations, so the [gap list](gaps.md) shows which bodies you still need.
+Open the [ADD bundle](file-add-bundle.md) and compare the evidence under `CX-ADD-CHALLENGE` and `CX-ADD-GRAPH-IMPACT` with the case and graph at the top level (see [Assurance-driven design](assurance-driven-design.md) for the full loop). Seven references identify five originals. The [graph](file-repo-graph.md) is available here. The [gap list](gaps.md) identifies missing bodies.
 
 1. In Workflow, bind the guidelines lock, assurance case or set, and repository graph. Include the ReGen transformation records and reviews used for this revision. Preserve each original in the handoff inventory.
-2. Select [`critx_protocol::add::AddBundle`](file-add-rs.md) explicitly to decode `critx.add-bundle/1`. Its `all_bindings()` method returns one entry per key and refuses a conflicting length, SHA-256 digest or role format for that key.
+2. Select [`critx_protocol::add::AddBundle`](file-add-rs.md) explicitly to decode `critx.add-bundle/2`. Its `all_bindings()` method returns one entry per key and refuses a conflicting length, SHA-256 digest or role format for that key.
 3. In CERT, compare every entry with the immutable bytes in the selected view. Check the expected policy and the cited records offline, without rerunning Workflow or ReGen. A matching inventory identifies the evidence you can now examine.
 
-If a transformation changes the graph, check whether its forged notes still refer to the current sources. A nonzero stale count rules out a passing graph-impact gate. An unresolved challenge likewise rules out a passing challenge gate. Follow [the assurance argument](assurance.md) to see how the reader handles these contradictions.
+Recompute coverage from the graph and any bound overlay. A missing annotation target or changed binding rules out a passing graph-impact gate. An unresolved challenge likewise rules out a passing challenge gate. Follow [the assurance argument](assurance.md) to see how the reader handles these contradictions.
 
 ## Distinguish the decision from permission
 

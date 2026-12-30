@@ -123,7 +123,7 @@ Separate the control logic from the physical conditions it assumes. A simulation
       "nodes": [
         {"id": "Pkg", "label": "Handoff preserves independent auditability", "focal": true, "data": {"kind": "goal", "statement": "Every check, transformation, and review binds to unmodified original bytes without self-asserting human release authority.", "status": "supported"}},
         {"id": "Human", "label": "Accountable human sign-off", "data": {"kind": "context", "statement": "Domain acceptance and release authorization are recorded by named human owners outside producer payloads."}},
-        {"id": "Bundle", "label": "Sealed inventory & ADD bundle", "data": {"kind": "solution", "statement": "critx.inventory/1 and critx.add-bundle/1 reconcile trace counts, stale notes, open challenges, and SHA-256 bindings.", "status": "supported"}},
+        {"id": "Bundle", "label": "Sealed inventory & ADD bundle", "data": {"kind": "solution", "statement": "critx.inventory/1 and critx.add-bundle/2 reconcile trace counts, stale notes, open challenges, and SHA-256 bindings.", "status": "supported"}},
         {"id": "Offline", "label": "Producer-free examination & replay", "data": {"kind": "solution", "statement": "CritX CERT verifies recorded artifacts offline and optionally repeats pinned verification recipes in an isolated workspace.", "status": "supported"}}
       ],
       "edges": [
@@ -141,8 +141,18 @@ Separate the control logic from the physical conditions it assumes. A simulation
 Engineering drift accumulates at handoff seams: a requirement table moves into an issue tracker, a deployment manifest is rewritten for a new orchestrator, or a shared module changes while architecture notes and review approvals remain frozen on yesterday's code. Assurance-driven design closes those seams continuously during development rather than reconstructing traceability after the fact:
 
 - **Deterministic artifact transformations:** When requirements, configuration policies, or deployment topologies move across formats in [ReGen](https://regen.critx.ai/), each hop records element provenance and explicit structural loss metrics, and derives matching verification policies from the same source specification.
-- **Co-forged repository impact maps:** [CritX Workflow](https://critx.ai/workflow/) links modules, callers, requirements, verification recipes, and human- or agent-authored design notes into a digest-bound graph. Modifying an interface immediately surfaces affected callers and marks any note whose underlying source bytes changed as stale.
+- **Repository impact.** The observed graph records implementation, verification and evidence relationships. An overlay records authored groups, links, input declarations and notes. The resolved view keeps their origins visible.
 - **Independent criticism and byte-quoted review:** Consequential plans and patches are routed to read-only critics from an independent model family, and human technical reviews ([Check a review](review.md)) quote exact file revisions so any subsequent edit invalidates stale sign-off automatically.
+
+### Recompute repository impact
+
+Bind the observed [graph](file-repo-graph-schema.md) and every original that supplies evidence. Include the [overlay](file-repo-graph-overlay-schema.md) when a declaration contributes. Pass both records to [`resolve`](file-resolve-rs.md), using `None` for an absent overlay. It checks workspace identity, endpoint kinds, tree inputs and subsystem membership. Containment must remain acyclic through depth 64. Ordinary dependency cycles remain visible.
+
+A missing annotation target counts as stale. For a present target, an unbound note remains commentary. A bound note is fresh only if its digest matches the original source or the canonical defining row for a non-file target. A subsystem's row includes its sorted members.
+
+[`trace`](file-resolve-rs.md) collects distinct requirement IDs from observed nodes and covered IDs from implementation and verification edges. Modules implement requirements. Modules and tests can verify them. Repeated edges to one requirement cannot cover another. A `CX-ADD-GRAPH-IMPACT` pass requires a complete scan, no omitted sources, a nonempty requirement set, both covered sets equal to that set and no stale notes. Declared links confer no coverage. A verification edge identifies a check. Its result needs separate evidence.
+
+The [brief](file-repo-brief-schema.md) summarizes selected packages, build rules, checks, assurance changes and omissions. For a [session citation](file-span-rs.md), supply the original byte stream and verify exactly the indicated range, including any bytes across a chunk boundary. The caller supplies the capture evidence and decides which sources to trust.
 
 ## 03 Enforce non-self-authorizing handoffs across teams and suppliers
 
@@ -154,6 +164,8 @@ Bind each record to the originals that an independent examiner needs. The examin
 | [`critx.verification-recipe/1`](proof.md) | Declare the pinned inputs, driver, pillar (`test`, `static_analysis`, `model_check`, `prover`), strength (`V1`–`V5`), and expected outputs for C, C++, and Rust checks. | Allows [CritX CERT](https://critx.ai/cert/) to examine recorded outputs offline with zero build tools or repeat steps independently in a clean workspace without letting the recipe pick executables. |
 | [`critx.target-measurement/1`](proof.md) | Tie an image or model, stimulus and raw sample stream to a clock domain and channel budgets. | Rejects ambiguous column roles and invalid scales. The examiner checks whether the observed environment meets the required minimum. |
 | [`critx.instrumentation-equivalence/1`](proof.md) | Compare two builds against one stimulus corpus and check probe overhead separately. | Requires distinct builds and trace keys. Rejects declared probe interference and claims of established target worst-case execution time. |
-| [`critx.add-bundle/1`](file-add-bundle.md) | Reconcile requirement trace coverage, repository-graph freshness, resolved challenges, transformation receipts, and review status across six assurance gates. | Rejects passing gates when stale notes or open challenges remain, and refuses any payload that self-asserts `domain_acceptance` or `release_authorized`. |
+| [`critx.repo-graph/2`](file-repo-graph.md) and [`critx.repo-graph-overlay/1`](file-repo-graph-overlay.md) | Join a snapshot to its declarations. | Rejects mismatched workspaces and unresolved members or links. |
+| [`critx.repo-brief/1`](file-repo-brief.md) | Orient a reader to the snapshot and its assurance baseline. | Records missing inputs and omitted rows within 8,192 bytes. |
+| [`critx.add-bundle/2`](file-add-bundle.md) | Reconcile requirement trace coverage, repository-graph freshness, resolved challenges, transformation receipts, and review status across the selected assurance gates. | Rejects passing gates when stale notes or open challenges remain, and refuses any payload that self-asserts `domain_acceptance` or `release_authorized`. |
 
 An offline examination covers the checked originals and obligations. Accountable engineers weigh those results and any open operating bounds when making [acceptance and release decisions](lifecycle.md).

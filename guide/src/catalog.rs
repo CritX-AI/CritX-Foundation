@@ -287,7 +287,11 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
         "draft.md source.json review-r1.json",
     )?;
     group("Proof receipts", GOLDEN, "proof.json native-v2.json")?;
-    group("ADD handoff", GOLDEN, "add-bundle.json")?;
+    group(
+        "ADD handoff",
+        GOLDEN,
+        "add-bundle.json repo-graph.json repo-graph-overlay.json repo-brief.json",
+    )?;
     group("Verification recipes", GOLDEN, "verification-recipe.json")?;
     group("Target measurements", GOLDEN, "target-measurement.json")?;
     group(
@@ -304,6 +308,9 @@ pub(super) fn selection() -> Result<Vec<FileRecord>> {
         CASE,
         "crates/critx-protocol",
         "src/add.rs schemas/add-bundle.schema.json tests/add_bundle.rs \
+         src/repo_graph.rs src/repo_graph/resolve.rs src/repo_brief.rs src/span.rs \
+         schemas/repo-graph.schema.json schemas/repo-graph-overlay.schema.json schemas/repo-brief.schema.json \
+         tests/repository.rs tests/repository_bounds.rs \
          src/verification.rs schemas/verification-recipe.schema.json tests/verification_recipe.rs \
          src/evidence.rs src/formal.rs tests/formal_agreement.rs \
          src/lib.rs src/contracts.rs tests/schema_agreement.rs tests/golden/schemas.json \

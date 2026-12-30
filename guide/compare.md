@@ -21,6 +21,6 @@ inventory
 In [assurance-driven design](assurance-driven-design.md), the same comparison ties a claim to the files an examiner checked. If any file changes, the recorded digest lets the next examiner identify which evidence needs review.
 
 - Use `critx-wire` to [record SHA-256 digests of the raw bytes in an inventory](wire.md) under [explicit reader limits](limits.md).
-- Use the schemas and readers in `critx-protocol` to [trace decisions and `critx.add-bundle/1` handoffs](lifecycle.md), [check quoted review spans](review.md) or [decode proof receipts](proof.md).
+- Use the schemas and readers in `critx-protocol` to [trace decisions and `critx.add-bundle/2` handoffs](lifecycle.md), [check quoted review spans](review.md) or [decode proof receipts](proof.md).
 
 The caller selects the reader and judges whether the evidence supports the claim. See Foundation's [design philosophy](home.md) and the CritX guidelines on [core values and engineering culture](https://critx.ai/guidelines/culture/).

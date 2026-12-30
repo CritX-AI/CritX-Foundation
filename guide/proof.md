@@ -101,7 +101,11 @@ A single sample or row covers only that observation. Check the population and ad
 
 ### Scope of the mechanical checks
 
-Protocol defines 9 Kani harnesses with 28 `kani::cover!` sites. [`formal.rs`](file-formal-rs.md) contains 7 harnesses with 23 sites for the decision functions. [`verification.rs`](file-verification-rs.md) contains 2 harnesses with 5 sites for replay admission, including the effect of a missing unwinding or axiom check.
+Protocol defines 12 Kani harnesses with 40 `kani::cover!` sites. [`formal.rs`](file-formal-rs.md) contains 10 harnesses with 35 sites for the decision functions. [`verification.rs`](file-verification-rs.md) contains 2 harnesses with 5 sites for replay admission, including the effect of a missing unwinding or axiom check.
+
+For FND-10 the bounded proofs cover the checked span range, the four annotation states and their contribution to the stale count, the graph-impact predicate and the shared two-flag authority boundary. The span check quantifies over unsigned 64-bit offsets, nonzero lengths and machine-sized source lengths. It compares the checked result to widened arithmetic. Kani takes digest equality, scan completeness and coverage equality as observations.
+
+The [repository scenarios](file-repository-rs.md) and [limit tests](file-repository-bounds-rs.md) exercise parsing and the derivation of those observations. The codec fuzz target checks that decoding canonical bytes and encoding again preserves them. These checks leave the correctness of a producer's scan and the authenticity of supplied bytes to the examiner.
 
 The decision functions operate on supplied facts without allocation. The harnesses specify both authority widths, the three-level order, outcome priority, inclusive signed limits and optional 64-bit timing observations. Timing uses saturating subtraction in production and widened addition in the harness. Digest equality and functional agreement enter the decision as Boolean observations.
 

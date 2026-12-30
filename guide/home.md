@@ -6,7 +6,7 @@ To reuse a review or a test result, you need to know which files it covered and 
 
 In [assurance-driven design](assurance-driven-design.md), state the claim, its operating assumptions and an observation that would overturn it before changing the implementation. Record which checks address the claim and which questions remain open.
 
-`critx-wire` binds each original in an [inventory](wire.md) by logical key, byte length and SHA-256 of the raw bytes. `critx-protocol` defines the schemas and readers for records such as [`critx.add-bundle/1`](file-add-bundle.md). Its reader checks gate declarations and evidence references. Domain acceptance and release authorization remain with the responsible people.
+`critx-wire` binds each original in an [inventory](wire.md) by logical key, byte length and SHA-256 of the raw bytes. `critx-protocol` defines the schemas and readers for records such as [`critx.add-bundle/2`](file-add-bundle.md). Its reader checks gate declarations and evidence references. Domain acceptance and release authorization remain with the responsible people.
 
 The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/) behind these practices.
 
@@ -55,7 +55,7 @@ When organizations migrate legacy deployment stacks, normalize requirement sets,
 
 ### 04 Producer-free offline audits and release gates
 
-External assessors, air-gapped CI gates, and release boards rarely trust — or want to execute — a supplier's build scripts, model generators, or solver toolchains. Packaging artifacts and [`critx.add-bundle/1`](file-add-bundle.md) records against a flat inventory lets [CritX CERT](https://critx.ai/cert/) audit every binding, policy obligation, and review unit offline from raw bytes alone.
+External assessors, air-gapped CI gates, and release boards rarely trust — or want to execute — a supplier's build scripts, model generators, or solver toolchains. Packaging artifacts and [`critx.add-bundle/2`](file-add-bundle.md) records against a flat inventory lets [CritX CERT](https://critx.ai/cert/) audit every binding, policy obligation, and review unit offline from raw bytes alone.
 
 ### 05 Repeat a supplier's verification
 
@@ -65,7 +65,7 @@ Use a [verification recipe](proof.md) to identify the inputs, tool and expected 
 
 1. **Bind individual files and receipts:** Embed `critx-wire` or use `regen` and `critx-cert` on existing repositories to catch byte drift, enforce deterministic JSON limits, and audit JUnit, SARIF, or SBOM outputs without changing build systems.
 2. **Connect multi-view plans, graphs, and reviews:** Add `critx-protocol` records via `critx-workflow` to link baseline, attempt, and delivery views, invalidate stale review quotes automatically, and derive deterministic CERT policies from requirements and repository maps.
-3. **Seal full assurance-driven handoffs:** Package candidate and release deliveries as `critx.add-bundle/1` inventories backed by linked GSN arguments, reserving domain acceptance and human release authorization (`AoU-5`) for accountable owners.
+3. **Seal full assurance-driven handoffs:** Package candidate and release deliveries as `critx.add-bundle/2` inventories backed by linked GSN arguments, reserving domain acceptance and human release authorization (`AoU-5`) for accountable owners.
 
 ## How Foundation enables this
 
@@ -76,7 +76,7 @@ The remainder of this guide is organized around the concrete mechanisms in `crit
 | Byte identity | [Compare two files](compare.md) | Why equal-length, equal-value JSON originals (`literal.json` vs. `escaped.json`) produce distinct bindings and deterministic `/sha256` refusals. |
 | Sealed collections | [Inventories and packets](wire.md) | How flat `critx.inventory/1` manifests check file sets in strict key order and how `critx-wire.packet/1` separates opaque occurrences from explicit relations. |
 | Upfront resource bounds | [Reader limits](limits.md) | How byte, depth, node, container, and string ceilings refuse malformed or oversized untrusted inputs before allocation or panics. |
-| Cross-view lifecycles | [Trace a decision](lifecycle.md) | How plans, critic verdicts, runs, `critx.add-bundle/1` handoffs, and release authorizations stay distinct across baseline, attempt, and delivery views. |
+| Cross-view lifecycles | [Trace a decision](lifecycle.md) | How plans, critic verdicts, runs, `critx.add-bundle/2` handoffs, and release authorizations stay distinct across baseline, attempt, and delivery views. |
 | Quoted human reviews | [Check a saved review](review.md) | How `critx.review/1` ties findings and waivers to exact file revisions and quoted regions so unreviewed edits cannot inherit prior sign-off. |
 | Verification and target evidence | [Examine recorded results](proof.md) | Match reports to recipes, check scaled samples and compare instrumented and uninstrumented traces for the same stimuli. |
 | Self-applied argument | [Assurance case](assurance.md) | How revision 14 binds the reader designs, schemas, fixtures and tests to claims about the evidence they admit. |

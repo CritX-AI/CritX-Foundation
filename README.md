@@ -6,7 +6,7 @@ To check a delivery offline, you need to know which bytes a tool examined, which
 
 [Assurance-driven design](guide/assurance-driven-design.md) starts with a claim, its operating assumptions and an observation that would disprove it. The delivery identifies the evidence for that claim so an examiner can check the same originals offline.
 
-[`critx-wire`](guide/wire.md) records each file's logical key, length and SHA-256 digest of the raw bytes in an inventory. [`critx-protocol`](crates/critx-protocol/README.md) provides the schemas and readers for the records that use those bindings. The [`critx.add-bundle/1` reader](crates/critx-protocol/src/add.rs) checks gate declarations and evidence references while keeping domain acceptance and release authorization separate from the results.
+[`critx-wire`](guide/wire.md) records each file's logical key, length and SHA-256 digest of the raw bytes in an inventory. [`critx-protocol`](crates/critx-protocol/README.md) provides the schemas and readers for the records that use those bindings. The [`critx.add-bundle/2` reader](crates/critx-protocol/src/add.rs) checks gate declarations and evidence references while keeping domain acceptance and release authorization separate from the results.
 
 The CritX guidelines describe the [core values and engineering culture](https://critx.ai/guidelines/culture/).
 
@@ -15,7 +15,7 @@ The CritX guidelines describe the [core values and engineering culture](https://
 1. **High-velocity agentic engineering without silent drift:** Writers, isolated cross-family critics, and human reviewers collaborate across Git worktrees while `ArtifactSet` and `RecordRef` ensure that formatters, refactors, or coding agents cannot alter whitespace, escapes, or neighboring lines without invalidating stale approvals.
 2. **Cyber-physical and regulated operating envelopes:** Aerospace, automotive, medical-device, and robotics teams bind software requirements, `V4` Kani / `V5` Lean proof receipts, and target constraints into Dialectical GSN arguments where passing host checks never masquerade as physical-envelope or clinical sign-off.
 3. **Deterministic migrations and selective-disclosure supply chains:** Flat inventories (`critx.inventory/1`) and commitment packets (`critx-wire.packet/1`) preserve cryptographic byte provenance across legacy-infrastructure migrations, requirement imports, and PII-redacted supplier disclosures.
-4. **Producer-free offline audits and release gates:** External assessors, release boards, and air-gapped CI gates verify complete `critx.add-bundle/1` handoffs, derived policies, and line-quoted reviews from raw bytes alone — with zero build-tool execution or cloud dependency.
+4. **Producer-free offline audits and release gates:** External assessors, release boards, and air-gapped CI gates verify complete `critx.add-bundle/2` handoffs, derived policies, and line-quoted reviews from raw bytes alone — with zero build-tool execution or cloud dependency.
 
 ## How Foundation enables this
 
@@ -29,12 +29,13 @@ The CritX guidelines describe the [core values and engineering culture](https://
 | Independent replay | [`critx-protocol`](crates/critx-protocol/README.md#check-a-verification-recipe) | [Check a verification recipe](guide/proof.md) | `verification::VerificationRecipe` binds a step to inputs, a tool description and expected outputs. `admit_replay_step` evaluates observations supplied by the examiner. |
 | Target measurements (FND-08) | [`critx-protocol`](crates/critx-protocol/README.md#check-a-target-measurement) | [Check a measurement campaign](guide/proof.md#check-a-measurement-campaign) | [`critx.target-measurement/1`](crates/critx-protocol/schemas/target-measurement.schema.json) binds a model or image, stimulus and sample stream to an environment, clock and channel budgets. |
 | Instrumentation equivalence (FND-09) | [`critx-protocol`](crates/critx-protocol/README.md#compare-instrumented-and-uninstrumented-traces) | [Compare two builds](guide/proof.md#compare-two-builds-with-the-same-stimuli) | [`critx.instrumentation-equivalence/1`](crates/critx-protocol/schemas/instrumentation-equivalence.schema.json) binds two builds to the same stimulus corpus. Trace comparison separates functional changes from timing and probe activity. |
+| Repository evidence (FND-10) | [`critx-protocol`](crates/critx-protocol/README.md#check-repository-evidence) | [Assurance-driven design](guide/assurance-driven-design.md) | `resolve` joins the observed graph to an optional overlay. `trace` recomputes distinct requirement sets and stale notes. `RepoBrief` summarizes the snapshot and `SessionSpanRef` binds exact byte ranges. |
 | Pinned formal proof envelopes | [`critx-protocol`](crates/critx-protocol/README.md) | [Read a proof receipt](guide/proof.md) | `ProofReceipt::decode_native` checks `critx-native/2` headers, pinned schemas, release bindings, and solver metadata without re-executing Kani or Lean. |
 
 ```toml
 [dependencies]
-critx-wire = "=0.3.0"
-critx-protocol = "=0.3.0" # add features = ["review"] to check saved reviews
+critx-wire = "=0.4.0"
+critx-protocol = "=0.4.0" # add features = ["review"] to check saved reviews
 serde_json = "=1.0.157"
 ```
 
@@ -48,7 +49,7 @@ Because this repository root is a Cargo virtual workspace, create a sibling bina
 cargo new --bin ../demo
 ```
 
-Replace the empty `[dependencies]` section in `../demo/Cargo.toml` with the block above (or use `path = "../critx-foundation/crates/..."` alongside `version = "=0.3.0"` before publication), paste either example below into `../demo/src/main.rs`, and run it from the Foundation repository root:
+Replace the empty `[dependencies]` section in `../demo/Cargo.toml` with the block above (or use `path = "../critx-foundation/crates/..."` alongside `version = "=0.4.0"` before publication), paste either example below into `../demo/src/main.rs`, and run it from the Foundation repository root:
 
 ```text
 cargo run --manifest-path ../demo/Cargo.toml
@@ -157,13 +158,13 @@ test equal_length_originals_bind_only_to_their_own_digest ... ok
 | Strength | Verified in this workspace | Reference |
 | --- | --- | --- |
 | ![](docs/ranks/v2.svg) `V2` | Protocol scenarios check selected views, reviews, delivery, ADD handoffs, release authorization, measurements and paired traces. The standalone consumer checks golden encodings. | [Protocol tests](crates/critx-protocol/tests/), [consumer](fixtures/consumer/) |
-| ![](docs/ranks/v3.svg) `V3` | Boundary tests exercise parser and inventory limits. Five libFuzzer targets cover `json`, `inventory`, `packet`, `codec`, and `lifecycle`. Native suites include consumer runs with and without `arbitrary_precision`. | [Wire tests](crates/critx-wire/tests/), [fuzz/run.sh](fuzz/run.sh), [ci.yml](.github/workflows/ci.yml) |
-| ![](docs/ranks/v4.svg) `V4` | On the frozen Wire inputs, Kani 0.68.0 proved the assertions in 158 selections across 96 harnesses. Only 25 primitive selections record satisfied covers, 72 in total. | [Wire proof guide](crates/critx-wire/proofs/README.md), [kani.tsv](crates/critx-wire/proofs/results/kani.tsv) |
+| ![](docs/ranks/v3.svg) `V3` | Boundary tests exercise parser, inventory, repository and citation limits. Five libFuzzer targets cover `json`, `inventory`, `packet`, `codec`, and `lifecycle`. Native suites include consumer runs with and without `arbitrary_precision`. | [Wire tests](crates/critx-wire/tests/), [fuzz/run.sh](fuzz/run.sh), [ci.yml](.github/workflows/ci.yml) |
+| ![](docs/ranks/v4.svg) `V4` | FND-10 bounds the span, note and trace decisions in [Protocol](crates/critx-protocol/src/formal.rs). On the frozen Wire inputs, Kani 0.68.0 proved the assertions in 158 selections across 96 harnesses. Only 25 primitive selections record satisfied covers, 72 in total. | [Wire proof guide](crates/critx-wire/proofs/README.md), [kani.tsv](crates/critx-wire/proofs/results/kani.tsv) |
 | ![](docs/ranks/v5.svg) `V5` | Lean 4.33.0 checked 153 theorems and 82 examples without `sorryAx`. Rust and Lean agreed on all 1,982,450 cases across 30 enumerated domains, including refusals. | [lean.tsv](crates/critx-wire/proofs/results/lean.tsv), [agreement.tsv](crates/critx-wire/proofs/results/agreement.tsv) |
 
 **Verification strengths:** ![](docs/ranks/v2.svg) `V2` — Example-tested; ![](docs/ranks/v3.svg) `V3` — Systematically tested; ![](docs/ranks/v4.svg) `V4` — Bounded proof; ![](docs/ranks/v5.svg) `V5` — Tied model proof ([CritX guidelines](https://critx.ai/guidelines/assurance/#verification-strength)).
 
-Workspace, documentation, and consumer tests ran on Linux x86_64 (kernel 7.3, glibc 2.44), Windows 11 x64 build 26200, and macOS 27 on Apple silicon. Both libraries enforce `#![forbid(unsafe_code)]` equivalents through [workspace lints](Cargo.toml) and perform no ambient filesystem or network I/O.
+Previous workspace, documentation and consumer runs covered Linux x86_64 (kernel 7.3, glibc 2.44), Windows 11 x64 build 26200, and macOS 27 on Apple silicon. Both libraries enforce `#![forbid(unsafe_code)]` equivalents through [workspace lints](Cargo.toml) and perform no ambient filesystem or network I/O.
 
 `ArtifactSet::bind_bytes` checks the original at the expected key against its recorded byte length and SHA-256 digest; `ArtifactSet::bind` also validates format-ID syntax. Callers select typed decoders and limits explicitly, authenticate authors or signers, decide domain acceptance, and authorize or execute releases.
 
@@ -173,9 +174,9 @@ The new `kani::cover!` witnesses in [`custody.rs`](crates/critx-wire/src/kernel/
 
 Kani checks constructed inputs to primitives and kernel functions. Full Serde parsing, packet adapters and SHA-256 computation lie outside those bounds. Lean results transfer to Rust only where the agreement suite exhausts the stated domain.
 
-Revision 14 of the [assurance case](assurance-case.json) links 48 solutions to design, tests and proof records. The [Wire proof manifest](crates/critx-wire/proofs/results/inputs.sha256) identifies the frozen inputs. The design case excludes target-platform release execution, domain acceptance and publication under `AoU-5`.
+Revision 15 of the [assurance case](assurance-case.json) links 57 solutions to design, tests and proof records. The [Wire proof manifest](crates/critx-wire/proofs/results/inputs.sha256) identifies the frozen inputs. The design case excludes target-platform release execution, domain acceptance and publication under `AoU-5`.
 
-Protocol defines 9 Kani harnesses with 28 `kani::cover!` sites. [`formal.rs`](crates/critx-protocol/src/formal.rs) contains 7 harnesses with 23 sites for the decision functions. [`verification.rs`](crates/critx-protocol/src/verification.rs) contains 2 harnesses with 5 sites for replay admission. [`formal_agreement.rs`](crates/critx-protocol/tests/formal_agreement.rs) defines 4 finite-table agreement tests. The case binds these sources as design evidence. Establishing execution requires separate Kani and JUnit receipts. The [Protocol criteria](docs/requirements.md) retain V2 strength.
+Protocol defines 12 Kani harnesses with 40 `kani::cover!` sites. [`formal.rs`](crates/critx-protocol/src/formal.rs) contains 10 harnesses with 35 sites for the decision functions. [`verification.rs`](crates/critx-protocol/src/verification.rs) contains 2 harnesses with 5 sites for replay admission. [`formal_agreement.rs`](crates/critx-protocol/tests/formal_agreement.rs) defines 4 finite-table agreement tests. The case binds these sources as design evidence. Establishing execution requires separate Kani and JUnit receipts. The [criteria](docs/requirements.md) distinguish V2 scenarios, V3 repository tests and V4 decisions. The proofs take digest matches and coverage equality as inputs. They do not establish the completeness of a repository scan.
 
 ## Build the offline interactive guide
 
@@ -234,7 +235,7 @@ Run both consumer configurations on each tested system; neither crate has platfo
 
 </details>
 
-The [Wire proof guide](crates/critx-wire/proofs/README.md) documents reproducing the Kani proofs, Lean theorems, and Rust–Lean agreement suite. Miri on allowlisted unsafe code does not apply because both crates forbid `unsafe_code`. Two release activities stay outside these commands: an independent review of the delivered change and a completeness check on the release's assurance case.
+The [Wire proof guide](crates/critx-wire/proofs/README.md) documents reproducing the Kani proofs, Lean theorems, and Rust–Lean agreement suite. The Miri campaign covers library tests in `critx-wire` and `critx-protocol`. Both crates forbid `unsafe_code`. Two release activities stay outside these commands: an independent review of the delivered change and a completeness check on the release's assurance case.
 
 ### Lint justification inventory: test builds
 

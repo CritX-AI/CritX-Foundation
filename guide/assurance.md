@@ -1,6 +1,6 @@
 # Foundation assurance case
 
-Revision 14 of [assurance-case.json](file-assurance-case.md) links 48 solutions (`Sn1` through `Sn48`) to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
+Revision 15 of [assurance-case.json](file-assurance-case.md) links 57 solutions (`Sn1` through `Sn57`) to design, test and proof records. Inspect the [gap list](gaps.md) for missing or changed originals.
 
 ## Scope and authority boundaries
 
@@ -10,9 +10,13 @@ Workflow and CERT share readers. The examiner independently selects the expected
 
 For `G25`, the [registry](file-protocol-lib-rs.md) and [contracts](file-contracts-rs.md) identify the schema bytes independently of reader selection. The [schema tests](file-schema-agreement-rs.md) check the digest inventory and reject unexpected fields in the [five shared contracts](wire.md).
 
+## Repository evidence
+
+For `G28`, the [graph reader](file-repo-graph-rs.md) separates observations from declarations. The [join](file-resolve-rs.md) checks containment and recomputes coverage from observed endpoints. For `G29` the [brief](file-repo-brief-rs.md) carries omissions explicitly. `G30` binds the three repository schemas. The [span reader](file-span-rs.md) bounds citation work and checks the selected bytes. Counter-goal `CG9` asks whether two checks of one requirement could hide a second uncovered requirement. The [test](file-repository-rs.md) adds that second check and confirms the gate stays closed. See [repository impact](assurance-driven-design.md) for the conditions of a pass.
+
 ## Defeating self-authorizing handoffs
 
-Under `G9`, `G21` specifies the FND-06 `critx.add-bundle/1` [reader](file-add-rs.md) used in [assurance-driven design](assurance-driven-design.md), which enforces the caller's JSON limits within a 1 MiB ceiling while the [schema](file-add-bundle-schema.md) fixes both `authority_boundary` flags to `false`. The reader checks declared count totals, `J-DEFERRED:` deferral notes, trace-pass exclusions, and single-original role consistency per key.
+Under `G9`, `G21` specifies the FND-06 `critx.add-bundle/2` [reader](file-add-rs.md) used in [assurance-driven design](assurance-driven-design.md), which enforces the caller's JSON limits within a 1 MiB ceiling while the [schema](file-add-bundle-schema.md) fixes both `authority_boundary` flags to `false`. The reader checks declared count totals, `J-DEFERRED:` deferral notes, trace-pass exclusions, and single-original role consistency per key.
 
 Counter-goal `CG5` tests whether a producer could supply an otherwise valid [ADD bundle](file-add-bundle.md) JSON payload with `domain_acceptance` or `release_authorized` set to `true` (`Sn12`). `AddBundle` and `AddAuthorityBoundary` omit public `serde::Deserialize` (`Sn17`), and [add_bundle.rs](file-add-bundle-rs.md) (`Sn19`) defeats `CG5` by requiring `InvalidRelationship` at `/authority_boundary` across `decode`, `from_payload`, `validate`, `encode`, and `all_bindings`.
 
