@@ -127,7 +127,13 @@ jobs:
           {
             echo '[patch.crates-io]'
             (cd "$PRODUCT" && cargo metadata --locked --offline --no-deps --format-version 1) |
-              jq -r '.packages[] | "\(.name) = { path = \(.manifest_path | sub("[/\\\\]Cargo.toml$"; "") | @json) }"'
+              jq -er '
+                .workspace_root as $root | .packages | sort_by(.name) |
+                select(map(.name) == ["critx-protocol", "critx-wire"]) |
+                select(all(.[]; .version == "0.4.0" and .source == null and
+                  (.manifest_path | gsub("\\\\"; "/")) ==
+                  (($root | gsub("\\\\"; "/")) + "/crates/" + .name + "/Cargo.toml"))) |
+                .[] | "\(.name) = { path = \(.manifest_path | sub("[/\\\\]Cargo.toml$"; "") | @json) }"'
           } > .cargo/config.next
           mv .cargo/config.next .cargo/config.toml
       - name: Foundation Rust suite
@@ -212,13 +218,15 @@ jobs:
         working-directory: ${{ env.PRODUCT }}
         env:
           GH_TOKEN: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
+          CRITX_CERT_SHA: ${{ vars.CRITX_CERT_SHA }}
+          CRITX_WORKFLOW_SHA: ${{ vars.CRITX_WORKFLOW_SHA }}
+          CRITX_REGEN_SHA: ${{ vars.CRITX_REGEN_SHA }}
         run: |
           python3 -B - <<'PY'
           import json
           import os
           from pathlib import Path
           import re
-          from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
           api = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY_OWNER']}"
@@ -231,20 +239,11 @@ jobs:
                   # Read one byte past a 40-digit SHA and optional newline to detect excess data.
                   return response.read(42).decode("ascii").removesuffix("\n")
 
-          def release(repo, tag):
-              try:
-                  return resolve(repo, f"tags/{tag}")
-              except HTTPError as error:
-                  if error.code not in (404, 422):
-                      raise
-              print(f"::notice::{repo} {tag} unavailable, resolving review/white-rabbit")
-              return resolve(repo, "heads/review/white-rabbit")
-
           commits = {
               "critx-guidelines": json.loads(Path("critx-guidelines.lock").read_bytes())["commit"],
-              "ReGen": release("ReGen", "v2.2.0"),
-              "critx-cert": release("critx-cert", "v0.3.0"),
-              "critx-workflow": release("critx-workflow", "v0.2.0"),
+              "ReGen": os.environ["CRITX_REGEN_SHA"] or resolve("ReGen", "tags/v2.2.0"),
+              "critx-cert": os.environ["CRITX_CERT_SHA"],
+              "critx-workflow": os.environ["CRITX_WORKFLOW_SHA"],
           }
           for repo, sha in commits.items():
               if not re.fullmatch(r"[0-9a-f]{40}", sha):
@@ -328,6 +327,17 @@ jobs:
             --features cli --bin critx-cert --target-dir "$RUNNER_TEMP/tools-target"
           regen_bin="$RUNNER_TEMP/tools-target/debug/regen"
           cert_bin="$RUNNER_TEMP/tools-target/debug/critx-cert"
+          sha256sum "$regen_bin" "$cert_bin" "$RUNNER_TEMP/tools-target/debug/critx-workflow" > "$results/tools.sha256"
+          for consumer in critx-cert critx-workflow; do
+            cargo --config "../$consumer/ci/cargo-siblings.toml" metadata --locked --offline \
+              --manifest-path "../$consumer/Cargo.toml" --format-version 1 --filter-platform "$TARGET" |
+              jq -e --arg root "$PWD" '
+                [.packages[] | select(.name == "critx-wire" or .name == "critx-protocol")] |
+                sort_by(.name) | select(map(.name) == ["critx-protocol", "critx-wire"]) |
+                select(all(.[]; .version == "0.4.0" and .source == null and
+                  .manifest_path == ($root + "/crates/" + .name + "/Cargo.toml"))) |
+                map({id, version, manifest_path})' > "$results/$consumer-foundation.json"
+          done
           for flag in --no-default-features --all-features; do
             python3 -B ci/cert_gate.py junit --cert "$cert_bin" --format json \
               --discovery "$RUNNER_TEMP/nextest-list$flag.json" \
