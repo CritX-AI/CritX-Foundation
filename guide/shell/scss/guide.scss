@@ -125,6 +125,8 @@ svg {
 
 .site-header-inner,
 .guide-shell {
+  display: grid;
+  column-gap: clamp(1.75rem, 3.5vw, 3.25rem);
   max-width: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--page-gutter);
@@ -132,9 +134,8 @@ svg {
 
 .site-header-inner {
   position: relative;
-  display: flex;
   align-items: center;
-  gap: 0.75rem 1rem;
+  row-gap: 0.75rem;
   min-height: var(--header-height);
   padding-block: 0.5rem;
 }
@@ -191,8 +192,7 @@ svg {
 
 // The field owns the shortcut hint. Both sheets use the header's full measure.
 .guide-search {
-  flex: 0 1 17rem;
-  min-width: 9rem;
+  min-width: 0;
   margin: 0;
 }
 
@@ -345,6 +345,8 @@ svg {
 
 // Header action buttons and reading options
 .header-controls {
+  grid-column: -2;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -457,9 +459,7 @@ svg {
 // 3. Page shell layout (3-column grid on desktop) -----------------------------
 
 .guide-shell {
-  display: grid;
   grid-template-columns: var(--nav-width) minmax(0, 1fr);
-  gap: 0 clamp(1.75rem, 3.5vw, 3.25rem);
   align-items: start;
   padding-bottom: 3rem;
 }
@@ -675,7 +675,14 @@ svg {
   gap: 0.35rem 1.25rem;
 }
 
+@media (min-width: 58.001rem) and (max-width: 79.999rem) {
+  .site-header-inner {
+    grid-template-columns: var(--nav-width) minmax(0, 1fr) auto;
+  }
+}
+
 @media (min-width: 80rem) {
+  .site-header-inner,
   .guide-shell {
     grid-template-columns: var(--nav-width) minmax(0, 1fr) var(--toc-width);
   }
@@ -745,6 +752,7 @@ svg {
     grid-column: 1;
   }
 
+  .guide-search,
   .guide-main,
   .guide-footer {
     max-width: 54rem;
@@ -752,11 +760,27 @@ svg {
     width: 100%;
   }
 
+  // With no navigation rail, give search its own row over the centered article.
+  @media (min-width: 58.001rem) {
+    --header-height: calc(2 * var(--target-min) + 1.75rem);
+
+    .site-header-inner {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .guide-search {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+
   @media (min-width: 80rem) {
+    .site-header-inner,
     .guide-shell {
       grid-template-columns: minmax(0, 1fr) var(--toc-width);
     }
 
+    .guide-search,
     .guide-main,
     .guide-footer {
       grid-column: 1;
@@ -1644,6 +1668,7 @@ pre .tk-prompt {
   }
 
   .site-header-inner {
+    display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 0.75rem;
   }
