@@ -1,8 +1,8 @@
-# critx-protocol 0.3.0
+# critx-protocol 0.4.0
 
 Use `critx-protocol` when you need to check a proof receipt against a pinned contract or confirm that lifecycle records (plans, runs, verdicts, and release decisions) match the exact artifact bytes you received. For a runnable example that decodes an enveloped proof receipt and verifies its kind, schema, and record ID against a pinned contract, see [Read a pinned proof receipt](https://github.com/CritX-AI/CritX-Foundation/blob/main/README.md#read-a-pinned-proof-receipt) in the root README.
 
-Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codecs, binding validation, and packaged schemas. `formats()` binds each registered record ID to its exact packaged schema bytes. Select the ADD, recipe, measurement, equivalence and review readers explicitly. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
+Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codecs, binding validation, and packaged schemas. `formats()` binds each registered record ID to its exact packaged schema bytes. Select the repository, ADD, recipe, measurement, equivalence and review readers explicitly. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
 
 Use `contracts` for the policy, test discovery, assurance case, assurance set and examination IDs and Draft 2020-12 schema bytes. `formats()` registers them alongside the standalone evidence schemas. `REFERENCE_FORMATS` lists names outside the registry, including Workflow’s `critx.assurance-set-refresh/1`. Select the expected reader independently of packet profile names.
 
@@ -10,13 +10,13 @@ Use `contracts` for the policy, test discovery, assurance case, assurance set an
 
 The crate requires Rust 1.98 or newer. The default feature set is empty; `review` enables the read-only review API. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json` 1.0.157 exactly with `float_roundtrip` and `raw_value` enabled. Adopting a newer serializer requires a new `critx-wire` release. Cargo cannot resolve a dependency that requires a later 1.0.x release (for example, `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, Cargo unifies `float_roundtrip` and `raw_value` for normal dependencies that share the same resolved `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.
 
-Before 1.0, a `0.3.z` release only restores the documented contract, while adding or breaking an API or reader increments the second number (for example, `0.4.0`), which Cargo treats as incompatible with `^0.3`. From 1.0 onward, patch releases restore the contract, minor releases add APIs or readers, and major releases may break APIs or drop readers. Changes to schema bytes, canonical encoding, binding meaning, or validation semantics require a new format ID.
+Before 1.0, a `0.4.z` release only restores the documented contract, while adding or breaking an API or reader increments the second number (for example, `0.5.0`), which Cargo treats as incompatible with `^0.4`. From 1.0 onward, patch releases restore the contract, minor releases add APIs or readers, and major releases may break APIs or drop readers. Changes to schema bytes, canonical encoding, binding meaning, or validation semantics require a new format ID.
 
 ## Check an Assurance-Driven Design handoff
 
-When Workflow hands a change to an offline CERT examiner, both sides need to identify the same assurance case, repository graph and supporting evidence. Use `critx_protocol::add::AddBundle` for `critx.add-bundle/1` with the default features. The standalone reader checks the registered bundle shape independently of the lifecycle decoder. One gate may bind recipes, measurements and instrumentation comparisons together.
+An ADD handoff identifies the assurance case, repository graph and supporting evidence by their original bytes. Use `critx_protocol::add::AddBundle` for `critx.add-bundle/2` with the default features. The standalone reader checks the registered bundle shape independently of the lifecycle decoder. One gate may bind recipes, measurements and instrumentation comparisons together.
 
-Start with the [example bundle](tests/golden/add-bundle.json). Its two gates repeat the case and graph bindings. Together with `critx-guidelines.lock`, these produce three inventory entries. Supply the immutable originals separately and check every entry against the selected view.
+Start with the [example bundle](tests/golden/add-bundle.json). Its two gates repeat the case and graph bindings. The case, graph, `critx-guidelines.lock`, `Cargo.toml` and `src/lib.rs` produce five inventory entries. Supply the immutable originals separately and check every entry against the selected view.
 
 ```rust
 use critx_protocol::add::AddBundle;
@@ -35,11 +35,21 @@ fn check_handoff(
 }
 ```
 
-Workflow can bind ReGen transformation records, reviews, a graph forge record and an infrastructure inventory alongside the required originals. `all_bindings()` rejects conflicting lengths, SHA-256 digests or role formats at one key and returns a key-sorted list for `critx_wire::inventory_bytes`. CERT can check these bytes offline without running the producer. Select the expected policy, required gates and evidence readers independently.
+Workflow can bind ReGen transformation records, reviews, a graph overlay and an infrastructure inventory alongside the required originals. `all_bindings()` rejects conflicting lengths, SHA-256 digests or role formats at one key and returns a key-sorted list for `critx_wire::inventory_bytes`. CERT can check these bytes offline without running the producer. Select the expected policy, required gates and evidence readers independently.
 
 `decode` applies the caller's JSON limits and a 1 MiB ceiling. Use `from_payload` only after a bounded parse that rejects duplicate keys. The [Draft 2020-12 schema](schemas/add-bundle.schema.json) is available as `add::ADD_BUNDLE_SCHEMA`. The reader also checks integer spellings, the policy floor of 1.3.0, strict ordering and trace counts. `encode` validates before emitting canonical JSON.
 
-A deferred gate needs a note beginning with `J-DEFERRED: `. Stale forged notes preclude a graph-impact pass, and unresolved challenges preclude a challenge pass. Both `authority_boundary` flags must be false even if every gate passes. Domain acceptance and release authorization under `AoU-5` remain separate human decisions.
+A deferred gate needs a note beginning with `J-DEFERRED: `. A graph-impact pass requires a nonzero requirement count, both coverage counts equal to that total and zero stale overlay notes. Unresolved challenges preclude a challenge pass. Both `authority_boundary` flags must be false even if every gate passes. Domain acceptance and release authorization under `AoU-5` remain separate human decisions.
+
+## Check repository evidence
+
+Select `repo_graph::RepoGraph` for [`critx.repo-graph/2`](schemas/repo-graph.schema.json) and `repo_graph::GraphOverlay` for [`critx.repo-graph-overlay/1`](schemas/repo-graph-overlay.schema.json). ADD v2 binds the observed graph in `repo_graph`. Include `repo_graph_overlay` whenever declarations contributed. An absent overlay means there are no declarations. The readers reject earlier graph and ADD versions.
+
+Use `decode_with_budget(bytes, limits, &mut remaining)` across the bundle, graph, overlay and any additional repository records. Each successful JSON parse debits the shared node budget once. Stop on the first failure. The readers accept bounded JSON and `encode` emits canonical bytes. For a sealed canonical member, compare its original bytes with that encoding as well as checking the original binding.
+
+Pass the graph and optional overlay to `repo_graph::resolve`. It checks the workspace, endpoints, expanded inputs and containment hierarchy. The resulting view retains the origin of each relation. `repo_graph::trace` computes distinct requirement, implementation and verification sets from observed evidence. Compare these sets and the recomputed stale count with the bundle summary. A pass requires complete scanning, no omitted sources, a nonempty requirement set, both covered sets equal to it and no stale or missing-target notes. An authored link supplies no coverage. Test execution and the choice of evidence remain separate checks.
+
+Use `repo_brief::RepoBrief` for the bounded [repository summary](schemas/repo-brief.schema.json). It records build rules, assurance changes and omissions. For a citation, `span::SessionSpanRef::slice_bytes` checks the half-open byte range and `verify_bytes` hashes that exact slice. `span::verify_batch` checks distinct ranges against caller-supplied originals. No reader opens a repository or executes a build.
 
 ## Check a verification recipe
 
@@ -87,7 +97,7 @@ If a check overlooks missing evidence, who relies on the result, and can you rev
 
 Use `severe` when an error could cause serious harm or have effects that are hard to reverse. The same check warrants `severe` if it determines whether a safety claim goes into a published release. Reassess the class when the scope, audience, or ability to recover changes.
 
-In `critx-protocol` 0.3.0, `risk_class` accepts only `routine`, `consequential`, and `severe`, in increasing order. The `mission` profile defaults to `consequential`. The installed `release` profile and its descendants require `severe` even for a `candidate`; any context with `release_type: "release"` also requires `severe`, regardless of profile. Selecting `severe` alone neither promotes a candidate nor authorizes publication.
+In `critx-protocol` 0.4.0, `risk_class` accepts only `routine`, `consequential`, and `severe`, in increasing order. The `mission` profile defaults to `consequential`. The installed `release` profile and its descendants require `severe` even for a `candidate`; any context with `release_type: "release"` also requires `severe`, regardless of profile. Selecting `severe` alone neither promotes a candidate nor authorizes publication.
 
 Workflow applies path and operation floors when planning. Foundation's schemas and `decode` check the vocabulary; `validate` checks the release constraints and requires review routes for both nonroutine classes. Risk does not set the verification strength of a claim.
 

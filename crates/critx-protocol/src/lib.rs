@@ -10,6 +10,8 @@ pub mod formal;
 pub use formal::{MeasurementEnvironment, OutcomeClass};
 pub mod measurement;
 mod model;
+pub mod repo_brief;
+pub mod repo_graph;
 #[cfg(feature = "review")]
 #[cfg_attr(
     test,
@@ -21,6 +23,7 @@ mod model;
 )]
 pub mod review;
 mod rules;
+pub mod span;
 mod validate;
 pub mod verification;
 pub use codec::{decode, encode};

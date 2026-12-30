@@ -4,20 +4,21 @@
 //! check against the original bytes and the examiner's policy.
 
 use crate::{
-    Code, P, Refusal,
-    codec::unsupported,
+    P,
+    codec::{check_size, unsupported},
     evidence::{
         self, Bindings, closed_object, conflict, identifier, malformed, nested, present, token,
     },
+    repo_graph::{GraphOverlay, RepoGraph},
 };
-use critx_wire::{Bytes, INVENTORY_FORMAT, Limits, RecordRef};
+use critx_wire::{Bytes, INVENTORY_FORMAT, JsonLimits, Limits, RecordRef};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::num::NonZeroU64;
 
 /// Format identifier for explicit handoff decoding.
-pub const ADD_BUNDLE_FORMAT: &str = "critx.add-bundle/1";
+pub const ADD_BUNDLE_FORMAT: &str = "critx.add-bundle/2";
 /// Packaged Draft 2020-12 schema for the parsed JSON value.
 pub const ADD_BUNDLE_SCHEMA: &[u8] = include_bytes!("../schemas/add-bundle.schema.json");
 /// Inclusive byte ceiling for a supplied document or a canonical encoding.
@@ -41,7 +42,7 @@ closed_object! {
         pub requirements_total: u64,
         pub implemented_count: u64,
         pub verified_count: u64,
-        pub stale_forged_notes: u64,
+        pub stale_overlay_notes: u64,
         pub unresolved_challenges: u64,
     }
 }
@@ -101,7 +102,7 @@ closed_object! {
             deserialize_with = "present",
             skip_serializing_if = "Option::is_none"
         )]
-        pub repo_graph_forge: Option<RecordRef>,
+        pub repo_graph_overlay: Option<RecordRef>,
         pub trace_summary: AddTraceSummary,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         pub transformations: Vec<RecordRef>,
@@ -120,37 +121,26 @@ closed_object! {
 }
 
 fn field(name: &str) -> bool {
-    matches!(
-        name,
-        "format"
-            | "id"
-            | "revision"
-            | "policy_version"
-            | "guidelines_lock"
-            | "assurance_case"
-            | "repo_graph"
-            | "repo_graph_forge"
-            | "trace_summary"
-            | "requirements_total"
-            | "implemented_count"
-            | "verified_count"
-            | "stale_forged_notes"
-            | "unresolved_challenges"
-            | "transformations"
-            | "infra_inventory"
-            | "reviews"
-            | "gates"
-            | "rule_id"
-            | "status"
-            | "evidence"
-            | "note"
-            | "authority_boundary"
-            | "domain_acceptance"
-            | "release_authorized"
-            | "key"
-            | "byte_len"
-            | "sha256"
-    )
+    use crate::evidence::Fields;
+    AddBundle::admits(name)
+        || AddGateRow::admits(name)
+        || AddTraceSummary::admits(name)
+        || AddAuthorityBoundary::admits(name)
+        || matches!(name, "key" | "byte_len" | "sha256")
+}
+
+impl AddAuthorityBoundary {
+    pub(crate) const fn admitted(&self) -> bool {
+        !self.domain_acceptance && !self.release_authorized
+    }
+
+    pub(crate) fn validate(&self) -> P<()> {
+        if self.admitted() {
+            Ok(())
+        } else {
+            Err(conflict("/authority_boundary"))
+        }
+    }
 }
 
 impl AddBundle {
@@ -161,10 +151,24 @@ impl AddBundle {
     /// # Errors
     /// The document exceeds a limit or violates the bundle contract.
     pub fn decode(bytes: &[u8], limits: &Limits) -> P<Self> {
-        let bundle: Self = evidence::read(
+        let mut remaining = limits.json.max_nodes;
+        Self::decode_with_budget(bytes, limits, &mut remaining)
+    }
+
+    /// Debit a single parsed tree against the shared handoff allowance.
+    ///
+    /// # Errors
+    /// Stop the handoff if parsing or bundle validation fails.
+    pub fn decode_with_budget(bytes: &[u8], limits: &Limits, remaining: &mut usize) -> P<Self> {
+        let bundle: Self = evidence::read_with_budget(
             bytes,
             limits,
-            MAX_ADD_BUNDLE_BYTES,
+            remaining,
+            JsonLimits {
+                max_bytes: MAX_ADD_BUNDLE_BYTES,
+                max_string_bytes: 4096,
+                ..limits.json
+            },
             BYTE_LIMIT,
             Self::FORMAT,
             |_, name| field(name),
@@ -187,11 +191,7 @@ impl AddBundle {
     /// The bundle is inconsistent or its canonical encoding exceeds the bundle cap.
     pub fn encode(&self) -> P<Vec<u8>> {
         self.validate()?;
-        let bytes = critx_wire::canonical_json_bytes(self)?;
-        if bytes.len() > MAX_ADD_BUNDLE_BYTES {
-            return Err(Refusal::new(Code::Limit, None, BYTE_LIMIT));
-        }
-        Ok(bytes)
+        Ok(critx_wire::canonical_json_bytes(self)?)
     }
 
     /// # Errors
@@ -213,14 +213,16 @@ impl AddBundle {
             return Err(unsupported());
         }
         identifier(&self.id, "/id")?;
+        evidence::bound(
+            self.policy_version.len(),
+            4096,
+            "json/max_string_bytes",
+            "/policy_version",
+        )?;
         if !Version::parse(&self.policy_version).is_ok_and(|v| v >= Version::new(1, 3, 0)) {
             return Err(malformed("/policy_version"));
         }
-        let flags = &self.authority_boundary;
-        evidence::authority(
-            "/authority_boundary",
-            [flags.domain_acceptance, flags.release_authorized],
-        )?;
+        self.authority_boundary.validate()?;
         let summary = &self.trace_summary;
         if summary.implemented_count > summary.requirements_total {
             return Err(conflict("/trace_summary/implemented_count"));
@@ -228,10 +230,19 @@ impl AddBundle {
         if summary.verified_count > summary.requirements_total {
             return Err(conflict("/trace_summary/verified_count"));
         }
-        if !(1..=64).contains(&self.gates.len()) {
+        evidence::bound(self.gates.len(), 64, "add/max_gates", "/gates")?;
+        if self.gates.is_empty() {
             return Err(malformed("/gates"));
         }
-        let mut bindings = Bindings::default();
+        for (i, item) in self.transformations.iter().enumerate() {
+            evidence::bound(
+                item.format.len(),
+                4096,
+                "json/max_string_bytes",
+                &format!("/transformations/{i}/format"),
+            )?;
+        }
+        let mut bindings = Bindings::repository();
         bindings.lock(&self.guidelines_lock, "/guidelines_lock")?;
         bindings.record(
             &self.assurance_case,
@@ -241,9 +252,9 @@ impl AddBundle {
                 crate::contracts::ASSURANCE_SET_FORMAT,
             ],
         )?;
-        bindings.record(&self.repo_graph, "/repo_graph", &["critx.repo-graph/1"])?;
-        if let Some(forge) = &self.repo_graph_forge {
-            bindings.record(forge, "/repo_graph_forge", &["critx.repo-graph-forge/1"])?;
+        bindings.record(&self.repo_graph, "/repo_graph", &[RepoGraph::FORMAT])?;
+        if let Some(overlay) = &self.repo_graph_overlay {
+            bindings.record(overlay, "/repo_graph_overlay", &[GraphOverlay::FORMAT])?;
         }
         bindings.records(&self.transformations, "/transformations", &[])?;
         if let Some(inventory) = &self.infra_inventory {
@@ -263,12 +274,27 @@ impl AddBundle {
         if !self.gates.iter().is_sorted_by(|a, b| a.rule_id < b.rule_id) {
             return Err(conflict("/gates"));
         }
+        check_size(self, MAX_ADD_BUNDLE_BYTES, BYTE_LIMIT)?;
         Ok(bindings)
     }
 }
 
 impl AddGateRow {
     fn check(&self, i: usize, summary: &AddTraceSummary) -> P<()> {
+        evidence::bound(
+            self.rule_id.len(),
+            4096,
+            "json/max_string_bytes",
+            &format!("/gates/{i}/rule_id"),
+        )?;
+        if let Some(note) = &self.note {
+            evidence::bound(
+                note.len(),
+                4096,
+                "json/max_string_bytes",
+                &format!("/gates/{i}/note"),
+            )?;
+        }
         if !self.rule_id.strip_prefix("CX-ADD-").is_some_and(|suffix| {
             !suffix.is_empty()
                 && suffix
@@ -280,9 +306,11 @@ impl AddGateRow {
         if !self.evidence.iter().is_sorted_by(|a, b| a.key < b.key) {
             return Err(conflict(format!("/gates/{i}/evidence")));
         }
-        if self.note.as_ref().is_some_and(|s| {
-            s.is_empty() || s.len() > 4096 || s.trim() != s || s.chars().any(char::is_control)
-        }) {
+        if self
+            .note
+            .as_ref()
+            .is_some_and(|s| s.is_empty() || s.trim() != s || s.chars().any(char::is_control))
+        {
             return Err(malformed(format!("/gates/{i}/note")));
         }
         if self.status == AddGateStatus::Deferred
@@ -295,7 +323,12 @@ impl AddGateRow {
         }
         if self.status == AddGateStatus::Pass
             && match self.rule_id.as_str() {
-                "CX-ADD-GRAPH-IMPACT" => summary.stale_forged_notes > 0,
+                "CX-ADD-GRAPH-IMPACT" => {
+                    summary.stale_overlay_notes > 0
+                        || summary.requirements_total == 0
+                        || summary.implemented_count != summary.requirements_total
+                        || summary.verified_count != summary.requirements_total
+                }
                 "CX-ADD-CHALLENGE" => summary.unresolved_challenges > 0,
                 _ => false,
             }
@@ -307,7 +340,7 @@ impl AddGateRow {
 }
 
 #[test]
-fn golden_bundle_projects_three_originals() -> Result<(), Box<dyn std::error::Error>> {
+fn golden_bundle_projects_graph_and_originals() -> Result<(), Box<dyn std::error::Error>> {
     let schema: Value = serde_json::from_slice(ADD_BUNDLE_SCHEMA)?;
     assert_eq!(
         schema.get("$id").and_then(Value::as_str),
@@ -320,9 +353,11 @@ fn golden_bundle_projects_three_originals() -> Result<(), Box<dyn std::error::Er
     assert_eq!(
         entries.iter().map(|b| b.key.as_str()).collect::<Vec<_>>(),
         [
+            "Cargo.toml",
             "assurance-case.json",
             "critx-guidelines.lock",
-            "repo-graph.json"
+            "repo-graph.json",
+            "src/lib.rs",
         ]
     );
     Ok(())

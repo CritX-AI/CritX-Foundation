@@ -1,4 +1,4 @@
-//! Shared declaration boundaries. Implements: FND-06, FND-07, FND-08, FND-09.
+//! Shared declaration boundaries. Implements: FND-06, FND-07, FND-08, FND-09, FND-10.
 
 use crate::{
     Code, P, Refusal,
@@ -16,6 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 // decoding. All forms require maps, even when nested in a sequence.
 pub(super) struct Wire<T>(pub T);
 
+pub(super) trait Fields {
+    fn admits(name: &str) -> bool;
+}
+
 macro_rules! closed_object {
     (plain $(#[$attr:meta])* pub struct $name:ident { $($fields:tt)* }) => {
         $crate::evidence::closed_object! {
@@ -32,6 +36,11 @@ macro_rules! closed_object {
         #[derive(Clone, Debug, PartialEq, serde::Serialize)]
         pub struct $name {
             $($(#[$field_attr])* pub $field: $ty,)+
+        }
+        impl $crate::evidence::Fields for $name {
+            fn admits(name: &str) -> bool {
+                matches!(name, $(stringify!($field))|+)
+            }
         }
         impl<'de> serde::Deserialize<'de> for $crate::evidence::Wire<$name> {
             fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
@@ -162,16 +171,53 @@ where
     Wire<T>: DeserializeOwned,
 {
     let json = JsonLimits {
-        max_bytes: limits.json.max_bytes.min(max),
+        max_bytes: max,
         ..limits.json
     };
-    let value = critx_wire::parse_record_json(bytes, json, field).map_err(|err| {
+    let mut remaining = limits.json.max_nodes;
+    read_with_budget(bytes, limits, &mut remaining, json, cap, format, field)
+}
+
+pub(super) fn parse(
+    bytes: &[u8],
+    limits: &Limits,
+    remaining: &mut usize,
+    ceiling: JsonLimits,
+    cap: &str,
+    field: fn(&str, &str) -> bool,
+) -> P<Value> {
+    let caller = limits.json;
+    let json = JsonLimits {
+        max_bytes: caller.max_bytes.min(ceiling.max_bytes),
+        max_nodes: caller.max_nodes.min(ceiling.max_nodes),
+        max_depth: caller.max_depth.min(ceiling.max_depth),
+        max_container_entries: caller
+            .max_container_entries
+            .min(ceiling.max_container_entries),
+        max_string_bytes: caller.max_string_bytes.min(ceiling.max_string_bytes),
+    };
+    critx_wire::parse_record_json_with_budget(bytes, json, remaining, field).map_err(|err| {
         let mut r = Refusal::from(err);
-        if r.pointer == "/limits/json/max_bytes" && json.max_bytes == max {
+        if r.pointer == "/limits/json/max_bytes" && json.max_bytes == ceiling.max_bytes {
             r.pointer = cap.into();
         }
         r
-    })?;
+    })
+}
+
+pub(super) fn read_with_budget<T>(
+    bytes: &[u8],
+    limits: &Limits,
+    remaining: &mut usize,
+    ceiling: JsonLimits,
+    cap: &str,
+    format: &str,
+    field: fn(&str, &str) -> bool,
+) -> P<T>
+where
+    Wire<T>: DeserializeOwned,
+{
+    let value = parse(bytes, limits, remaining, ceiling, cap, field)?;
     payload(value, format, |name| field("", name))
 }
 
@@ -238,10 +284,18 @@ enum Role<'a> {
 #[derive(Default)]
 pub(super) struct Bindings<'a> {
     inventory: Option<&'a Key>,
+    repository_keys: bool,
     entries: BTreeMap<&'a Key, (u64, &'a Sha256Hex, Option<Role<'a>>)>,
 }
 
 impl<'a> Bindings<'a> {
+    pub(super) fn repository() -> Self {
+        Self {
+            repository_keys: true,
+            ..Self::default()
+        }
+    }
+
     pub(super) fn for_inventory(inventory: &'a RecordRef) -> Self {
         Self {
             inventory: Some(&inventory.key),
@@ -273,6 +327,9 @@ impl<'a> Bindings<'a> {
         role: Option<Role<'a>>,
         at: &str,
     ) -> P<()> {
+        if self.repository_keys {
+            self::key(key, &format!("{at}/key"))?;
+        }
         if self.inventory == Some(key) {
             return Err(conflict(at));
         }
@@ -345,4 +402,136 @@ pub(super) fn bindings<'a>(
         bindings.raw(bytes, site)?;
     }
     Ok(bindings)
+}
+
+// A record's vocabulary also restricts public diagnostic pointers.
+macro_rules! repository_record {
+    ($root:ident, $format:ident, $limits:ident, $cap:literal, $($row:ty),+) => {
+        impl $root {
+            pub const FORMAT: &'static str = $format;
+            const BYTE_LIMIT: &'static str = $cap;
+
+            /// Read a closed record under the caller and format limits.
+            ///
+            /// # Errors
+            /// The document exceeds a limit or violates the record contract.
+            pub fn decode(bytes: &[u8], limits: &critx_wire::Limits) -> crate::P<Self> {
+                let mut remaining = limits.json.max_nodes;
+                Self::decode_with_budget(bytes, limits, &mut remaining)
+            }
+
+            /// Charge one successful JSON parse to a shared handoff budget.
+            ///
+            /// # Errors
+            /// Stop on any parse, limit, shape or relationship refusal.
+            pub fn decode_with_budget(bytes: &[u8], limits: &critx_wire::Limits, remaining: &mut usize) -> crate::P<Self> {
+                use crate::evidence::Fields;
+                let record: Self = crate::evidence::read_with_budget(
+                    bytes, limits, remaining, $limits, Self::BYTE_LIMIT, Self::FORMAT,
+                    |_, name| Self::admits(name) || crate::add::AddAuthorityBoundary::admits(name)
+                        || matches!(name, "key" | "byte_len" | "sha256") $(|| <$row>::admits(name))+,
+                )?;
+                record.validate()?;
+                Ok(record)
+            }
+
+            /// Serialize the validated record as canonical JSON without a newline.
+            ///
+            /// # Errors
+            /// The constructed record violates a limit or contract.
+            pub fn encode(&self) -> crate::P<Vec<u8>> {
+                self.validate()?;
+                Ok(critx_wire::canonical_json_bytes(self)?)
+            }
+
+            fn check_header(&self) -> crate::P<()> {
+                if self.format != Self::FORMAT {
+                    return Err(crate::codec::unsupported());
+                }
+                crate::codec::check_record_size(self, $limits, Self::BYTE_LIMIT)?;
+                self.authority_boundary.validate()?;
+                crate::evidence::id(&self.workspace_id, "/workspace_id")
+            }
+        }
+    };
+}
+pub(super) use repository_record;
+
+pub(super) fn bound(n: usize, max: usize, parameter: &str, at: &str) -> P<()> {
+    if n > max {
+        return Err(Refusal::limit(parameter, None, at));
+    }
+    Ok(())
+}
+
+pub(super) fn key(value: &Key, at: &str) -> P<()> {
+    bound(value.as_str().len(), 1024, "artifacts/max_key_bytes", at)?;
+    for segment in value.as_str().split('/') {
+        bound(segment.len(), 128, "artifacts/max_component_bytes", at)?;
+    }
+    Ok(())
+}
+
+pub(super) fn id(value: &str, at: &str) -> P<()> {
+    bound(value.len(), 128, "repository/max_id_bytes", at)?;
+    if !value
+        .as_bytes()
+        .first()
+        .is_some_and(u8::is_ascii_alphanumeric)
+        || !value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
+    {
+        return Err(malformed(at));
+    }
+    Ok(())
+}
+
+pub(super) fn prose(value: &str, max: usize, at: &str) -> P<()> {
+    let parameter = match max {
+        160 => "repo_brief/max_short_bytes",
+        256 => "repository/max_label_bytes",
+        _ => "repository/max_text_bytes",
+    };
+    bound(value.len(), max, parameter, at)?;
+    if value.trim() != value || value.is_empty() || value.chars().any(char::is_control) {
+        return Err(malformed(at));
+    }
+    Ok(())
+}
+
+pub(super) fn ordered<T>(rows: &[T], before: impl FnMut(&T, &T) -> bool, at: &str) -> P<()> {
+    if !rows.is_sorted_by(before) {
+        return Err(conflict(at));
+    }
+    Ok(())
+}
+
+pub(super) fn strings(
+    rows: &[String],
+    max: usize,
+    width: usize,
+    parameter: &str,
+    at: &str,
+) -> P<()> {
+    bound(rows.len(), max, parameter, at)?;
+    ordered(rows, |a, b| a < b, at)?;
+    for (i, value) in rows.iter().enumerate() {
+        let path = format!("{at}/{i}");
+        if width == 128 {
+            id(value, &path)?;
+        } else {
+            prose(value, width, &path)?;
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn tokens<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<T>, D::Error> {
+    Vec::<String>::deserialize(d)?
+        .into_iter()
+        .map(|s| T::deserialize(s.into_deserializer()))
+        .collect()
 }

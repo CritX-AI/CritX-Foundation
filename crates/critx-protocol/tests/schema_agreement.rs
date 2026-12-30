@@ -8,6 +8,8 @@ use critx_protocol::{
     contracts,
     equivalence::{INSTRUMENTATION_EQUIVALENCE_FORMAT, InstrumentationEquivalence},
     measurement::{TARGET_MEASUREMENT_FORMAT, TargetMeasurement},
+    repo_brief::RepoBrief,
+    repo_graph::{GraphOverlay, RepoGraph},
     verification::VerificationRecipe,
 };
 use critx_wire::{self as w, packet::*};
@@ -33,6 +35,9 @@ fn accepts(format: &Format, input: &[u8]) -> bool {
             ProofReceipt::decode_native(input, &l, w::ReleaseBinding::Independent, &[]).is_ok()
         }
         AddBundle::FORMAT => AddBundle::decode(input, &l).is_ok(),
+        RepoGraph::FORMAT => RepoGraph::decode(input, &l).is_ok(),
+        GraphOverlay::FORMAT => GraphOverlay::decode(input, &l).is_ok(),
+        RepoBrief::FORMAT => RepoBrief::decode(input, &l).is_ok(),
         VerificationRecipe::FORMAT => VerificationRecipe::decode(input, &l).is_ok(),
         TARGET_MEASUREMENT_FORMAT => TargetMeasurement::decode_with_limits(input, &l).is_ok(),
         INSTRUMENTATION_EQUIVALENCE_FORMAT => {
@@ -73,6 +78,13 @@ fn missing_native_header_field_has_no_byte_location() -> Result<(), Box<dyn std:
 
 const SCHEMA_FIXTURES: &[(&str, &[u8], &str)] = &[
     (AddBundle::FORMAT, fixture!("add-bundle"), "/gates/0/status"),
+    (RepoGraph::FORMAT, fixture!("repo-graph"), "/nodes/0/kind"),
+    (
+        GraphOverlay::FORMAT,
+        fixture!("repo-graph-overlay"),
+        "/annotations/0/author",
+    ),
+    (RepoBrief::FORMAT, fixture!("repo-brief"), "/build/offline"),
     (
         VerificationRecipe::FORMAT,
         fixture!("verification-recipe"),
@@ -156,6 +168,7 @@ const SCHEMA_FIXTURES: &[(&str, &[u8], &str)] = &[
     ),
 ];
 
+/// Verifies: FND-05-4.
 #[test]
 #[expect(
     clippy::indexing_slicing,
@@ -170,6 +183,7 @@ fn sampled_schema_boundaries_and_decoder_only_rules() -> Result<(), Box<dyn std:
         .map(|f| (f.id.to_owned(), f.schema_sha256.clone()))
         .collect();
     assert_eq!(registered, digests);
+    assert_eq!(registered.len(), 30);
     assert_eq!(critx_protocol::formats().count(), registered.len());
     assert_eq!(
         registered.len(),
@@ -194,6 +208,11 @@ fn sampled_schema_boundaries_and_decoder_only_rules() -> Result<(), Box<dyn std:
         let mut decimal = good.clone();
         match f.id {
             w::INVENTORY_FORMAT => decimal["entries"][0]["byte_len"] = json!(1.0),
+            RepoGraph::FORMAT => decimal["nodes"][0]["line"] = json!(1.0),
+            GraphOverlay::FORMAT => {
+                decimal["annotations"][0]["citations"][0]["byte_len"] = json!(1.0);
+            }
+            RepoBrief::FORMAT => decimal["modules"][0]["importers"] = json!(1.0),
             ProofReceipt::FORMAT => decimal["revision"] = json!(1.0),
             "critx-native/2" => decimal["payload"]["revision"] = json!(1.0),
             critx_protocol::Profile::FORMAT => {
@@ -220,7 +239,7 @@ fn sampled_schema_boundaries_and_decoder_only_rules() -> Result<(), Box<dyn std:
             );
         }
         let mut duplicate = original[..original.len() - 1].to_vec();
-        duplicate.extend_from_slice(format!(r#","format":"{}"}}"#, f.id).as_bytes());
+        duplicate.extend_from_slice(format!(r#","\u0066ormat":"{}"}}"#, f.id).as_bytes());
         assert!(
             validator.is_valid(&serde_json::from_slice(&duplicate)?) && !accepts(f, &duplicate),
             "{} duplicate",
@@ -272,6 +291,11 @@ fn check_boundary(
         } else if f.id == w::INVENTORY_FORMAT {
             // SHA-256 has an exact width, unlike an identifier's upper bound.
             boundary["entries"][0]["sha256"] = json!("a".repeat(length));
+        } else if matches!(
+            f.id,
+            RepoGraph::FORMAT | GraphOverlay::FORMAT | RepoBrief::FORMAT
+        ) {
+            boundary["workspace_id"] = json!("a".repeat(length));
         } else if f.id == "critx-native/2" {
             boundary["record_id"] = json!("a".repeat(length));
             boundary["payload"]["id"] = boundary["record_id"].clone();
@@ -339,11 +363,14 @@ fn wire_profile_reservations_and_protocol_registration_are_distinct() {
         "critx.step/1",
         "critx.wake/1",
     ]) {
-        // These five IDs postdate Wire's frozen reservation table. A profile
+        // These IDs postdate Wire's frozen reservation table. A profile
         // declaration never selects a standalone Protocol reader.
         if matches!(
             id,
             AddBundle::FORMAT
+                | RepoGraph::FORMAT
+                | GraphOverlay::FORMAT
+                | RepoBrief::FORMAT
                 | VerificationRecipe::FORMAT
                 | TARGET_MEASUREMENT_FORMAT
                 | INSTRUMENTATION_EQUIVALENCE_FORMAT

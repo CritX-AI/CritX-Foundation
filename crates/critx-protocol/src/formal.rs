@@ -1,4 +1,4 @@
-//! Decisions over supplied observations. Implements: FND-06, FND-07, FND-08, FND-09.
+//! Decisions over supplied observations. Implements: FND-06, FND-07, FND-08, FND-09, FND-10.
 //!
 //! Callers authenticate originals and choose the required observations independently.
 //! No decision here grants authority or starts a process.
@@ -12,6 +12,24 @@ use serde::{Deserialize, Serialize};
 #[must_use]
 pub fn admit_authority_flags<const N: usize>(flags: [bool; N]) -> bool {
     flags == [false; N]
+}
+
+/// Structural closure needs equality of the distinct requirement sets.
+#[must_use]
+pub const fn graph_impact(
+    complete: bool,
+    omitted: usize,
+    requirements: usize,
+    implemented_equal: bool,
+    verified_equal: bool,
+    stale: usize,
+) -> bool {
+    complete
+        && omitted == 0
+        && requirements > 0
+        && implemented_equal
+        && verified_equal
+        && stale == 0
 }
 
 /// Declaration order defines the minimum environment check for both readers.
@@ -353,4 +371,79 @@ mod proofs {
         kani::cover!(timed && parity && observed.meets(required) && outcome == Some(Unknown));
         kani::cover!(!timed && !observed.meets(required) && outcome == Some(Unknown));
     }
+}
+
+// FND-10. Widen independently to make overflow and end-of-source observable.
+/// Verifies: FND-10-06.
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(1)]
+fn span_admission() {
+    let offset: u64 = kani::any();
+    let len: std::num::NonZeroU64 = kani::any();
+    let source_len: usize = kani::any();
+    let end = u128::from(offset) + u128::from(len.get());
+    let range = crate::span::checked_range(offset, len, source_len);
+    assert_eq!(
+        range.is_some(),
+        len.get() <= 16_384 && end <= u128::from(u64::MAX) && end <= source_len as u128
+    );
+    if let Some(ref r) = range {
+        assert_eq!(r.start as u128, u128::from(offset));
+        assert_eq!(r.end as u128, end);
+        assert!(r.end <= source_len);
+        assert_eq!(r.start.checked_add(len.get() as usize), Some(r.end));
+    }
+    kani::cover!(range.is_some() && end == source_len as u128 && len.get() == 16_384);
+    kani::cover!(range.is_none() && end > u128::from(u64::MAX));
+    kani::cover!(range.is_none() && len.get() == 1 && offset == source_len as u64);
+    kani::cover!(range.is_none() && len.get() == 16_385 && end <= source_len as u128);
+}
+
+/// Verifies: FND-10-07.
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(1)]
+fn annotation_precedence_and_count() {
+    use crate::repo_graph::AnnotationStatus::{self, Fresh, Stale, TargetMissing, Unbound};
+    let (present, bound, equal): (bool, bool, bool) = kani::any();
+    let state = AnnotationStatus::from_observations(present, bound, equal);
+    assert_eq!(state == TargetMissing, !present);
+    assert_eq!(state == Unbound, present && !bound);
+    assert_eq!(state == Fresh, present && bound && equal);
+    assert_eq!(state == Stale, present && bound && !equal);
+    let prior: u16 = kani::any();
+    let after = u32::from(prior) + u32::from(state.counts_as_stale());
+    assert!(after >= u32::from(prior));
+    assert_eq!(after > u32::from(prior), !present || (bound && !equal));
+    kani::cover!(state == TargetMissing && !bound);
+    kani::cover!(state == Unbound && equal);
+    kani::cover!(state == Fresh);
+    kani::cover!(state == Stale);
+}
+
+// All four repository roots route their two flags through the same boundary.
+/// Verifies: FND-10-08.
+#[cfg(kani)]
+#[kani::proof]
+#[kani::unwind(1)]
+fn graph_closure_and_authority() {
+    let (complete, implements, verifies): (bool, bool, bool) = kani::any();
+    let (omitted, total, stale): (usize, usize, usize) = kani::any();
+    let passes = graph_impact(complete, omitted, total, implements, verifies, stale);
+    assert_eq!(
+        !passes,
+        !complete || omitted > 0 || total == 0 || !implements || !verifies || stale > 0
+    );
+    let (domain, release): (bool, bool) = kani::any();
+    let admitted = crate::add::AddAuthorityBoundary {
+        domain_acceptance: domain,
+        release_authorized: release,
+    }
+    .admitted();
+    assert_eq!(admitted, !domain && !release);
+    kani::cover!(passes && admitted);
+    kani::cover!(passes && domain && !release && !admitted);
+    kani::cover!(passes && !domain && release && !admitted);
+    kani::cover!(!passes && stale > 0 && admitted);
 }

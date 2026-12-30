@@ -90,6 +90,45 @@ pub(crate) fn check_size(value: &impl Serialize, max: usize, at: &str) -> P<()> 
         .map_err(|_full| Refusal::new(Code::Limit, None, at))
 }
 
+// Each array item contributes a value, each map entry a key and a value.
+// Count these while sizing a constructed record, without building another tree.
+struct Nodes<'a>(&'a mut usize);
+
+impl serde_json::ser::Formatter for Nodes<'_> {
+    fn begin_array_value<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        first: bool,
+    ) -> std::io::Result<()> {
+        *self.0 = self.0.saturating_add(1);
+        serde_json::ser::CompactFormatter.begin_array_value(writer, first)
+    }
+
+    fn begin_object_key<W: ?Sized + std::io::Write>(
+        &mut self,
+        writer: &mut W,
+        first: bool,
+    ) -> std::io::Result<()> {
+        *self.0 = self.0.saturating_add(2);
+        serde_json::ser::CompactFormatter.begin_object_key(writer, first)
+    }
+}
+
+pub(crate) fn check_record_size(
+    value: &impl Serialize,
+    limits: critx_wire::JsonLimits,
+    at: &str,
+) -> P<()> {
+    let mut nodes = 1;
+    value
+        .serialize(&mut serde_json::Serializer::with_formatter(
+            Remaining(limits.max_bytes),
+            Nodes(&mut nodes),
+        ))
+        .map_err(|_full| Refusal::new(Code::Limit, None, at))?;
+    crate::evidence::bound(nodes, limits.max_nodes, "json/max_nodes", "")
+}
+
 pub(crate) fn typed<T: DeserializeOwned>(value: Value) -> P<T> {
     serde_path_to_error::deserialize(value).map_err(|e| {
         let mut path = String::new();

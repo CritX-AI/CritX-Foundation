@@ -154,6 +154,17 @@ fn packaged_lifecycle_schema_bytes() {
         assert_eq!(packaged.schema, expected.as_bytes(), "{id}");
     }
     if let Some(dir) = export {
+        for (name, bytes) in [
+            ("add-bundle", crate::add::ADD_BUNDLE_SCHEMA),
+            ("repo-graph", crate::repo_graph::REPO_GRAPH_SCHEMA),
+            (
+                "repo-graph-overlay",
+                crate::repo_graph::GRAPH_OVERLAY_SCHEMA,
+            ),
+            ("repo-brief", crate::repo_brief::REPO_BRIEF_SCHEMA),
+        ] {
+            std::fs::write(dir.join(format!("{name}.schema.json")), bytes).unwrap();
+        }
         std::fs::write(
             dir.join("schemas.json"),
             critx_wire::canonical_json_bytes(&digests).unwrap(),

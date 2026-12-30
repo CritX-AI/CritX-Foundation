@@ -27,8 +27,8 @@ fn full() -> Result<Value> {
     let mut v: Value = serde_json::from_str(GOLDEN)?;
     let fields = v.as_object_mut().ok_or("expected a bundle")?;
     fields.insert(
-        "repo_graph_forge".into(),
-        record("forge", "critx.repo-graph-forge/1"),
+        "repo_graph_overlay".into(),
+        record("graph-overlay", "critx.repo-graph-overlay/1"),
     );
     fields.insert(
         "infra_inventory".into(),
@@ -134,12 +134,43 @@ fn byte_and_json_limits_preserve_safe_locations() -> Result {
     padded.push(b' ');
     let cap = "/limits/add/max_bundle_bytes";
     refused(AddBundle::decode(&padded, &limits), Code::Limit, cap)?;
+    let rule = &mut bundle.gates.first_mut().ok_or("missing gate")?.rule_id;
+    rule.push_str(&"A".repeat(4096 - rule.len()));
+    bundle.validate()?;
     bundle
         .gates
         .first_mut()
         .ok_or("missing gate")?
         .rule_id
-        .push_str(&"A".repeat(MAX_ADD_BUNDLE_BYTES));
+        .push('A');
+    assert_eq!(
+        bundle.encode().err(),
+        Some(Refusal::limit(
+            "json/max_string_bytes",
+            None,
+            "/gates/0/rule_id"
+        ))
+    );
+    let mut bundle = AddBundle::decode(GOLDEN.as_bytes(), &limits)?;
+    let source = bundle.guidelines_lock.clone();
+    let mut room = MAX_ADD_BUNDLE_BYTES - bundle.encode()?.len() - br#","note":"""#.len();
+    let gate = bundle.gates.first_mut().ok_or("missing gate")?;
+    // Reserve one byte in the note to cross just the canonical size ceiling.
+    while room >= 4096 {
+        let i = gate.evidence.len();
+        let name = format!("z{i:04}/{}", vec!["a".repeat(124); 8].join("/"));
+        let row = critx_wire::Bytes {
+            key: critx_wire::Key::parse(&name)?,
+            ..source.clone()
+        };
+        room -= canonical_json_bytes(&row)?.len() + 1;
+        gate.evidence.push(row);
+    }
+    gate.note = Some("x".repeat(room));
+    let bytes = bundle.encode()?;
+    assert_eq!(bytes.len(), MAX_ADD_BUNDLE_BYTES);
+    assert_eq!(AddBundle::decode(&bytes, &limits)?, bundle);
+    bundle.gates.first_mut().ok_or("missing gate")?.note = Some("x".repeat(room + 1));
     refused(bundle.encode(), Code::Limit, cap)?;
     limits.json.max_bytes = GOLDEN.len();
     AddBundle::decode(GOLDEN.as_bytes(), &limits)?;
@@ -231,9 +262,9 @@ fn every_struct_requires_a_closed_object() -> Result {
         ("/gates/0/evidence/0", json!([1, "a", "0".repeat(64)])),
         (
             "/repo_graph",
-            json!([1, "critx.repo-graph/1", "a", "0".repeat(64)]),
+            json!([1, "critx.repo-graph/2", "a", "0".repeat(64)]),
         ),
-        ("/repo_graph_forge", Value::Null),
+        ("/repo_graph_overlay", Value::Null),
         ("/infra_inventory", Value::Null),
         ("/revision", json!(0)),
     ] {
@@ -254,7 +285,7 @@ fn every_struct_requires_a_closed_object() -> Result {
 fn identifiers_policy_and_record_roles_are_checked() -> Result {
     let validator = schema()?;
     let mut wrong = full()?;
-    set(&mut wrong, "/format", json!("critx.add-bundle/2"))?;
+    set(&mut wrong, "/format", json!("critx.add-bundle/3"))?;
     check_rejection(&wrong, Code::UnsupportedFormat, "/format")?;
     assert!(!validator.is_valid(&wrong));
     for (at, values) in [
@@ -264,8 +295,14 @@ fn identifiers_policy_and_record_roles_are_checked() -> Result {
             vec!["1.2.99", "1.3.0-rc.1", "01.3.0", "1.3", "2.0.0-01"],
         ),
         ("/assurance_case/format", vec!["critx.assurance-case/1"]),
-        ("/repo_graph/format", vec!["critx.repo-graph-forge/1"]),
-        ("/repo_graph_forge/format", vec!["critx.repo-graph/1"]),
+        (
+            "/repo_graph/format",
+            vec!["critx.repo-graph/1", "critx.repo-graph-overlay/1"],
+        ),
+        (
+            "/repo_graph_overlay/format",
+            vec!["critx.repo-graph/2", "critx.repo-graph-forge/1"],
+        ),
         ("/infra_inventory/format", vec!["critx.inventory/2"]),
         ("/transformations/0/format", vec!["", "bad format"]),
         ("/reviews/1/format", vec!["critx.review/2"]),
@@ -320,6 +357,11 @@ fn gate_and_binding_lists_require_strict_order() -> Result {
         assert_eq!(validator.is_valid(&v), valid);
         if valid {
             AddBundle::from_payload(v)?;
+        } else if n == 65 {
+            assert_eq!(
+                AddBundle::from_payload(v).err(),
+                Some(Refusal::limit("add/max_gates", None, "/gates"))
+            );
         } else {
             check_rejection(&v, Code::MalformedInput, "/gates")?;
         }
@@ -356,7 +398,6 @@ fn deferral_needs_a_bounded_justification() -> Result {
         json!("x "),
         json!("a\nb"),
         json!("x\u{85}y"),
-        json!("x".repeat(4097)),
     ] {
         set(&mut v, at, note)?;
         assert!(!validator.is_valid(&v));
@@ -365,7 +406,15 @@ fn deferral_needs_a_bounded_justification() -> Result {
     set(&mut v, at, json!("é".repeat(2048)))?;
     AddBundle::from_payload(v.clone())?;
     set(&mut v, at, json!("é".repeat(2048) + "x"))?;
-    check_rejection(&v, Code::MalformedInput, at)?;
+    let limit = Refusal::limit("json/max_string_bytes", None, at);
+    assert_eq!(
+        AddBundle::from_payload(v.clone()).err(),
+        Some(limit.clone())
+    );
+    assert_eq!(
+        AddBundle::decode(&serde_json::to_vec(&v)?, &Limits::default()).err(),
+        Some(limit)
+    );
     Ok(())
 }
 
@@ -378,8 +427,17 @@ fn trace_counts_constrain_only_the_corresponding_pass() -> Result {
         let at = format!("/trace_summary/{name}");
         set(&mut v, &at, json!(3))?;
         check_rejection(&v, Code::InvalidRelationship, &at)?;
+        set(&mut v, &at, json!(0))?;
+        check_rejection(&v, Code::InvalidRelationship, "/gates")?;
+        set(&mut v, "/gates/1/status", json!("unmet"))?;
+        AddBundle::from_payload(v)?;
     }
-    for (name, row) in [("unresolved_challenges", 0), ("stale_forged_notes", 1)] {
+    let mut empty = full()?;
+    for name in ["requirements_total", "implemented_count", "verified_count"] {
+        set(&mut empty, &format!("/trace_summary/{name}"), json!(0))?;
+    }
+    check_rejection(&empty, Code::InvalidRelationship, "/gates")?;
+    for (name, row) in [("unresolved_challenges", 0), ("stale_overlay_notes", 1)] {
         let mut v = full()?;
         set(&mut v, &format!("/trace_summary/{name}"), json!(1))?;
         assert!(!validator.is_valid(&v));
@@ -400,14 +458,16 @@ fn one_original_per_key_across_all_roles() -> Result {
     assert_eq!(
         entries.iter().map(|b| b.key.as_str()).collect::<Vec<_>>(),
         [
+            "Cargo.toml",
             "assurance-case.json",
             "critx-guidelines.lock",
-            "forge",
+            "graph-overlay",
             "infra",
             "inputs",
             "outputs",
             "repo-graph.json",
             "review",
+            "src/lib.rs",
             "verdict",
             "witness"
         ]
@@ -498,7 +558,15 @@ fn projected_bindings_detect_an_equal_length_substitution() -> Result {
                 },
                 SealedArtifact {
                     key: "repo-graph.json",
-                    bytes: br#"{"nodes":[]}"#,
+                    bytes: include_bytes!("golden/repo-graph.json"),
+                },
+                SealedArtifact {
+                    key: "Cargo.toml",
+                    bytes: b"[package]\nname = \"sample\"\n",
+                },
+                SealedArtifact {
+                    key: "src/lib.rs",
+                    bytes: b"pub fn read() {}\n",
                 },
             ],
             limits.artifacts,
@@ -592,7 +660,7 @@ fn one_gate_binds_three_kinds_of_evidence() -> Result {
     }
     let decoded = AddBundle::decode(&bundle.encode()?, &limits)?;
     let entries = decoded.all_bindings()?;
-    assert_eq!(entries.len(), 6);
+    assert_eq!(entries.len(), 8);
     for (key, bytes) in originals {
         let binding = entries
             .iter()
