@@ -52,6 +52,14 @@ pub(super) struct Link {
 }
 
 impl FileRecord {
+    // Keep the view name visible for repeated paths such as inventory.json.
+    fn view_file(&self) -> Option<(&str, &str)> {
+        let file = self.path.strip_prefix(GOLDEN)?.strip_prefix('/')?;
+        let file = file.trim_end_matches(".txt");
+        let (view, key) = file.split_once('/')?;
+        matches!(view, "add" | "recipe" | "measurement" | "equivalence").then_some((file, key))
+    }
+
     pub fn name(&self) -> &str {
         // Distinguish the kernel, packet and proof crates' mod.rs and lib.rs pages.
         if self.group == FORMAL && self.path.ends_with(".rs") {
@@ -60,7 +68,10 @@ impl FileRecord {
                 .strip_prefix("crates/critx-wire/")
                 .unwrap_or(&self.path);
         }
-        self.path.rsplit('/').next().unwrap_or(&self.path)
+        self.view_file()
+            .map(|(name, _)| name)
+            .or_else(|| self.path.rsplit('/').next())
+            .unwrap_or(&self.path)
     }
 
     pub fn link(&self) -> String {
@@ -112,12 +123,33 @@ impl FileRecord {
     }
 
     // The test views supply these originals under different logical keys.
-    fn supplies(&self, group: &str, key: &str) -> bool {
+    fn supplies(&self, group: &str, source_id: &str, key: &str) -> bool {
         if group == CASE {
             return key == self.path;
         }
         if group != self.group {
             return false;
+        }
+        // Select the view before comparing bytes. A digest from the other
+        // revision of the same key must still be reported as stale.
+        if group == LIFE && key == "repo/src/lib.rs" {
+            return match source_id {
+                "file-plan-r1" | "file-plan" | "file-implementation-inputs" => {
+                    self.id == "file-baseline-lib"
+                }
+                "file-implementation"
+                | "file-inputs"
+                | "file-report"
+                | "file-review"
+                | "file-candidate"
+                | "file-snapshot"
+                | "file-multi-step-allow"
+                | "file-row-deny" => self.id == "file-delivery-lib",
+                _ => false,
+            };
+        }
+        if let Some((_, member)) = self.view_file() {
+            return key == member;
         }
         match self.id.as_str() {
             "file-profile" => key == ".critx/installed/profiles/release/1.0.0.json",
@@ -231,7 +263,7 @@ fn resolve(files: &mut [FileRecord]) {
             if let Some(target) = before
                 .iter()
                 .chain(after.iter())
-                .find(|file| file.supplies(source.group, &link.key))
+                .find(|file| file.supplies(source.group, &source.id, &link.key))
             {
                 link.target = Some(target.id.clone());
                 link.state = if link.digest == target.digest
@@ -263,6 +295,14 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
                 .map_or(file, |(stem, _)| stem);
             let id = match (name, file) {
                 ("Packets", "profile.json") => "wire-profile".to_owned(),
+                (REVIEW, "profile.json") => "review-profile".to_owned(),
+                (_, file) if dir == GOLDEN && file.contains('/') => {
+                    let file = file.trim_end_matches(".txt");
+                    file.rsplit_once('.')
+                        .map_or(file, |(stem, _)| stem)
+                        .replace('/', "-")
+                        .to_ascii_lowercase()
+                }
                 (CASE, "src/lib.rs") => "protocol-lib-rs".to_owned(),
                 (CASE, "lean/Conformance.lean") => "conformance-lean".to_owned(),
                 (CASE, "agreement/src/main.rs") => "agreement-rs".to_owned(),
@@ -303,30 +343,48 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
     group(
         "Packets",
         GOLDEN,
-        "packet.json profile.json derivation.json attestation.json",
+        "packet.json input profile.json derivation.json attestation.json",
     )?;
     group(
         LIFE,
         &format!("{GOLDEN}/lifecycle"),
-        "profile.json plan-r1.json plan.json family-map.json guidelines.lock tool.toml policy.json critic-inputs.json critic-run.json native.json answer.json critic-verdict.json implementation-inputs.json implementation.json implementation-native.json inputs.json run.json report.json review.json exam.json argument.json candidate.json snapshot.json decision.json instruction release-authorization.json multi-step-allow.json row-deny.json",
+        "profile.json plan-r1.json plan.json family-map.json guidelines.lock tool.toml policy.json \
+         critic-inputs.json critic-run.json native.json answer.json critic-verdict.json \
+         baseline-lib.rs.txt implementation-inputs.json implementation.json implementation-native.json \
+         delivery-lib.rs.txt inputs.json run.json report.json review.json exam.json argument.json \
+         candidate.json snapshot.json decision.json instruction release-authorization.json \
+         description.json lab.json multi-step-allow.json row-deny.json",
     )?;
     group(
         REVIEW,
         &format!("{GOLDEN}/review"),
-        "draft.md source.json review-r1.json",
+        "draft.md source.json review-r1.json profile.json",
     )?;
     group("Proof receipts", GOLDEN, "proof.json native-v2.json")?;
     group(
         "ADD handoff",
         GOLDEN,
-        "add-bundle.json repo-graph.json repo-graph-overlay.json repo-brief.json",
+        "add-bundle.json repo-graph.json repo-graph-overlay.json repo-brief.json \
+         add/assurance-case.json add/critx-guidelines.lock add/Cargo.toml.txt add/src/lib.rs",
     )?;
-    group("Verification recipes", GOLDEN, "verification-recipe.json")?;
-    group("Target measurements", GOLDEN, "target-measurement.json")?;
+    group(
+        "Verification recipes",
+        GOLDEN,
+        "verification-recipe.json recipe/inventory.json recipe/src/limit.c recipe/tests/limit.cpp \
+         recipe/supplier/ctest.xml recipe/src/lib.rs recipe/proof/Limit.lean",
+    )?;
+    group(
+        "Target measurements",
+        GOLDEN,
+        "target-measurement.json measurement/inventory.json measurement/images/regulator.bin \
+         measurement/stimuli/load-step.json measurement/logs/samples.csv",
+    )?;
     group(
         "Instrumentation equivalence",
         GOLDEN,
-        "instrumentation-equivalence.json",
+        "instrumentation-equivalence.json equivalence/inventory.json equivalence/images/regulator.bin \
+         equivalence/images/regulator-traced.bin equivalence/stimuli/load.jsonl \
+         equivalence/logs/base.jsonl equivalence/logs/traced.jsonl",
     )?;
     group(
         CASE,
@@ -381,6 +439,20 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_selected_binding_matches_its_original() -> Result<()> {
+        let files = selection(Path::new(".."))?;
+        assert!(
+            files
+                .iter()
+                .flat_map(|file| &file.links)
+                .all(|edge| edge.state == "Match" && edge.target.is_some()),
+            "{}",
+            crate::gaps(&files)?
+        );
+        Ok(())
+    }
 
     #[test]
     fn schema_properties_are_not_artifact_references() -> Result<()> {
@@ -480,6 +552,9 @@ mod tests {
                 .collect::<Vec<_>>(),
             [("/entries/0", "Stale"), ("/entries/1", "Missing")]
         );
+        let findings = crate::gaps(&files)?;
+        assert!(findings.contains("expects `a` (3 bytes); compare [a](a.md) (2 bytes)"));
+        assert!(findings.contains("expects `b` (2 bytes)."));
         Ok(())
     }
 
