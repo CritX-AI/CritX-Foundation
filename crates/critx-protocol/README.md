@@ -93,7 +93,7 @@ Both `revisit` and `reason` share the configured JSON string byte limit: `revisi
 
 ### Choose the risk class for the affected scope
 
-If a check overlooks missing evidence, who relies on the result, and can you reverse the effect? Use `consequential` when an error could change an engineering decision but the team can contain and correct it before delivery. For example, a reviewer could miss a defect in a local build and need to repeat the review.
+If a check overlooks missing evidence, consider who relies on the result and whether the team can reverse its effects. Use `consequential` when an error could change an engineering decision but the team can contain and correct it before delivery. For example, a reviewer could miss a defect in a local build and need to repeat the review.
 
 Use `severe` when an error could cause serious harm or have effects that are hard to reverse. The same check warrants `severe` if it determines whether a safety claim goes into a published release. Reassess the class when the scope, audience, or ability to recover changes.
 
@@ -130,6 +130,10 @@ Supply the release description in the promoted plan's baseline and the environme
 ## Proof receipts and proof coverage
 
 `checks::ProofReceipt::decode` reads a bounded, closed `critx-proof-receipt/1` from supplied bytes; for a native envelope, verify the header against the caller's pinned spec before decoding the proof payload. `ProofReceipt::validate` checks declared shape and relationships without executing a tool or establishing a theorem, and a proof artifact's `id` is not an inventory path.
+
+Protocol defines 12 bounded Kani harnesses with 40 `kani::cover!` sites. [`src/formal.rs`](src/formal.rs) contains 10 harnesses with 35 sites for ADD authority, measurement and timing decisions, byte spans, stale notes and repository trace closure. [`src/verification.rs`](src/verification.rs) contains 2 harnesses with 5 sites for replay admission.
+
+The 4 finite-table agreement tests in [`tests/formal_agreement.rs`](tests/formal_agreement.rs) specify independent expectations for gates, replay, environment order, scaled values, channel bounds and paired traces. The [0.4.0 assurance case](https://github.com/CritX-AI/CritX-Foundation/blob/main/assurance-case.json) binds the harnesses and tests as design evidence. Execution credit requires separate Kani and JUnit receipts. Kani records proof verdicts and satisfied covers. JUnit reports identify the tests that ran.
 
 The [Wire proof records](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md) identify the verified sources and give the bounds of all 158 passing Kani selections. The [reference proof](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md#ascii-reference-validation) covers ASCII inputs through 257 bytes with field label `field` and a 256-byte limit. Protocol tests exercise the receipt decoder separately.
 

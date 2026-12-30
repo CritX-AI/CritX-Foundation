@@ -60,9 +60,11 @@ A packet-family or proof-receipt reader reports only fixed field names and array
 
 ## Proof coverage
 
-The [Wire proof records](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md) give input bounds, methods and results for 96 Kani harnesses. All 158 selections passed, including 62 kernel harnesses run in two builds. The [source bindings](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md#source-bindings) identify the checked sources, dependencies and tool pins.
+Kani proved the assertions in 158 selections across 96 harnesses on the inputs in [`results/inputs.sha256`](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/results/inputs.sha256). Of these harnesses, 62 check the kernel in two builds. The [Wire proof records](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md) give the bounds and methods for each selection. The receipts record 72 satisfied covers in 25 primitive selections. The [witnesses added after the input freeze](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md#source-bindings) have no Kani receipt in 0.4.0.
 
-Kernel checks start from constructed arguments. Packet adapters, end-to-end parsing, canonical number writing and SHA-256 are outside their scope. Lean theorems concern the model. Rust agreed on all 1,982,450 enumerated cases, including refusals.
+[`replay-inputs.sha256`](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/replay-inputs.sha256) binds the inputs to the Lean 4.33.0 build and the Rust–Lean agreement run. Lean checked 153 theorems and 82 examples about the model. Rust agreed with Lean on all 1,982,450 cases across 30 enumerated domains, including refusals.
+
+Kernel checks start from constructed arguments. Packet adapters, end-to-end parsing, canonical number writing and SHA-256 are outside their scope.
 
 The JSON reader's internal node-budget step admits a node whenever its depth is within the limit and at least one node remains, charging one node on admission and none on refusal. This holds for any target `usize` depth, depth limit, and node limit, given no prior failure and a remaining count no greater than the node limit.
 
