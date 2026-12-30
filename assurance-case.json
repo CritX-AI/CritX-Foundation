@@ -934,7 +934,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-protocol/tests/schema_agreement.rs",
-        "sha256": "sha256:7f969ce90c8e736a53abfbcb2fb4f102b9c21f8b67de7a691d5ed620005d77d5",
+        "sha256": "sha256:9431c66102df02beff8ea797b85fe2a9c4057cafa1375adf193062f2356da488",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"

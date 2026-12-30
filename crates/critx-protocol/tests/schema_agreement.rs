@@ -369,6 +369,7 @@ fn bare_tokens_reject_singleton_objects() {
     token::<w::NativeFormat>("critx-native/2");
     token::<w::Code>("malformed_input");
     token::<w::Action>("fix_input");
+    token::<critx_protocol::Termination>("incomplete");
     token::<critx_protocol::checks::ProofDisposition>("unknown");
     token::<critx_protocol::verification::VerifierDriver>("ctest");
     token::<critx_protocol::repo_brief::Section>("newly_stale");
@@ -382,9 +383,94 @@ fn bare_tokens_reject_singleton_objects() {
         token::<review::WaiverClass>("excluded");
         token::<review::Severity>("blocking");
         token::<review::SessionProvenance>("local-session");
+        token::<review::Action>("accept");
         token::<graph::ObligationClass>("non_waivable");
         token::<graph::Criterion>("reviewed_units");
     }
+}
+
+#[cfg(feature = "review")]
+#[test]
+fn review_action_shapes() -> Result<(), Box<dyn std::error::Error>> {
+    use critx_protocol::review::{self, Action};
+
+    // Review is outside formats(). This test schema covers the accept and reject alternatives.
+    let accept_or_reject = jsonschema::validator_for(&json!({
+        "oneOf": [
+            {"const": "accept"},
+            {"type": "object", "required": ["reject"], "additionalProperties": false,
+             "properties": {"reject": {
+                 "type": "object", "required": ["reason"], "additionalProperties": false,
+                 "properties": {"reason": {"type": "string"}}
+             }}}
+        ]
+    }))?;
+    // Decode raw JSON too. Serde JSON already rejects positional variant payloads
+    // when given a parsed Value, even with the derived Action deserializer.
+    let mut saved: Value = serde_json::from_slice(fixture!("review/review-r1"))?;
+    let at = "/dispositions/0/action";
+    let limits = w::Limits::default();
+    for action in [json!("accept"), json!({"reject": {"reason": "reason"}})] {
+        assert!(accept_or_reject.is_valid(&action));
+        let decoded: Action = serde_json::from_slice(&serde_json::to_vec(&action)?)?;
+        assert_eq!(serde_json::to_value(&decoded)?, action);
+        *saved.pointer_mut(at).ok_or("missing action")? = action;
+        let review = review::decode(&serde_json::to_vec(&saved)?, &limits)?;
+        assert_eq!(
+            review.dispositions.first().map(|d| &d.action),
+            Some(&decoded)
+        );
+    }
+    for (action, path) in [
+        (json!({"reject": ["reason"]}), "reject"),
+        (json!({"accept": null}), "accept"),
+        (json!({"reject": {"reason": 0}}), "reject/reason"),
+        (
+            json!({"reject": {"reason": "reason", "extra": 0}}),
+            "reject/extra",
+        ),
+    ] {
+        assert!(!accept_or_reject.is_valid(&action));
+        assert!(
+            serde_json::from_slice::<Action>(&serde_json::to_vec(&action)?).is_err(),
+            "{action}"
+        );
+        *saved.pointer_mut(at).ok_or("missing action")? = action;
+        let err = review::decode(&serde_json::to_vec(&saved)?, &limits)
+            .err()
+            .ok_or("accepted malformed action")?;
+        assert_eq!(err.code, w::Code::MalformedInput);
+        assert_eq!(err.pointer, format!("{at}/{path}"));
+    }
+    Ok(())
+}
+
+#[cfg(feature = "review")]
+#[test]
+fn review_action_payloads_require_named_fields() -> Result<(), Box<dyn std::error::Error>> {
+    use critx_protocol::review::Action;
+
+    for action in [
+        json!({"apply": {"proposal": "p", "edit": "e"}}),
+        json!({"defer": {"reason": "reason", "to": "later"}}),
+        json!({"resolve": {"reason": "reason", "support": {"edit": "e"}}}),
+    ] {
+        let decoded: Action = serde_json::from_slice(&serde_json::to_vec(&action)?)?;
+        assert_eq!(serde_json::to_value(decoded)?, action);
+    }
+    for bad in [
+        json!({}),
+        json!({"apply": ["p", "e"]}),
+        json!({"defer": ["reason", "later"]}),
+        json!({"resolve": ["reason", {"edit": "e"}]}),
+        json!({"apply": {"proposal": "p", "edit": "e"}, "reject": {"reason": "reason"}}),
+    ] {
+        assert!(
+            serde_json::from_slice::<Action>(&serde_json::to_vec(&bad)?).is_err(),
+            "{bad}"
+        );
+    }
+    Ok(())
 }
 
 #[expect(
