@@ -300,6 +300,7 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: ${{ env.PRODUCT }}
         run: |
+          rm -f "$GITHUB_WORKSPACE/.cargo/config.toml"
           config=()
           if [[ -f ../critx-workflow/ci/cargo-siblings.toml ]]; then
             config=(--config ../critx-workflow/ci/cargo-siblings.toml)
