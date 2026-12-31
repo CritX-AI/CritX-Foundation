@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import struct
+import sys
 import tarfile
 import tempfile
 import threading
@@ -21,7 +22,8 @@ CHILDREN = ("crate:critx-wire@0.4.0", "crate:critx-protocol@0.4.0")
 PUBLISH = {**COMMON, "mode": "publish", "bundle": "42/7", "expires": "2099-12-01T10:00:00Z",
            "inventory_sha256": "d" * 64, "children": ",".join(CHILDREN)}
 RUN = dict(id=45, event="push", head_sha=COMMIT, status="completed", conclusion="success")
-JOBS = [dict(name=t, status="completed", conclusion="success") for t in sorted(r.TARGETS)]
+JOBS = [dict(name=t, status="completed", conclusion="success")
+        for t in ("x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-pc-windows-msvc")]
 
 
 def context(ref="refs/tags/v0.4.0"):
@@ -99,6 +101,8 @@ class DispatchTests(unittest.TestCase):
             self.assertIn("alongside CI", log.getvalue())
             self.assertEqual(Path(tmp, "out").read_text(), "crates=false\nrebuild_crates=false\n")
             publish = r.parse_dispatch(dict(PUBLISH, **fields, rebuild=f"critx-wire-{VERSION}.crate"))
+            with self.assertRaisesRegex(ValueError, "workflow SHA-256"):
+                r.gate(r.parse_dispatch(dict(PUBLISH, commit=commit)))
             with self.assertRaisesRegex(ValueError, "standalone"):
                 r.gate(publish)
             matrix.return_value = 22
@@ -284,21 +288,28 @@ class RegistryTests(SealedTest):
         r.preflight(self.dispatch, self.inv, self.archives, owner)
 
     def test_preflight_publish_settle_and_resume(self):
-        self.preflight()
-        r.settle(self.sealed / r.INVENTORY)
+        def run(action):
+            fields = dict(PUBLISH, inventory_sha256=r.sha256(self.raw), rebuild=PROTOCOL)
+            path = self.sealed / r.INVENTORY if action == "settle" else self.sealed
+            with (patch.dict(os.environ, DISPATCH_INPUTS=json.dumps(fields)),
+                  patch.object(sys, "argv", ["release.py", action, str(path)]), patch.object(r, "check_checkout")):
+                r.main()
+
+        run("preflight")
+        run("settle")
         self.assertIn(CHILDREN[0] + "\topen\t", self.stdout.getvalue())
         self.assertEqual(self.server.requests, [])
-        self.publish()
+        run("publish-crates")
         for (path, token, meta, size, data), name in zip(self.server.requests, r.CRATES, strict=True):
             self.assertEqual((path, token, meta["name"], meta["vers"]), ("/api/v1/crates/new", self.token, name, VERSION))
             self.assertEqual(data, self.data[r.crate_key(name, VERSION)])
             self.assertEqual(size, len(data))
         lines = [line.split()[0] for line in self.stdout.getvalue().splitlines() if line[0].isupper()]
         self.assertEqual(lines, "BEGIN START SEND END START SEND END FINISH".split())
-        self.preflight()
-        self.publish()
+        run("preflight")
+        run("publish-crates")
         self.assertEqual(len(self.server.requests), 2)
-        r.settle(self.sealed / r.INVENTORY)
+        run("settle")
         log = self.stdout.getvalue()
         self.assertIn(f"FINISH {COMMON['correlation']} crates completed run=19", log)
         for cid in CHILDREN:
@@ -335,6 +346,21 @@ class RegistryTests(SealedTest):
         with self.assertRaisesRegex(r.Refused, "rate limit"):
             self.publish()
         self.assertEqual(len(self.server.requests), 3)
+
+    def test_expiry_after_connect_prevents_send(self):
+        with (patch.object(r, "check_tag"), patch.object(r.Dispatch, "check_expiry", side_effect=ValueError("expired")),
+              self.assertRaisesRegex(ValueError, "expired")):
+            self.publish()
+        self.assertEqual(self.server.requests, [])
+
+    def test_resume_only_protocol_after_wire(self):
+        self.dispatch = r.parse_dispatch(dict(PUBLISH, children=CHILDREN[1]))
+        with self.assertRaisesRegex(ValueError, "wire dependency"):
+            self.preflight()
+        self.server.crates["critx-wire"] = self.data[WIRE]
+        self.preflight()
+        self.publish()
+        self.assertEqual([req[2]["name"] for req in self.server.requests], ["critx-protocol"])
 
     def test_redacts_credentials_and_stops_after_refusal(self):
         self.server.statuses = [403]

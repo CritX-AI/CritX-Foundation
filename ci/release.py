@@ -21,6 +21,7 @@ import tempfile
 import time
 import tomllib
 from urllib.parse import urlsplit
+import zlib
 
 if __package__:
     from . import check_packages
@@ -68,12 +69,15 @@ def read_json(data):
         raise ValueError("Check JSON encoding, syntax and duplicate fields") from None
 
 
+def redact(text):
+    keys = ("GH_TOKEN", "GITHUB_TOKEN", "CRATES_IO_TOKEN", "CARGO_REGISTRY_TOKEN")
+    for secret in sorted(filter(None, map(os.getenv, keys)), key=len, reverse=True):
+        text = text.replace(secret, "***")
+    return text
+
+
 def emit(text, stream=None):
-    for key in ("GH_TOKEN", "GITHUB_TOKEN", "CRATES_IO_TOKEN", "CARGO_REGISTRY_TOKEN"):
-        secret = os.environ.get(key)
-        if secret:
-            text = text.replace(secret, "***")
-    print(text, file=stream, flush=True)
+    print(redact(text), file=stream, flush=True)
 
 
 def get(url, *, limit=MAX_RESPONSE, headers=(), asset=False, optional=False):
@@ -277,7 +281,7 @@ def archive_files(data, name, version):
                 seen.add(path.casefold())
                 files[path] = archive.extractfile(member).read()
             require(not raw[archive.offset:].strip(b"\0"), f"Unexpected trailing data in {name}")
-    except (OSError, EOFError, tarfile.TarError, OverflowError, RecursionError):
+    except (OSError, EOFError, zlib.error, tarfile.TarError, OverflowError, RecursionError):
         raise ValueError(f"Check the gzip and tar data for {name}") from None
     require(check_packages.REQUIRED | {".cargo_vcs_info.json"} <= files.keys(), f"Missing required files in {name}")
     return files
@@ -292,7 +296,9 @@ def metadata(files, name, version):
             "Check for unsupported target or build dependencies")
     deps = []
     for section, kind in (("dependencies", "normal"), ("dev-dependencies", "dev")):
-        for dep, spec in manifest.get(section, {}).items():
+        dependencies = manifest.get(section, {})
+        require(isinstance(dependencies, dict), f"Check the {section} table for {name}")
+        for dep, spec in dependencies.items():
             require(isinstance(spec, dict) and spec.keys() <= {"version", "features", "optional", "default-features"},
                     f"Use only crates.io versions in {name}")
             req = spec["version"]
@@ -326,7 +332,7 @@ def upstream():
 def check_crate(data, name, version, commit, locked):
     files = archive_files(data, name, version)
     vcs = read_json(files[".cargo_vcs_info.json"])
-    require(vcs["git"]["sha1"] == commit and not vcs["git"].get("dirty") and vcs["path_in_vcs"] == f"crates/{name}",
+    require(vcs["git"]["sha1"] == commit and vcs["git"].get("dirty", False) is False and vcs["path_in_vcs"] == f"crates/{name}",
             f"Package {name} from the clean checked commit")
     seen = set()
     for package in tomllib.loads(files["Cargo.lock"].decode())["package"]:
@@ -566,10 +572,11 @@ def indexed(name, version):
     data = get(f"{INDEX}/{index_path(name)}", optional=True)
     if data is None:
         return None
-    require(0 < data.count(b"\n") + int(not data.endswith(b"\n")) <= 4096, f"Check sparse row count for {name}")
+    rows = data.removesuffix(b"\n").split(b"\n", 4096)
+    require(len(rows) <= 4096, f"Check sparse row count for {name}")
     seen = set()
     checksum = None
-    for line in data.splitlines():
+    for line in rows:
         require(0 < len(line) <= 256 * 1024, f"Check sparse row size for {name}")
         row = read_json(line)
         require(row["name"] == name and isinstance(row["vers"], str) and row["vers"] and row["vers"] not in seen
@@ -634,12 +641,18 @@ def retry_delay(header):
     return 605
 
 
-def put(body, token):
+def put(body, token, dispatch, cid, attempt):
     """Send exactly one Cargo registry request. Never follow a redirect with the credential."""
     url = urlsplit(f"{API}/new")
     connection = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     conn = connection(url.hostname, url.port, timeout=30)
     try:
+        try:
+            conn.connect()
+        except OSError:
+            raise ValueError("Check registry connectivity. No upload request was sent") from None
+        emit(f"SEND {dispatch.correlation} {cid} {attempt}")
+        dispatch.check_expiry()
         conn.request("PUT", url.path, body, {"Authorization": token, "Content-Type": "application/octet-stream",
                                             "Accept": "application/json", "User-Agent": "critx-foundation-release/1"})
         response = conn.getresponse()
@@ -659,17 +672,17 @@ def upload(dispatch, item, data, meta, owner, token):
     body = struct.pack("<I", len(encoded)) + encoded + struct.pack("<I", len(data)) + data
     for attempt in range(1, 7):
         check_tag(dispatch)
-        emit(f"SEND {dispatch.correlation} {item['id']} {attempt}")
-        dispatch.check_expiry()
         try:
-            status, retry, reply = put(body, token)
+            status, retry, reply = put(body, token, dispatch, item["id"], attempt)
         except (OSError, http.client.HTTPException):
             # A lost reply is ambiguous. Observe the destination and never repeat the PUT blindly.
             status = None
+        if status is None or status >= 500:
+            break
         if status != 429:
-            if status is not None and status < 500:
-                if status != 200 or "errors" in read_json(reply):
-                    raise Refused(f"Registry refused upload (HTTP {status}). Settle the destination")
+            result = read_json(reply) if status == 200 else None
+            if not isinstance(result, dict) or "errors" in result or result.get("ok", True) is not True:
+                raise Refused(f"Registry refused upload (HTTP {status}). Settle the destination")
             break
         delay = retry_delay(retry)
         if attempt == 6 or delay > 900:
@@ -734,7 +747,7 @@ def settle(path, children=""):
             else:
                 verdict, reason = "open", "the destination does not hold it"
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
-            verdict, reason = "held", " ".join(str(error).split())[:400]
+            verdict, reason = "held", " ".join(redact(str(error)).split())[:400]
         emit(f"{item['id']}\t{verdict}\t{reason}")
 
 
@@ -795,5 +808,5 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, KeyError, TypeError, OSError, RecursionError, subprocess.SubprocessError) as error:
-        emit(f"Release stopped. {str(error)[:400]!r}", sys.stderr)
+        emit(f"Release stopped. {redact(str(error))[:400]!r}", sys.stderr)
         sys.exit(1)
