@@ -731,6 +731,112 @@ fn lifecycle_schema_near_misses() {
     }
 }
 
+/// Verifies: FND-05-4.
+#[test]
+fn assurance_case_examples() -> Result<(), Box<dyn std::error::Error>> {
+    let schema: Value = serde_json::from_slice(contracts::ASSURANCE_CASE_SCHEMA)?;
+    let validator = jsonschema::validator_for(&schema)?;
+    // M-platform from CERT's assurance-case example.
+    validator.validate(&json!({
+        "format": contracts::ASSURANCE_CASE_FORMAT,
+        "case":{"id":"demo","title":"Demo","subject":"Reader","root_goal":"G1",
+            "revision":{"number":1,"predecessor_sha256":null},
+            "modules":[{"id":"platform","title":"Platform argument"}]},
+        "nodes":[{"id":"G1","kind":"goal","statement":"Originals match.","status":"supported",
+            "undeveloped":false,"uninstantiated":false,"claim_kind":"design_goal"},
+            {"id":"M-platform","kind":"module","statement":"The platform argument, developed separately.",
+            "module":"platform","status":"supported","undeveloped":false,"uninstantiated":false,
+            "away":{"module":"platform"}}],
+        "links":[{"id":"L1","kind":"supported_by","from":"G1","to":"M-platform"}]
+    })).map_err(|error| error.to_string())?;
+
+    // A standalone crate has no sibling repositories. When supplied, the path
+    // list must cover the complete release set exactly once.
+    if let Some(paths) = std::env::var_os("CRITX_RELEASE_CASES") {
+        let mut expected = std::collections::BTreeSet::from([
+            "critx-guidelines",
+            "critx-foundation",
+            "regen",
+            "critx-cert",
+            "critx-workflow",
+            "critx-integrations",
+            "assurance",
+        ]);
+        let limits = w::JsonLimits::default();
+        for path in std::env::split_paths(&paths) {
+            let size = usize::try_from(std::fs::metadata(&path)?.len())?;
+            assert!(size <= limits.max_bytes, "{}", path.display());
+            let case = w::parse_bounded_json(&std::fs::read(&path)?, limits)?;
+            let id = case
+                .pointer("/case/id")
+                .and_then(Value::as_str)
+                .ok_or("missing case ID")?;
+            assert!(expected.remove(id), "unexpected or repeated case {id}");
+            validator
+                .validate(&case)
+                .map_err(|e| format!("{id}: {e}"))?;
+            eprintln!("Validated release case {id}");
+        }
+        assert!(expected.is_empty(), "missing cases {expected:?}");
+    }
+    Ok(())
+}
+
+/// Verifies: FND-05-4.
+#[test]
+fn assurance_case_references_depend_on_node_kind() -> Result<(), Box<dyn std::error::Error>> {
+    let schema: Value = serde_json::from_slice(contracts::ASSURANCE_CASE_SCHEMA)?;
+    let validator = jsonschema::validator_for(&schema)?;
+    let module = json!({"module":"mod_a"});
+    let goal = json!({"module":"mod_a","goal":"G1"});
+    for (kind, expected) in [
+        ("module", Some(&module)),
+        ("away_goal", Some(&goal)),
+        ("goal", None),
+        ("strategy", None),
+        ("solution", None),
+        ("context", None),
+        ("assumption", None),
+        ("justification", None),
+    ] {
+        for away in [
+            None,
+            Some(&module),
+            Some(&goal),
+            Some(&Value::Null),
+            Some(&json!({})),
+            Some(&json!({"goal":"G1"})),
+            Some(&json!({"module":"mod_a","goal":null})),
+            Some(&json!({"module":"mod_a","extra":true})),
+            Some(&json!({"module":"mod_a","goal":"G1","extra":true})),
+        ] {
+            for claim in [false, true] {
+                let mut node = json!({"id":"G1","kind":kind,"statement":"Argument","status":"planned",
+                    "undeveloped":true,"uninstantiated":false});
+                let fields = node.as_object_mut().ok_or("expected node")?;
+                if claim {
+                    fields.insert("claim_kind".into(), json!("design_goal"));
+                }
+                if let Some(reference) = away {
+                    fields.insert("away".into(), reference.clone());
+                }
+                let case = json!({
+                    "format":contracts::ASSURANCE_CASE_FORMAT,
+                    "case":{"id":"demo","title":"Demo","subject":"Reader","root_goal":"G1",
+                        "revision":{"number":1,"predecessor_sha256":null},"modules":[]},
+                    "nodes":[node],"links":[]
+                });
+                assert_eq!(
+                    validator.is_valid(&case),
+                    away == expected && claim == (kind == "goal"),
+                    "{node}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 const SHARED_SCHEMAS: &[(&str, &[u8])] = &[
     (contracts::POLICY_FORMAT, contracts::POLICY_SCHEMA),
     (
