@@ -4,6 +4,8 @@ Use `critx-wire` when you need to check that a file whose name stayed the same s
 
 On top of exact byte bindings, `critx-wire` reads bounded JSON and `critx-native/2` envelopes and provides inventory and packet readers under explicit size, nesting, and entry limits. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
 
+To verify each file in an inventory and follow a packet root, see [Inventories and packets](https://critx.ai/foundation/wire/) in the [CritX Foundation guide](https://critx.ai/foundation/).
+
 ## Requirements and versioning
 
 The crate has no optional features, exports an empty default feature set, and requires Rust 1.98 or newer. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json` 1.0.157 exactly with `float_roundtrip` and `raw_value` enabled. Adopting a newer serializer requires a new `critx-wire` release. Cargo cannot resolve a dependency that requires a later 1.0.x release (for example, `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, Cargo unifies `float_roundtrip` and `raw_value` for normal dependencies that share the same resolved `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.

@@ -6,6 +6,8 @@ Built over `critx-wire`, `critx-protocol` provides shared lifecycle record codec
 
 Use `contracts` for the policy, test discovery, assurance case, assurance set and examination IDs and Draft 2020-12 schema bytes. `formats()` registers them alongside the standalone evidence schemas. `REFERENCE_FORMATS` lists names outside the registry, including Workflow’s `critx.assurance-set-refresh/1`. Select the expected reader independently of packet profile names.
 
+Use the [Protocol catalog](https://critx.ai/foundation/catalog/) in the [CritX Foundation guide](https://critx.ai/foundation/) to inspect record fields and follow bindings to the original files.
+
 ## Requirements and versioning
 
 The crate requires Rust 1.98 or newer. The default feature set is empty; `review` enables the read-only review API. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json` 1.0.157 exactly with `float_roundtrip` and `raw_value` enabled. Adopting a newer serializer requires a new `critx-wire` release. Cargo cannot resolve a dependency that requires a later 1.0.x release (for example, `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, Cargo unifies `float_roundtrip` and `raw_value` for normal dependencies that share the same resolved `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.
