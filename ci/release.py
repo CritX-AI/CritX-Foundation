@@ -2,19 +2,25 @@
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import gzip
 import hashlib
+import http.client
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import tomllib
+from urllib.parse import urlsplit
 
 if __package__:
     from . import check_packages
@@ -35,6 +41,9 @@ INVENTORY = "inventory.json"
 SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
 MAX_INVENTORY = 1024 * 1024
 MAX_RESPONSE = 8 * 1024 * 1024
+API = "https://crates.io/api/v1/crates"
+INDEX = "https://index.crates.io"
+STATIC = "https://static.crates.io/crates"
 
 
 def require(condition, message):
@@ -211,11 +220,15 @@ def workspace_version():
     return tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
 
 
-def gate(dispatch):
+def check_checkout(dispatch):
     require(git("rev-parse", "HEAD").decode().strip() == dispatch.commit, "Check out the dispatched commit")
     require(sha256(git("cat-file", "blob", f"{dispatch.commit}:{WORKFLOW}")) == dispatch.workflow_sha256,
             "Check the release workflow SHA-256 at the dispatched commit")
     require(workspace_version() == dispatch.version, "Match the workspace package version")
+
+
+def gate(dispatch):
+    check_checkout(dispatch)
     if dispatch.mode == "publish":
         check_tag(dispatch)
     try:
@@ -549,6 +562,182 @@ def seal_crates(version, output, test_consumer=True):
         (output / key).write_bytes(data)
 
 
+def indexed(name, version):
+    data = get(f"{INDEX}/{index_path(name)}", optional=True)
+    if data is None:
+        return None
+    require(0 < data.count(b"\n") + int(not data.endswith(b"\n")) <= 4096, f"Check sparse row count for {name}")
+    seen = set()
+    checksum = None
+    for line in data.splitlines():
+        require(0 < len(line) <= 256 * 1024, f"Check sparse row size for {name}")
+        row = read_json(line)
+        require(row["name"] == name and isinstance(row["vers"], str) and row["vers"] and row["vers"] not in seen
+                and re.fullmatch(DIGEST, row["cksum"]), f"Check sparse index entries for {name}")
+        seen.add(row["vers"])
+        if row["vers"] == version:
+            require(row.get("yanked", False) is False, f"{name} {version} was yanked")
+            checksum = row["cksum"]
+    return checksum or ""  # A registered crate without this version differs from a missing crate.
+
+
+def confirm(item, data, checksum):
+    name = item["name"]
+    require(checksum == item["cksum"], f"Check the sparse index checksum for {name}")
+    download = get(f"{STATIC}/{name}/{item['file']}", limit=check_packages.MAX_ARCHIVE)
+    require(download == data, f"Registry bytes differ for {name}")
+
+
+def present(item, data, owner=None):
+    """Only concordant absence permits a write. Presence requires an identical download."""
+    name, version = item["name"], item["version"]
+    checksum = indexed(name, version)
+    response = get(f"{API}/{name}", optional=True)
+    require((response is None) == (checksum is None), f"Registry and index disagree about {name}")
+    if response is None:
+        return False
+    api = read_json(response)
+    require(api["crate"]["id"] == name, f"Check the registered name for {name}")
+    if owner:
+        users = read_json(get(f"{API}/{name}/owners"))["users"]
+        require(owner in {u["login"] for u in users}, f"Check CRATES_IO_OWNER for {name}")
+    versions = api["versions"]
+    require(isinstance(versions, list) and 0 < len(versions) <= 4096
+            and all(isinstance(v["num"], str) and v["num"] for v in versions), f"Check registry versions for {name}")
+    matches = [v for v in versions if v["num"] == version]
+    require(len(matches) == int(bool(checksum)), f"Registry and index disagree about {name} {version}")
+    if not matches:
+        return False
+    require(matches[0].get("checksum", checksum) == checksum and matches[0].get("yanked", False) is False,
+            f"Check registry checksum and status for {name}")
+    confirm(item, data, checksum)
+    return True
+
+
+def preflight(dispatch, inv, archives, owner):
+    for item in inv["children"]:
+        if item["id"] in dispatch.children:
+            found = present(item, archives[item["file"]], owner)
+            emit(f"{item['id']} " + ("already written with identical bytes" if found else "not written yet"))
+        elif item["name"] == "critx-wire":
+            require(present(item, archives[item["file"]], owner), "Publish the sealed wire dependency before protocol")
+
+
+def retry_delay(header):
+    if header and len(header) <= 64:
+        if re.fullmatch("[0-9]+", header):
+            return int(header) + 1
+        try:
+            return max(1, math.ceil(parsedate_to_datetime(header).timestamp() - time.time()) + 1)
+        except (ValueError, TypeError, OverflowError, OSError):
+            pass
+    return 605
+
+
+def put(body, token):
+    """Send exactly one Cargo registry request. Never follow a redirect with the credential."""
+    url = urlsplit(f"{API}/new")
+    connection = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
+    conn = connection(url.hostname, url.port, timeout=30)
+    try:
+        conn.request("PUT", url.path, body, {"Authorization": token, "Content-Type": "application/octet-stream",
+                                            "Accept": "application/json", "User-Agent": "critx-foundation-release/1"})
+        response = conn.getresponse()
+        reply = response.read(65537)
+        require(len(reply) <= 65536, "Registry reply exceeds 64 KiB. Settle the destination")
+        return response.status, response.getheader("Retry-After"), reply
+    finally:
+        conn.close()
+
+
+class Refused(ValueError):
+    """The registry refused the request or another attempt would exceed the wait budget."""
+
+
+def upload(dispatch, item, data, meta, owner, token):
+    encoded = json.dumps(meta, separators=(",", ":")).encode()
+    body = struct.pack("<I", len(encoded)) + encoded + struct.pack("<I", len(data)) + data
+    for attempt in range(1, 7):
+        check_tag(dispatch)
+        emit(f"SEND {dispatch.correlation} {item['id']} {attempt}")
+        dispatch.check_expiry()
+        try:
+            status, retry, reply = put(body, token)
+        except (OSError, http.client.HTTPException):
+            # A lost reply is ambiguous. Observe the destination and never repeat the PUT blindly.
+            status = None
+        if status != 429:
+            if status is not None and status < 500:
+                if status != 200 or "errors" in read_json(reply):
+                    raise Refused(f"Registry refused upload (HTTP {status}). Settle the destination")
+            break
+        delay = retry_delay(retry)
+        if attempt == 6 or delay > 900:
+            raise Refused("Registry rate limit exceeds five waits or 900 seconds per wait")
+        dispatch.check_expiry(delay)
+        emit(f"HTTP 429. Checking the destination again in {delay} seconds.")
+        time.sleep(delay)
+        if present(item, data, owner):
+            return
+    for poll in range(60):
+        if poll:
+            time.sleep(5)
+        checksum = indexed(item["name"], item["version"])
+        if checksum:
+            confirm(item, data, checksum)
+            return
+    raise ValueError(f"Upload unconfirmed for {item['id']}. Read the destination with settle")
+
+
+def publish_crates(dispatch, inv, archives, metas, owner):
+    token = os.environ.get("CRATES_IO_TOKEN") or os.environ.get("CARGO_REGISTRY_TOKEN", "")
+    require(re.fullmatch(r"[a-zA-Z0-9_.~+/=-]{16,512}", token), "Check the crates.io token")
+    run = os.environ["GITHUB_RUN_ID"]
+    correlation = dispatch.correlation
+    emit(f"BEGIN {correlation} crates run={run} attempt=1 inventory={dispatch.inventory_sha256} "
+         f"children={','.join(dispatch.children)}")
+    status = "stopped"
+    try:
+        for item in inv["children"]:
+            cid, key = item["id"], item["file"]
+            if cid not in dispatch.children:
+                continue
+            emit(f"START {correlation} {cid}")
+            try:
+                outcome = "already-present-identical"
+                if not present(item, archives[key], owner):
+                    upload(dispatch, item, archives[key], metas[key], owner, token)
+                    outcome = "applied"
+            except Exception as error:
+                emit(f"END {correlation} {cid} " + ("refused" if isinstance(error, Refused) else "failed"))
+                raise
+            emit(f"END {correlation} {cid} {outcome}")
+        status = "completed"
+    finally:
+        emit(f"FINISH {correlation} crates {status} run={run}")
+
+
+def settle(path, children=""):
+    inv = load_inventory(bounded(path, MAX_INVENTORY))
+    wanted = set(re.split(r"[\s,]+", children.strip())) if children else {c["id"] for c in inv["children"]}
+    require(wanted <= {c["id"] for c in inv["children"]}, "Select crate children from this inventory")
+    emit("child\tverdict\treason")
+    for item in inv["children"]:
+        if item["id"] not in wanted:
+            continue
+        try:
+            data = bounded(path.parent / item["file"], check_packages.MAX_ARCHIVE)
+            entry = next(f for f in inv["files"] if f["key"] == item["file"])
+            require(len(data) == entry["length"] and sha256(data) == item["cksum"], "Check local sealed bytes")
+            if present(item, data):
+                verdict, reason = "applied", "the destination holds the sealed bytes"
+            else:
+                verdict, reason = "open", "the destination does not hold it"
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            verdict, reason = "held", " ".join(str(error).split())[:400]
+        emit(f"{item['id']}\t{verdict}\t{reason}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -568,7 +757,14 @@ def main():
     inventory.add_argument("--commit", required=True)
     inventory.add_argument("--repository", default=REPOSITORY)
     inventory.add_argument("--reproducible", action="append", default=[], metavar="KEY")
+    for action in ("preflight", "publish-crates", "test-consumer"):
+        commands.add_parser(action).add_argument("sealed", type=Path)
+    settle_cmd = commands.add_parser("settle")
+    settle_cmd.add_argument("inventory", type=Path)
+    settle_cmd.add_argument("--children", default="")
     args = parser.parse_args()
+    if args.action == "settle":
+        return settle(args.inventory, args.children)
     if args.action == "seal-crates":
         return seal_crates(args.version, args.output, not args.no_install)
     if args.action == "inventory":
@@ -582,6 +778,17 @@ def main():
         return fetch_bundle(dispatch, args.output)
     if args.action == "compare-rebuild":
         return compare_rebuild(dispatch, args.sealed, args.rebuilt)
+    inv, archives, metas = load_sealed(args.sealed, dispatch)
+    if args.action == "test-consumer":
+        with tempfile.TemporaryDirectory(prefix="foundation-live-") as tmp:
+            return consumer(Path(tmp) / "cargo", dispatch.version, archives, live=True)
+    owner = os.environ.get("CRATES_IO_OWNER", "").strip()
+    require(owner, "Set CRATES_IO_OWNER in the release environment")
+    if args.action == "preflight":
+        return preflight(dispatch, inv, archives, owner)
+    if args.action == "publish-crates":
+        check_checkout(dispatch)
+        publish_crates(dispatch, inv, archives, metas, owner)
 
 
 if __name__ == "__main__":

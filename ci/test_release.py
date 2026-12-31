@@ -1,11 +1,14 @@
 """Release protocol tests use synthetic GitHub responses and a loopback registry."""
 from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
 import json
 import os
 from pathlib import Path
+import struct
 import tarfile
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -213,3 +216,135 @@ class InventoryTests(SealedTest):
             (self.sealed / PROTOCOL).write_bytes(b"other")
             with self.assertRaisesRegex(ValueError, "differs"):
                 r.compare_rebuild(self.dispatch, output, self.sealed)
+
+
+class RegistryHandler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def reply(self, body, status=200):
+        self.send_response(status)
+        if status == 429:
+            self.send_header("Retry-After", self.server.retry)
+        self.end_headers()
+        self.wfile.write(body if isinstance(body, bytes) else json.dumps(body).encode())
+
+    def do_GET(self):
+        for name, data in self.server.crates.items():
+            checksum = r.sha256(data)
+            if self.path == f"/api/v1/crates/{name}":
+                return self.reply({"crate": {"id": name}, "versions": [{"num": VERSION, "checksum": checksum}]})
+            if self.path == f"/api/v1/crates/{name}/owners":
+                return self.reply({"users": [{"login": "owner"}]})
+            if self.path == f"/index/cr/it/{name}" and not self.server.lag:
+                return self.reply({"name": name, "vers": VERSION, "cksum": checksum})
+            if self.path == f"/crates/{name}/{name}-{VERSION}.crate":
+                return self.reply(self.server.download or data)
+        self.reply({}, 404)
+
+    def do_PUT(self):
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        length, = struct.unpack_from("<I", raw)
+        meta = json.loads(raw[4:4 + length])
+        size, = struct.unpack_from("<I", raw, 4 + length)
+        data = raw[8 + length:]
+        self.server.requests.append((self.path, self.headers["Authorization"], meta, size, data))
+        status = self.server.statuses.pop(0) if self.server.statuses else 200
+        if status == 200:
+            self.server.crates[meta["name"]] = data
+            self.reply({"ok": True})
+        else:
+            self.reply({"errors": [{"detail": self.headers["Authorization"]}]}, status)
+
+
+class RegistryTests(SealedTest):
+    def setUp(self):
+        super().setUp()
+        server = self.server = HTTPServer(("127.0.0.1", 0), RegistryHandler)
+        server.crates, server.requests, server.statuses = {}, [], []
+        server.lag, server.download, server.retry = False, None, "0"
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+        self.enterContext(patch.multiple(r, API=base + "/api/v1/crates", INDEX=base + "/index", STATIC=base + "/crates"))
+        self.token = "secret-registry-token"
+        self.enterContext(patch.dict(os.environ, **context(), CRATES_IO_TOKEN=self.token, CRATES_IO_OWNER="owner",
+                                     GH_TOKEN="github-secret"))
+        self.enterContext(patch.object(r, "github", return_value={"object": {"type": "commit", "sha": COMMIT}}))
+        self.inv, self.archives, self.metas = r.load_sealed(self.sealed, self.dispatch)
+        self.stdout = self.enterContext(redirect_stdout(io.StringIO()))
+
+    def publish(self):
+        r.publish_crates(self.dispatch, self.inv, self.archives, self.metas, "owner")
+
+    def preflight(self, owner="owner"):
+        r.preflight(self.dispatch, self.inv, self.archives, owner)
+
+    def test_preflight_publish_settle_and_resume(self):
+        self.preflight()
+        r.settle(self.sealed / r.INVENTORY)
+        self.assertIn(CHILDREN[0] + "\topen\t", self.stdout.getvalue())
+        self.assertEqual(self.server.requests, [])
+        self.publish()
+        for (path, token, meta, size, data), name in zip(self.server.requests, r.CRATES, strict=True):
+            self.assertEqual((path, token, meta["name"], meta["vers"]), ("/api/v1/crates/new", self.token, name, VERSION))
+            self.assertEqual(data, self.data[r.crate_key(name, VERSION)])
+            self.assertEqual(size, len(data))
+        lines = [line.split()[0] for line in self.stdout.getvalue().splitlines() if line[0].isupper()]
+        self.assertEqual(lines, "BEGIN START SEND END START SEND END FINISH".split())
+        self.preflight()
+        self.publish()
+        self.assertEqual(len(self.server.requests), 2)
+        r.settle(self.sealed / r.INVENTORY)
+        log = self.stdout.getvalue()
+        self.assertIn(f"FINISH {COMMON['correlation']} crates completed run=19", log)
+        for cid in CHILDREN:
+            self.assertIn(f"{cid} already-present-identical", log)
+            self.assertIn(f"{cid}\tapplied\t", log)
+
+    def test_owner_lag_and_other_bytes_block_writes(self):
+        self.server.crates["critx-wire"] = self.data[WIRE]
+        with self.assertRaisesRegex(ValueError, "OWNER"):
+            self.preflight("other")
+        self.server.lag = True
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            self.preflight()
+        self.server.lag = False
+        self.server.download = b"unexpected"
+        with self.assertRaisesRegex(ValueError, "bytes differ"):
+            self.preflight()
+        self.server.crates["critx-wire"] = b"other"
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            self.publish()
+        self.assertFalse(self.server.requests)
+        r.settle(self.sealed / r.INVENTORY)
+        self.assertIn(f"{CHILDREN[0]}\theld\t", self.stdout.getvalue())
+
+    def test_rate_limit_rechecks_state_and_respects_budget(self):
+        self.server.statuses = [429]
+        with patch.object(r.time, "sleep", side_effect=lambda _: self.server.crates.update({"critx-wire": self.data[WIRE]})) as sleep:
+            self.publish()
+        sleep.assert_called_once_with(1)
+        self.assertEqual(len(self.server.requests), 2)
+        self.server.crates.clear()
+        self.server.statuses = [429]
+        self.server.retry = "901"
+        with self.assertRaisesRegex(r.Refused, "rate limit"):
+            self.publish()
+        self.assertEqual(len(self.server.requests), 3)
+
+    def test_redacts_credentials_and_stops_after_refusal(self):
+        self.server.statuses = [403]
+        with self.assertRaises(r.Refused):
+            self.publish()
+        self.assertEqual(len(self.server.requests), 1)
+        r.emit(f"{self.token} github-secret")
+        log = self.stdout.getvalue()
+        self.assertNotIn(self.token, log)
+        self.assertNotIn("github-secret", log)
+        self.assertIn("*** ***", log)
+        self.assertIn(f"END {COMMON['correlation']} {CHILDREN[0]} refused", log)
+        self.assertIn(f"FINISH {COMMON['correlation']} crates stopped", log)
