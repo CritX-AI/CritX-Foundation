@@ -202,6 +202,18 @@ class InventoryTests(SealedTest):
         with self.assertRaisesRegex(ValueError, "Unsealed"):
             r.check_crate(self.data[PROTOCOL], "critx-protocol", VERSION, COMMIT, {("critx-wire", VERSION): "0" * 64})
 
+    def test_rejects_short_read_of_final_tar_member(self):
+        extractfile = tarfile.TarFile.extractfile
+
+        def short_read(tar, member):
+            if member.name.endswith("/last"):
+                return io.BytesIO(b"ab")
+            return extractfile(tar, member)
+
+        data = archive("critx-wire", extra=[("last", "abc")])
+        with patch.object(tarfile.TarFile, "extractfile", short_read), self.assertRaisesRegex(ValueError, "Truncated"):
+            r.archive_files(data, "critx-wire", VERSION)
+
     def test_fetch_only_complete_draft_and_compare_selected_rebuild(self):
         release = dict(id=42, draft=True, tag_name="transfer-42")
         files = {r.INVENTORY: self.raw, **self.data}

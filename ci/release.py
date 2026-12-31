@@ -280,7 +280,9 @@ def archive_files(data, name, version):
                         and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and member.sparse is None
                         and 0 <= member.size <= check_packages.MAX_TAR, f"Check {name} archive paths, types and bounds")
                 seen.add(path.casefold())
-                files[path] = archive.extractfile(member).read()
+                content = archive.extractfile(member).read()
+                require(len(content) == member.size, f"Truncated tar member in {name}")
+                files[path] = content
             require(not raw[archive.offset:].strip(b"\0"), f"Unexpected trailing data in {name}")
     except (OSError, EOFError, zlib.error, tarfile.TarError, OverflowError, RecursionError):
         raise ValueError(f"Check the gzip and tar data for {name}") from None
