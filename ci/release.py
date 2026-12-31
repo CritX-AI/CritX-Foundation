@@ -9,9 +9,11 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import tomllib
 
 if __package__:
@@ -438,3 +440,153 @@ def compare_rebuild(dispatch, sealed, rebuilt):
     for key in dispatch.rebuild:
         require(bounded(rebuilt / key, check_packages.MAX_ARCHIVE) == archives[key], f"{key} rebuild differs")
         emit(f"{key} matches {sha256(archives[key])}")
+
+
+def cargo(home, *args):
+    prefix = []
+    if guard := os.environ.get("GUARD"):
+        prefix = [sys.executable, guard, "--memory-mib", "8192", "--seconds", "1800", "--"]
+    env = dict(os.environ, CARGO_HOME=str(home))
+    env.setdefault("CARGO_TARGET_DIR", str(home.parent / "target"))
+    subprocess.run([*prefix, "cargo", *args], cwd=ROOT, env=env, check=True)
+
+
+def index_path(name):
+    prefix = {1: "1", 2: "2", 3: f"3/{name[0]}"}.get(len(name), f"{name[:2]}/{name[2:4]}")
+    return f"{prefix}/{name}".lower()
+
+
+def add_package(overlay, row, data):
+    key = crate_key(row["name"], row["vers"])
+    require(sha256(data) == row["cksum"], f"Check archive checksum for {key}")
+    (overlay / key).write_bytes(data)
+    index = overlay / "index" / index_path(row["name"])
+    index.parent.mkdir(parents=True, exist_ok=True)
+    with index.open("a") as out:
+        print(json.dumps(row, separators=(",", ":")), file=out)
+
+
+def populate(home, overlay, locked):
+    """Copy only the locked version's index row and matching archive from the fresh sparse cache."""
+    cargo(home, "fetch", "--locked")
+    index, = (home / "registry/index").glob("index.crates.io-*")
+    overlay.mkdir()
+    for (name, version), checksum in locked.items():
+        cache = bounded(index / ".cache" / index_path(name), MAX_RESPONSE)
+        require(cache[:1] == b"\x03", "Check the pinned Cargo sparse cache format")
+        # Five header bytes, then NUL-separated etag and (version, JSON) pairs.
+        parts = cache[5:].split(b"\0")
+        line, = (row for ver, row in zip(parts[1::2], parts[2::2]) if ver == version.encode())
+        row = read_json(line)
+        require((row["name"], row["vers"], row["cksum"]) == (name, version, checksum),
+                f"Check sparse index against Cargo.lock for {name} {version}")
+        archive = home / "registry/cache" / index.name / crate_key(name, version)
+        add_package(overlay, row, bounded(archive, MAX_RESPONSE))
+    (home / "config.toml").write_text(
+        '[source.crates-io]\nreplace-with = "sealed"\n[source.sealed]\n'
+        f'local-registry = {json.dumps(str(overlay))}\n[net]\noffline = true\n'
+    )
+
+
+def index_row(meta, checksum):
+    deps = [dict(name=d["name"], req=d["version_req"], features=d["features"], optional=d["optional"],
+                 default_features=d["default_features"], target=d["target"], kind=d["kind"]) for d in meta["deps"]]
+    return dict(name=meta["name"], vers=meta["vers"], deps=deps, cksum=checksum, features=meta["features"],
+                yanked=False, links=None, rust_version=meta["rust_version"], v=2)
+
+
+def consumer(home, version, archives, *, live=False):
+    """Use only the independent fixture, its test data and registry dependencies locked to the seal."""
+    work = home.parent
+    fixture = work / "fixtures/consumer"
+    for path in ("fixtures/consumer", "fixtures/golden", *(f"crates/{n}/tests/golden" for n in CRATES)):
+        shutil.copytree(ROOT / path, work / path, ignore=shutil.ignore_patterns("target"))
+    manifest = fixture / "Cargo.toml"
+    lock = fixture / "Cargo.lock"
+    text, pins = manifest.read_text(), lock.read_text()
+    for name in CRATES:
+        text = text.replace(f'path = "../../crates/{name}", ', "")
+        dep = tomllib.loads(text)["dev-dependencies"][name]
+        require("path" not in dep and dep["version"] == "=" + version, f"Check consumer dependency on {name}")
+        package = f'name = "{name}"\nversion = "{version}"\n'
+        require(pins.count(package) == 1, f"Check consumer lock for {name}")
+        digest = sha256(archives[crate_key(name, version)])
+        pins = pins.replace(package, package + f'source = "{SOURCE}"\nchecksum = "{digest}"\n')
+    manifest.write_text(text)
+    lock.write_text(pins)
+    args = ["--locked", "--manifest-path", manifest]
+    if live:
+        cargo(home, "fetch", *args)
+    cargo(home, "test", "--offline", *args)
+    cargo(home, "test", "--offline", *args, "--features", "arbitrary_precision")
+
+
+def seal_crates(version, output, test_consumer=True):
+    require(version == workspace_version(), "Match the workspace package version")
+    commit = git("rev-parse", "HEAD").decode().strip()
+    lock = (ROOT / "Cargo.lock").read_bytes()
+    locked = upstream()
+    archives = {}
+    with tempfile.TemporaryDirectory(prefix="foundation-seal-") as tmp:
+        home, overlay = Path(tmp) / "cargo", Path(tmp) / "sealed"
+        target = Path(os.environ.get("CARGO_TARGET_DIR", Path(tmp) / "target"))
+        populate(home, overlay, locked)
+        for name in CRATES:
+            cargo(home, "package", "--offline", "--locked", "--no-verify", "--registry", "crates-io", "-p", name)
+            key = crate_key(name, version)
+            data = bounded(target / "package" / key, check_packages.MAX_ARCHIVE)
+            meta = check_crate(data, name, version, commit, locked)
+            locked[name, version] = sha256(data)
+            add_package(overlay, index_row(meta, locked[name, version]), data)
+            archives[key] = data
+            emit(f"Sealed {key} ({len(data)} bytes, SHA-256 {locked[name, version]})")
+        if test_consumer:
+            consumer(home, version, archives)
+    require((ROOT / "Cargo.lock").read_bytes() == lock, "Workspace Cargo.lock changed during packaging")
+    output.mkdir(parents=True, exist_ok=True)
+    require(not any(output.iterdir()), "Use an empty output directory")
+    for key, data in archives.items():
+        (output / key).write_bytes(data)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("gate")
+    commands.add_parser("fetch-bundle").add_argument("output", type=Path)
+    compare = commands.add_parser("compare-rebuild")
+    compare.add_argument("sealed", type=Path)
+    compare.add_argument("rebuilt", type=Path)
+    compare.add_argument("producer", choices=["crates"], nargs="?", default="crates")
+    seal = commands.add_parser("seal-crates")
+    seal.add_argument("version")
+    seal.add_argument("output", type=Path)
+    seal.add_argument("--no-install", action="store_true", help="Skip consumer tests on a comparison build")
+    inventory = commands.add_parser("inventory")
+    inventory.add_argument("directory", type=Path)
+    inventory.add_argument("--version", required=True)
+    inventory.add_argument("--commit", required=True)
+    inventory.add_argument("--repository", default=REPOSITORY)
+    inventory.add_argument("--reproducible", action="append", default=[], metavar="KEY")
+    args = parser.parse_args()
+    if args.action == "seal-crates":
+        return seal_crates(args.version, args.output, not args.no_install)
+    if args.action == "inventory":
+        return emit(make_inventory(args.directory, args.version, args.commit, args.repository, args.reproducible))
+    dispatch = parse_dispatch(read_json(os.environ["DISPATCH_INPUTS"].encode()))
+    check_run_context(dispatch, os.environ)
+    if args.action == "gate":
+        return gate(dispatch)
+    require(dispatch.mode == "publish", "Only publication uses a transfer bundle")
+    if args.action == "fetch-bundle":
+        return fetch_bundle(dispatch, args.output)
+    if args.action == "compare-rebuild":
+        return compare_rebuild(dispatch, args.sealed, args.rebuilt)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, TypeError, OSError, RecursionError, subprocess.SubprocessError) as error:
+        emit(f"Release stopped. {str(error)[:400]!r}", sys.stderr)
+        sys.exit(1)
