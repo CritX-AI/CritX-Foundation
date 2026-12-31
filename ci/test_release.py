@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -100,3 +101,115 @@ class DispatchTests(unittest.TestCase):
             matrix.return_value = 22
             r.gate(publish)
             self.assertTrue(Path(tmp, "out").read_text().endswith("crates=true\nrebuild_crates=true\n"))
+
+
+def archive(name, wire=None, extra=()):
+    manifest = f"""[package]
+name = "{name}"
+version = "{VERSION}"
+rust-version = "1.98"
+license = "SUL-1.0"
+repository = "https://github.com/{r.REPOSITORY}"
+description = "Test"
+readme = "README.md"
+[features]
+default = []
+"""
+    lock = f'[[package]]\nname = "{name}"\nversion = "{VERSION}"\n'
+    if wire:
+        manifest += f'[dependencies.critx-wire]\nversion = "={VERSION}"\ndefault-features = false\n'
+        lock += (f'[[package]]\nname = "critx-wire"\nversion = "{VERSION}"\n'
+                 f'source = "{r.SOURCE}"\nchecksum = "{wire}"\n')
+    files = {"Cargo.toml": manifest, "Cargo.lock": lock, "README.md": "Test readme", "src/lib.rs": "",
+             "LICENSE": "Test license", "NOTICE.md": "",
+             ".cargo_vcs_info.json": json.dumps({"git": {"sha1": COMMIT}, "path_in_vcs": f"crates/{name}"})}
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for path, content in [*files.items(), *extra]:
+            item = tarfile.TarInfo(f"{name}-{VERSION}/{path}")
+            item.size = len(content)
+            tar.addfile(item, io.BytesIO(content.encode()))
+    return buf.getvalue()
+
+
+WIRE, PROTOCOL = (r.crate_key(n, VERSION) for n in r.CRATES)
+
+
+class SealedTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.sealed = self.root / "sealed"
+        self.sealed.mkdir()
+        wire = archive("critx-wire")
+        self.data = {WIRE: wire, PROTOCOL: archive("critx-protocol", r.sha256(wire))}
+        for key, data in self.data.items():
+            (self.sealed / key).write_bytes(data)
+        with patch.object(r, "workspace_version", return_value=VERSION):
+            digest = r.make_inventory(self.sealed, VERSION, COMMIT, r.REPOSITORY, [PROTOCOL])
+        self.raw = (self.sealed / r.INVENTORY).read_bytes()
+        self.dispatch = r.parse_dispatch(dict(PUBLISH, inventory_sha256=digest, rebuild=PROTOCOL))
+
+
+class InventoryTests(SealedTest):
+    def test_inventory_and_crate_metadata(self):
+        inv, archives, metas = r.load_sealed(self.sealed, self.dispatch)
+        self.assertEqual(inv["format"], "regen.release-inventory/1")
+        self.assertEqual([c["id"] for c in inv["children"]], list(CHILDREN))
+        self.assertEqual(archives, self.data)
+        self.assertEqual(metas[WIRE]["readme"], "Test readme")
+        wire, = metas[PROTOCOL]["deps"]
+        self.assertEqual(wire["version_req"], "=0.4.0")
+        self.assertFalse(wire["default_features"])
+        self.assertEqual(wire["kind"], "normal")
+
+    def test_rejects_misbound_or_ambiguous_inventory(self):
+        for change in (lambda d: d.update(repository="elsewhere/project"), lambda d: d.update(extra=True),
+                       lambda d: d["files"][0].update(length=True), lambda d: d["files"][1].update(key="../a"),
+                       lambda d: d["files"][1].update(reproducible=1), lambda d: d["children"].reverse(),
+                       lambda d: d["children"][1].update(cksum="f" * 64), lambda d: d["children"].pop()):
+            inv = json.loads(self.raw)
+            change(inv)
+            with self.assertRaises(ValueError):
+                r.load_inventory(json.dumps(inv).encode())
+        with self.assertRaises(ValueError):
+            r.load_inventory(self.raw.replace(b'"format":', b'"format":1,"format":'))
+        with self.assertRaisesRegex(ValueError, "digest"):
+            r.load_inventory(self.raw + b" ", self.dispatch)
+        with self.assertRaisesRegex(ValueError, "rebuild"):
+            r.load_inventory(self.raw, r.parse_dispatch(dict(PUBLISH, inventory_sha256=r.sha256(self.raw))))
+        (self.sealed / WIRE).write_bytes(b"bad")
+        with self.assertRaisesRegex(ValueError, "sealed bytes"):
+            r.load_sealed(self.sealed, self.dispatch)
+
+    def test_requires_clean_vcs_sealed_lock_and_bounded_regular_files(self):
+        for file in ("../escape", "/absolute", "README.md", "readme.md"):
+            with self.subTest(file=file), self.assertRaises(ValueError):
+                r.archive_files(archive("critx-wire", extra=[(file, "bad")]), "critx-wire", VERSION)
+        with patch.object(r.check_packages, "MAX_TAR", 512), self.assertRaisesRegex(ValueError, "expands"):
+            r.archive_files(self.data[WIRE], "critx-wire", VERSION)
+        with self.assertRaisesRegex(ValueError, "commit"):
+            r.check_crate(self.data[WIRE], "critx-wire", VERSION, "0" * 40, {})
+        with self.assertRaisesRegex(ValueError, "Unsealed"):
+            r.check_crate(self.data[PROTOCOL], "critx-protocol", VERSION, COMMIT, {("critx-wire", VERSION): "0" * 64})
+
+    def test_fetch_only_complete_draft_and_compare_selected_rebuild(self):
+        release = dict(id=42, draft=True, tag_name="transfer-42")
+        files = {r.INVENTORY: self.raw, **self.data}
+        assets = [dict(id=i, name=k, state="uploaded", size=len(v)) for i, (k, v) in enumerate(files.items(), 7)]
+        output = self.root / "handoff"
+        with patch.object(r, "github", side_effect=[dict(release, draft=False)]), self.assertRaises(ValueError):
+            r.fetch_bundle(self.dispatch, output)
+        with patch.object(r, "github", side_effect=[release, assets, self.raw, self.data[PROTOCOL],
+                                                  b"x" * len(self.data[WIRE])]), self.assertRaisesRegex(ValueError, "sealed"):
+            r.fetch_bundle(self.dispatch, output)
+        self.assertFalse(output.exists())
+        with (patch.object(r, "github", side_effect=[release, assets, self.raw, self.data[PROTOCOL], self.data[WIRE]]),
+              redirect_stdout(io.StringIO())):
+            r.fetch_bundle(self.dispatch, output)
+            (self.sealed / WIRE).unlink()
+            r.compare_rebuild(self.dispatch, output, self.sealed)
+            (self.sealed / PROTOCOL).write_bytes(b"other")
+            with self.assertRaisesRegex(ValueError, "differs"):
+                r.compare_rebuild(self.dispatch, output, self.sealed)

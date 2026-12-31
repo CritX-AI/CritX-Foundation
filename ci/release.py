@@ -2,14 +2,22 @@
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tarfile
 import tomllib
+
+if __package__:
+    from . import check_packages
+else:
+    import check_packages
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "CritX-AI/critx-foundation"
@@ -20,6 +28,10 @@ VERSION = r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?"
 SHA = r"[0-9a-f]{40}"
 DIGEST = r"[0-9a-f]{64}"
 ID = r"[1-9][0-9]{0,19}"
+FORMAT = "regen.release-inventory/1"
+INVENTORY = "inventory.json"
+SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
+MAX_INVENTORY = 1024 * 1024
 MAX_RESPONSE = 8 * 1024 * 1024
 
 
@@ -220,3 +232,209 @@ def gate(dispatch):
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print(f"crates={str(bool(dispatch.children)).lower()}", file=out)
         print(f"rebuild_crates={str(bool(dispatch.rebuild)).lower()}", file=out)
+
+
+def bounded(path, limit):
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    require(len(data) <= limit, f"Check {path.name} against the {limit}-byte limit")
+    return data
+
+
+def archive_files(data, name, version):
+    """Use the standalone package limits and never unpack transfer data on disk."""
+    require(len(data) <= check_packages.MAX_ARCHIVE, "Crate exceeds 512 KiB")
+    prefix = f"{name}-{version}/"
+    files = {}
+    seen = set()
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+            raw = stream.read(check_packages.MAX_TAR + 1)
+        require(len(raw) <= check_packages.MAX_TAR, "Crate expands beyond 8 MiB")
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
+            for member in archive:
+                path = member.name.removeprefix(prefix)
+                require(len(files) < 2048 and member.name.startswith(prefix) and len(path) <= 512
+                        and not {"", ".", "..", "proofs", "fuzz"}.intersection(path.split("/"))
+                        and "\\" not in path and path.casefold() not in seen
+                        and member.type in (tarfile.REGTYPE, tarfile.AREGTYPE) and member.sparse is None
+                        and 0 <= member.size <= check_packages.MAX_TAR, f"Check {name} archive paths, types and bounds")
+                seen.add(path.casefold())
+                files[path] = archive.extractfile(member).read()
+            require(not raw[archive.offset:].strip(b"\0"), f"Unexpected trailing data in {name}")
+    except (OSError, EOFError, tarfile.TarError, OverflowError, RecursionError):
+        raise ValueError(f"Check the gzip and tar data for {name}") from None
+    require(check_packages.REQUIRED | {".cargo_vcs_info.json"} <= files.keys(), f"Missing required files in {name}")
+    return files
+
+
+def metadata(files, name, version):
+    """Derive both the upload and local index from Cargo's normalized Foundation manifest."""
+    manifest = tomllib.loads(files["Cargo.toml"].decode())
+    package = manifest["package"]
+    require((package["name"], package["version"]) == (name, version), "Check the packaged name and version")
+    require("target" not in manifest and "build-dependencies" not in manifest,
+            "Check for unsupported target or build dependencies")
+    deps = []
+    for section, kind in (("dependencies", "normal"), ("dev-dependencies", "dev")):
+        for dep, spec in manifest.get(section, {}).items():
+            require(isinstance(spec, dict) and spec.keys() <= {"version", "features", "optional", "default-features"},
+                    f"Use only crates.io versions in {name}")
+            req = spec["version"]
+            require(re.fullmatch(f"[=^]?{VERSION}", req), f"Check dependency version requirements in {name}")
+            deps.append(dict(name=dep, version_req="^" + req if req[0].isdigit() else req,
+                             features=spec.get("features", []), optional=spec.get("optional", False),
+                             default_features=spec.get("default-features", True), target=None, kind=kind,
+                             registry=None, explicit_name_in_toml=None))
+    local = [(d["name"], d["version_req"], d["kind"]) for d in deps if d["name"] in CRATES]
+    require(local == ([] if name == "critx-wire" else [("critx-wire", "=" + version, "normal")]),
+            "Check the exact critx-wire dependency and release order")
+    require(package["readme"] == "README.md", f"Check {name} readme")
+    return dict(name=name, vers=version, deps=deps, features=manifest.get("features", {}),
+                authors=package.get("authors", []), description=package["description"],
+                documentation=package.get("documentation"), homepage=package.get("homepage"),
+                readme=files["README.md"].decode(), readme_file="README.md", keywords=package.get("keywords", []),
+                categories=package.get("categories", []), license=package["license"], license_file=None,
+                repository=package["repository"], badges={}, links=None, rust_version=package["rust-version"])
+
+
+def upstream():
+    locked = {}
+    for p in tomllib.loads((ROOT / "Cargo.lock").read_text())["package"]:
+        if p["name"] in CRATES and "source" not in p:
+            continue
+        require(p["source"] == SOURCE and p["name"] not in CRATES, "Fetch only locked crates.io dependencies")
+        locked[p["name"], p["version"]] = p["checksum"]
+    return locked
+
+
+def check_crate(data, name, version, commit, locked):
+    files = archive_files(data, name, version)
+    vcs = read_json(files[".cargo_vcs_info.json"])
+    require(vcs["git"]["sha1"] == commit and not vcs["git"].get("dirty") and vcs["path_in_vcs"] == f"crates/{name}",
+            f"Package {name} from the clean checked commit")
+    seen = set()
+    for package in tomllib.loads(files["Cargo.lock"].decode())["package"]:
+        key = package["name"], package["version"]
+        require(key not in seen, f"Duplicate package in {name} lock")
+        seen.add(key)
+        if key == (name, version):
+            require("source" not in package and "checksum" not in package, f"Check {name} lock root")
+        else:
+            require(package.get("source") == SOURCE and key in locked and package.get("checksum") == locked[key],
+                    f"Unsealed dependency in {name} lock")
+    require((name, version) in seen and ("critx-wire", version) in seen, f"Missing Foundation package in {name} lock")
+    return metadata(files, name, version)
+
+
+def child(name, version, checksum):
+    return dict(kind="crate", id=child_id(name, version), name=name, version=version,
+                file=crate_key(name, version), cksum=checksum)
+
+
+def load_inventory(raw, dispatch=None):
+    require(len(raw) <= MAX_INVENTORY, "Inventory exceeds 1 MiB")
+    if dispatch:
+        require(sha256(raw) == dispatch.inventory_sha256, "Check the dispatched inventory digest")
+    inv = read_json(raw)
+    require(isinstance(inv, dict) and inv.keys() == {"format", "repository", "version", "commit", "files", "children"}
+            and inv["format"] == FORMAT and isinstance(inv["repository"], str)
+            and inv["repository"].lower() == REPOSITORY.lower(), "Check Foundation inventory format and repository")
+    version = inv["version"]
+    require(isinstance(version, str) and len(version) <= 128 and re.fullmatch(VERSION, version)
+            and isinstance(inv["commit"], str) and re.fullmatch(SHA, inv["commit"]), "Check inventory version and commit")
+    require(isinstance(inv["files"], list) and len(inv["files"]) == len(CRATES), "Seal both Foundation crates")
+    expected = {crate_key(n, version) for n in CRATES}
+    files = {}
+    for entry in inv["files"]:
+        require(isinstance(entry, dict) and {"key", "length", "sha256"} <= entry.keys()
+                <= {"key", "length", "sha256", "reproducible"} and isinstance(entry["key"], str)
+                and entry["key"] in expected and entry["key"] not in files
+                and type(entry["length"]) is int and 0 < entry["length"] <= check_packages.MAX_ARCHIVE
+                and isinstance(entry["sha256"], str) and re.fullmatch(DIGEST, entry["sha256"])
+                and type(entry.get("reproducible", False)) is bool, "Check inventory file keys, lengths and digests")
+        files[entry["key"]] = entry
+    require(inv["children"] == [child(n, version, files[crate_key(n, version)]["sha256"]) for n in CRATES],
+            "Bind both crate children to the sealed files in dependency order")
+    if dispatch:
+        require((version, inv["commit"]) == (dispatch.version, dispatch.commit), "Check inventory version and commit")
+        require(all(not f.get("reproducible") or f["key"] in dispatch.rebuild for f in files.values()),
+                "Include every required rebuild key")
+    return inv
+
+
+def verify_archives(inv, archives):
+    locked = upstream()
+    metas = {}
+    for item in inv["children"]:
+        name, key = item["name"], item["file"]
+        entry = next(f for f in inv["files"] if f["key"] == key)
+        data = archives[key]
+        require(len(data) == entry["length"] and sha256(data) == entry["sha256"], f"Check sealed bytes for {key}")
+        metas[key] = check_crate(data, name, inv["version"], inv["commit"], locked)
+        locked[name, inv["version"]] = entry["sha256"]
+    return metas
+
+
+def read_archives(directory, version):
+    keys = {crate_key(n, version) for n in CRATES}
+    require({p.name for p in directory.iterdir()} - {INVENTORY} == keys, "Keep just the two crate files and inventory")
+    return {key: bounded(directory / key, check_packages.MAX_ARCHIVE) for key in sorted(keys)}
+
+
+def make_inventory(directory, version, commit, repository, reproducible):
+    require(re.fullmatch(VERSION, version) and version == workspace_version(), "Match the workspace package version")
+    archives = read_archives(directory, version)
+    require(set(reproducible) <= archives.keys(), "Declare only sealed files reproducible")
+    entries = [dict(key=k, length=len(v), sha256=sha256(v), **({"reproducible": True} if k in reproducible else {}))
+               for k, v in archives.items()]
+    children = [child(n, version, sha256(archives[crate_key(n, version)])) for n in CRATES]
+    document = dict(format=FORMAT, repository=repository, version=version, commit=commit, files=entries, children=children)
+    raw = (json.dumps(document, indent=2) + "\n").encode()
+    verify_archives(load_inventory(raw), archives)
+    (directory / INVENTORY).write_bytes(raw)
+    return sha256(raw)
+
+
+def load_sealed(directory, dispatch):
+    inv = load_inventory(bounded(directory / INVENTORY, MAX_INVENTORY), dispatch)
+    archives = read_archives(directory, inv["version"])
+    return inv, archives, verify_archives(inv, archives)
+
+
+def fetch_bundle(dispatch, output):
+    release_id, asset_id = dispatch.bundle.split("/")
+    release = github(f"releases/{release_id}")
+    require(str(release["id"]) == release_id and release["draft"] is True and release["tag_name"] != f"v{dispatch.version}",
+            "Use a separate unpublished transfer draft")
+    assets = github(f"releases/{release_id}/assets?per_page=100")
+    keys = {INVENTORY, *(crate_key(n, dispatch.version) for n in CRATES)}
+    require(isinstance(assets, list) and len(assets) == len(keys) and {a["name"] for a in assets} == keys
+            and len({a["id"] for a in assets}) == len(keys), "Check the three transfer assets")
+
+    def download(key, limit):
+        asset = next(a for a in assets if a["name"] == key)
+        require(type(asset["id"]) is int and asset["id"] > 0 and asset["state"] == "uploaded"
+                and type(asset["size"]) is int and 0 < asset["size"] <= limit
+                and (key != INVENTORY or str(asset["id"]) == asset_id), f"Check transfer asset {key}")
+        data = github(f"releases/assets/{asset['id']}", asset_limit=limit)
+        require(len(data) == asset["size"] and asset.get("digest") in (None, "sha256:" + sha256(data)),
+                f"Check transfer length and digest for {key}")
+        return data
+
+    raw = download(INVENTORY, MAX_INVENTORY)
+    inv = load_inventory(raw, dispatch)
+    archives = {f["key"]: download(f["key"], f["length"]) for f in inv["files"]}
+    verify_archives(inv, archives)
+    output.mkdir(parents=True)
+    for key, data in archives.items():
+        (output / key).write_bytes(data)
+    (output / INVENTORY).write_bytes(raw)
+    emit(f"Verified Foundation inventory {dispatch.inventory_sha256}")
+
+
+def compare_rebuild(dispatch, sealed, rebuilt):
+    _, archives, _ = load_sealed(sealed, dispatch)
+    for key in dispatch.rebuild:
+        require(bounded(rebuilt / key, check_packages.MAX_ARCHIVE) == archives[key], f"{key} rebuild differs")
+        emit(f"{key} matches {sha256(archives[key])}")
