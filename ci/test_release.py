@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from ci import release as r
 
@@ -156,7 +156,8 @@ class SealedTest(unittest.TestCase):
         with patch.object(r, "workspace_version", return_value=VERSION):
             digest = r.make_inventory(self.sealed, VERSION, COMMIT, r.REPOSITORY, [PROTOCOL])
         self.raw = (self.sealed / r.INVENTORY).read_bytes()
-        self.dispatch = r.parse_dispatch(dict(PUBLISH, inventory_sha256=digest, rebuild=PROTOCOL))
+        self.inputs = dict(PUBLISH, inventory_sha256=digest, rebuild=PROTOCOL)
+        self.dispatch = r.parse_dispatch(self.inputs)
 
 
 class InventoryTests(SealedTest):
@@ -287,34 +288,45 @@ class RegistryTests(SealedTest):
     def preflight(self, owner="owner"):
         r.preflight(self.dispatch, self.inv, self.archives, owner)
 
-    def test_preflight_publish_settle_and_resume(self):
-        def run(action):
-            fields = dict(PUBLISH, inventory_sha256=r.sha256(self.raw), rebuild=PROTOCOL)
-            path = self.sealed / r.INVENTORY if action == "settle" else self.sealed
-            with (patch.dict(os.environ, DISPATCH_INPUTS=json.dumps(fields)),
-                  patch.object(sys, "argv", ["release.py", action, str(path)]), patch.object(r, "check_checkout")):
-                r.main()
+    def cli(self, *args, **changes):
+        with (patch.dict(os.environ, DISPATCH_INPUTS=json.dumps({**self.inputs, **changes})),
+              patch.object(sys, "argv", ["release.py", *map(str, args)]), patch.object(r, "check_checkout")):
+            r.main()
 
-        run("preflight")
-        run("settle")
+    def test_preflight_publish_settle_and_resume(self):
+        self.cli("preflight", self.sealed)
+        self.cli("settle", self.sealed / r.INVENTORY)
         self.assertIn(CHILDREN[0] + "\topen\t", self.stdout.getvalue())
         self.assertEqual(self.server.requests, [])
-        run("publish-crates")
+        self.cli("publish-crates", self.sealed)
         for (path, token, meta, size, data), name in zip(self.server.requests, r.CRATES, strict=True):
             self.assertEqual((path, token, meta["name"], meta["vers"]), ("/api/v1/crates/new", self.token, name, VERSION))
             self.assertEqual(data, self.data[r.crate_key(name, VERSION)])
             self.assertEqual(size, len(data))
         lines = [line.split()[0] for line in self.stdout.getvalue().splitlines() if line[0].isupper()]
         self.assertEqual(lines, "BEGIN START SEND END START SEND END FINISH".split())
-        run("preflight")
-        run("publish-crates")
+        self.cli("preflight", self.sealed)
+        self.cli("publish-crates", self.sealed)
         self.assertEqual(len(self.server.requests), 2)
-        run("settle")
+        self.cli("settle", self.sealed / r.INVENTORY)
         log = self.stdout.getvalue()
         self.assertIn(f"FINISH {COMMON['correlation']} crates completed run=19", log)
         for cid in CHILDREN:
             self.assertIn(f"{cid} already-present-identical", log)
             self.assertIn(f"{cid}\tapplied\t", log)
+
+    def test_wire_only_publish_skips_live_consumer_until_protocol_is_indexed(self):
+        self.cli("publish-crates", self.sealed, children=CHILDREN[0])
+        self.assertEqual(self.server.crates, {"critx-wire": self.data[WIRE]})
+        with patch.object(r, "consumer") as consumer:
+            self.cli("test-consumer", self.sealed, children=CHILDREN[0])
+            consumer.assert_not_called()
+            self.assertIn(f"Skipping live consumer test until {CHILDREN[1]} is published.",
+                          self.stdout.getvalue().splitlines())
+
+            self.server.crates["critx-protocol"] = self.data[PROTOCOL]
+            self.cli("test-consumer", self.sealed, children=CHILDREN[0])
+            consumer.assert_called_once_with(ANY, VERSION, self.data, live=True)
 
     def test_owner_lag_and_other_bytes_block_writes(self):
         self.server.crates["critx-wire"] = self.data[WIRE]

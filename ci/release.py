@@ -793,6 +793,9 @@ def main():
         return compare_rebuild(dispatch, args.sealed, args.rebuilt)
     inv, archives, metas = load_sealed(args.sealed, dispatch)
     if args.action == "test-consumer":
+        protocol = child_id("critx-protocol", dispatch.version)
+        if protocol not in dispatch.children and not indexed("critx-protocol", dispatch.version):
+            return emit(f"Skipping live consumer test until {protocol} is published.")
         with tempfile.TemporaryDirectory(prefix="foundation-live-") as tmp:
             return consumer(Path(tmp) / "cargo", dispatch.version, archives, live=True)
     owner = os.environ.get("CRATES_IO_OWNER", "").strip()
