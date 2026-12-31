@@ -4,6 +4,8 @@
 
 CritX Foundation pairs a zero-I/O Rust wire kernel ([`critx-wire`](crates/critx-wire/README.md)) with shared protocol schemas and readers ([`critx-protocol`](crates/critx-protocol/README.md)). The kernel binds each original by logical key, exact byte length, and raw-byte SHA-256 digest. Those bindings link source files, repository graphs and architectural overlays, plans, quoted reviews, verification recipes, target measurements, instrumentation equivalence pairs, assurance-driven design bundles (`critx.add-bundle/2`), and Dialectical Goal Structuring Notation assurance cases. With resource bounds set before decoding and zero ambient filesystem or network I/O (`#![forbid(unsafe_code)]`, empty default feature sets), tools and offline examiners verify identical claims from caller-supplied bytes without invoking producers.
 
+Read the [Rendered Foundation guide](https://critx.ai/foundation/) online or browse the [guide sources](guide/).
+
 ## Core concepts
 
 In [assurance-driven design](guide/assurance-driven-design.md), a change begins with a claim, its operating assumptions, and an observation that would overturn it. The delivery records which checks address that claim and which questions remain open so an examiner can inspect the same originals offline.
@@ -83,7 +85,7 @@ Because this repository root is a Cargo virtual workspace, create a sibling bina
 cargo new --bin ../demo
 ```
 
-Replace the empty `[dependencies]` section in `../demo/Cargo.toml` with the block above (or use `path = "../critx-foundation/crates/..."` alongside `version = "=0.4.0"` before publication), paste either example below into `../demo/src/main.rs`, and run it from the Foundation repository root:
+To use the packages published on crates.io, replace the empty `[dependencies]` section in `../demo/Cargo.toml` with the block above. Paste either example below into `../demo/src/main.rs` and run it from the Foundation repository root.
 
 ```text
 cargo run --manifest-path ../demo/Cargo.toml
@@ -208,17 +210,23 @@ Each verification method holds strictly within its stated scope. Kani checks con
 
 The [offline guide](guide/home.md) connects Foundation's design and [verification strategy](guide/verification-strategy.md) to its assurance case, proof tables and downloadable originals. The text inventory in `agents/all.txt` lists the same files and their bindings.
 
-Use the pinned Rust toolchain, a populated Cargo cache and a ReGen build with `formalizations`, `gsn`, MathML, guide rendering and Sass support. Replace `REGEN_BIN` with the ReGen executable and `NEW_STAGE` with a directory that does not yet exist under an existing parent.
-
-Run the guide builder from the repository root with a fresh stage directory.
+Install the ReGen 2.2.0 CLI from crates.io with the pinned Rust toolchain. Its default features include `formalizations`, `gsn`, MathML, guide rendering, and Sass.
 
 ```text
-cargo run --manifest-path guide/Cargo.toml --locked --offline -- --regen REGEN_BIN --output NEW_STAGE
+cargo +1.100.1 install regen-cli --version "=2.2.0" --locked
 ```
+
+Run the guide builder from the repository root with `regen` on `PATH`. Replace `NEW_STAGE` with a directory that does not yet exist under an existing parent. If the guide dependencies are already in your Cargo cache, add `--offline` after `--locked`.
+
+```text
+cargo run --manifest-path guide/Cargo.toml --locked -- --regen regen --output NEW_STAGE
+```
+
+To run the container image `ghcr.io/critx-ai/regen:v2.2.0`, pass the path to an executable wrapper as the `--regen` argument. The wrapper must forward arguments to ReGen, preserve the working directory, and mount the checkout and writable stage at their host paths.
 
 The builder stages the [ReGen project](guide/regen.project.json), original files, pages, [shell](guide/shell/NOTICE.txt) and GSN projection. ReGen extracts the [formalization units](guide/formalizations.json) from the Rust and Lean sources and recorded result tables. ReGen writes the site to `NEW_STAGE/public/index.html` and the text inventory to `NEW_STAGE/public/agents/all.txt`. Only `public/` is the site.
 
-To inspect the staged inputs before rendering, use the positional form `foundation-guide NEW_STAGE REGEN_BIN`, then run `REGEN_BIN run --root NEW_STAGE`. Both forms leave existing directories untouched. If staging fails, check the operation reported on stderr and choose a fresh stage after correcting the input.
+To inspect the staged inputs before rendering, use the positional form `foundation-guide NEW_STAGE regen`, then run `regen run --root NEW_STAGE`. Both forms leave existing directories untouched. If staging fails, check the operation reported on stderr and choose a fresh stage after correcting the input.
 
 <details>
 <summary>Guide producer limits, exit codes, and comparison states</summary>
