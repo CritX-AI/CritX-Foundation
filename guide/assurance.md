@@ -1,6 +1,6 @@
 # Foundation assurance case
 
-Revision 19 of [assurance-case.json](file-assurance-case.md) links 56 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
+Revision 20 of [assurance-case.json](file-assurance-case.md) links 56 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
 
 ## Scope and authority boundaries
 
@@ -13,6 +13,8 @@ The case binds the Protocol harnesses and finite tables as design evidence. Targ
 ## Identify the governing schema
 
 For `G25`, the [registry](file-protocol-lib-rs.md) and [contracts](file-contracts-rs.md) identify the schema bytes independently of reader selection. The [schema tests](file-schema-agreement-rs.md) check the digest inventory and reject singleton objects for string tokens. The [five shared contracts](wire.md) close their record objects (`G27`). [Policy parameters](file-policy-schema.md) and [examination reader options](file-examination-schema.md) allow additional names. The three repository schemas close their records and nested rows (`G30`).
+
+The [case schema](file-assurance-case-schema.md) requires an `away` object on two node kinds. A `module` node names only `away.module`. An `away_goal` node names both `away.module` and `away.goal`. All other node kinds omit `away`. The schema requires `claim_kind` on `goal` nodes and forbids it elsewhere.
 
 ## Repository evidence
 
