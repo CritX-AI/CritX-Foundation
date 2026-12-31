@@ -328,6 +328,20 @@ class RegistryTests(SealedTest):
             self.cli("test-consumer", self.sealed, children=CHILDREN[0])
             consumer.assert_called_once_with(ANY, VERSION, self.data, live=True)
 
+    def test_only_live_consumer_can_run_after_dispatch_expiry(self):
+        expired = "2001-01-01T00:00:00Z"
+        with patch.object(r, "consumer") as consumer:
+            self.cli("test-consumer", self.sealed, expires=expired)
+            consumer.assert_called_once_with(ANY, VERSION, self.data, live=True)
+            with patch.dict(os.environ, GITHUB_RUN_ATTEMPT="2"), self.assertRaisesRegex(ValueError, "interrupted"):
+                self.cli("test-consumer", self.sealed, expires=expired)
+
+        for args in (("gate",), ("fetch-bundle", self.root / "handoff"), ("compare-rebuild", self.sealed, self.sealed),
+                     ("preflight", self.sealed), ("publish-crates", self.sealed)):
+            with self.subTest(action=args[0]), self.assertRaisesRegex(ValueError, "expiry"):
+                self.cli(*args, expires=expired)
+        self.assertEqual(self.server.requests, [])
+
     def test_owner_lag_and_other_bytes_block_writes(self):
         self.server.crates["critx-wire"] = self.data[WIRE]
         with self.assertRaisesRegex(ValueError, "OWNER"):

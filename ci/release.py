@@ -162,7 +162,7 @@ def parse_dispatch(inputs):
                     bundle=values["bundle"], expires=datetime.fromisoformat(values["expires"]))
 
 
-def check_run_context(dispatch, env):
+def check_run_context(dispatch, env, *, check_expiry=True):
     ref = env.get("GITHUB_REF", "")
     repo = env.get("GITHUB_REPOSITORY", "")
     require(env.get("GITHUB_EVENT_NAME") == "workflow_dispatch", "Use workflow_dispatch")
@@ -177,7 +177,8 @@ def check_run_context(dispatch, env):
     else:
         require(ref == f"refs/tags/v{dispatch.version}", "Publish at the matching version tag")
         require(env.get("GITHUB_RUN_ATTEMPT") == "1", "Settle an interrupted publication before a new dispatch")
-    dispatch.check_expiry()
+    if check_expiry:
+        dispatch.check_expiry()
 
 
 def git(*args):
@@ -783,7 +784,8 @@ def main():
     if args.action == "inventory":
         return emit(make_inventory(args.directory, args.version, args.commit, args.repository, args.reproducible))
     dispatch = parse_dispatch(read_json(os.environ["DISPATCH_INPUTS"].encode()))
-    check_run_context(dispatch, os.environ)
+    # Index confirmation can finish after the deadline for starting writes.
+    check_run_context(dispatch, os.environ, check_expiry=args.action != "test-consumer")
     if args.action == "gate":
         return gate(dispatch)
     require(dispatch.mode == "publish", "Only publication uses a transfer bundle")
