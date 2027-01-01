@@ -288,10 +288,22 @@ jobs:
           from pathlib import Path
           import re
           import tarfile
-          from urllib.request import urlopen
+          from urllib.request import HTTPRedirectHandler, build_opener
+
+          class HTTPSRedirectHandler(HTTPRedirectHandler):
+              max_redirections = 3
+
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  if not newurl.startswith("https://"):
+                      raise SystemExit(f"Refusing non-HTTPS redirect from {req.full_url}")
+                  return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+          opener = build_opener(HTTPSRedirectHandler)
 
           def download(url, limit):
-              with urlopen(url, timeout=60) as response:
+              if not url.startswith("https://"):
+                  raise SystemExit(f"Expected HTTPS for {url}")
+              with opener.open(url, timeout=60) as response:
                   data = response.read(limit + 1)
               if len(data) > limit:
                   raise SystemExit(f"{url} exceeds {limit} bytes")
@@ -312,13 +324,16 @@ jobs:
               if len(tar) > 64 << 20:
                   raise SystemExit(f"{package} exceeds 64 MiB uncompressed")
               with tarfile.open(fileobj=io.BytesIO(tar), mode="r:") as archive:
+                  seen = set()
                   for count, member in enumerate(archive, 1):
                       path = Path(member.name)
                       if count > 8192 or len(path.parts) > 32:
                           raise SystemExit(f"{package} exceeds 8192 entries or 32 path components")
                       if (not member.isfile() or member.sparse is not None or
-                              path.parts[:1] != (package,) or ".." in path.parts):
+                              len(path.parts) < 2 or path.parts[0] != package or
+                              ".." in path.parts or path in seen):
                           raise SystemExit(f"Unexpected archive member in {package}")
+                      seen.add(path)
                       archive.extract(member, consumers, filter="data")
               root = consumers / name
               (consumers / package).rename(root)
@@ -328,10 +343,10 @@ jobs:
               patched, count = re.subn(
                   r'(?m)^(name = "critx-(?:wire|protocol)"\nversion = "0\.4\.0"\n)'
                   r'source = "registry\+https://github\.com/rust-lang/crates\.io-index"\n'
-                  r'checksum = "[0-9a-f]{64}"\n', r'\1', lock.read_text())
+                  r'checksum = "[0-9a-f]{64}"\n', r'\1', lock.read_text(encoding="utf-8"))
               if count != 2:
                   raise SystemExit(f"Expected two locked Foundation packages in {package}")
-              lock.write_text(patched)
+              lock.write_text(patched, encoding="utf-8")
           PY
           patches=(--config "patch.crates-io.critx-wire.path=\"$PWD/crates/critx-wire\""
                    --config "patch.crates-io.critx-protocol.path=\"$PWD/crates/critx-protocol\"")
@@ -346,6 +361,12 @@ jobs:
                 select(all(.[]; .version == "0.4.0" and .source == null and
                   .manifest_path == ($root + "/crates/" + .name + "/Cargo.toml"))) |
                 map({id, version, manifest_path})' > "$results/$consumer-foundation.json"
+            case "$consumer" in
+              critx-cert) features=cli,mcp,archive,review-graph,db-snapshots,transformation-receipts ;;
+              critx-workflow) features=mcp ;;
+            esac
+            cargo check --locked --offline "${patches[@]}" --manifest-path "$manifest" \
+              --features "$features" --target "$TARGET" --target-dir "$RUNNER_TEMP/consumer-target"
           done
       - name: Examine test populations, requirement import, and assurance case with CERT
         if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
