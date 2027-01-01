@@ -274,7 +274,11 @@ pub fn invalidate_union(
     work.resize(capacity, 0);
     let used = walk_union(base_edges, candidate_edges, seeds, &mut work)?;
     work.truncate(used);
-    work.sort_unstable();
+    // On success the worklist fits in `capacity` slots. With at most one
+    // slot it is already ordered, independent of the traversal.
+    if capacity > 1 {
+        work.sort_unstable();
+    }
     Ok(work)
 }
 
@@ -364,20 +368,22 @@ mod proofs {
         kani::cover!(!ok && rows[0].1 == rows[1].1, "duplicate atom refused");
     }
 
-    /// Two units and one potentially shared support with zero or one interaction.
+    /// Two declarations, two touches and zero or one interaction. The second
+    /// declaration can conflict and the second touch can name an unknown unit.
     #[kani::proof]
     #[kani::unwind(6)]
     fn shared_support_requires_same_group_or_interaction() {
-        let (a, b, s) = kani::any::<(u32, u32, u32)>();
-        let groups = [(0, a), (1, b)];
+        let (u, v, w) = kani::any::<(u32, u32, u32)>();
+        let (a, b, s, r) = kani::any::<(u32, u32, u32, u32)>();
+        let groups = [(u, a), (v, b)];
         let touches = [
             SupportTouch {
-                unit: 0,
+                unit: u,
                 support: s,
             },
             SupportTouch {
-                unit: 1,
-                support: s,
+                unit: w,
+                support: r,
             },
         ];
         let (x, y, t) = kani::any::<(u32, u32, u32)>();
@@ -386,13 +392,36 @@ mod proofs {
             right_group: y,
             support: t,
         }];
+        let consistent = u != v || a == b;
+        let known = w == u || w == v;
+        let cross_group = u != w && a != b && s == r;
         let alone = admit_grouped_units(&groups, &touches, &[]);
-        assert!(alone == (a == b));
+        assert!(alone == (consistent && known && !cross_group));
         let ok = admit_grouped_units(&groups, &touches, &rows);
         let matches = s == t && ((a == x && b == y) || (a == y && b == x));
-        assert!(ok == (a == b || matches));
-        kani::cover!(ok && a != b && x == b, "reversed interaction");
-        kani::cover!(!alone, "shared support across groups");
+        assert!(ok == (consistent && known && (!cross_group || matches)));
+        kani::cover!(ok && cross_group && x == b, "reversed interaction");
+        kani::cover!(!alone && ok, "shared support across groups");
+        kani::cover!(!ok && !consistent && known, "conflicting groups");
+        kani::cover!(!ok && consistent && !known, "unknown touched unit");
+    }
+
+    /// A removed edge invalidates its dependent even without a seed. With
+    /// its provider also changed, one slot suffices only for a self-loop.
+    #[kani::proof]
+    #[kani::unwind(2)]
+    fn public_invalidation_enforces_capacity() {
+        let (a, b): (u32, u32) = kani::any();
+        let old = [DirectedSupport {
+            supporter: a,
+            dependent: b,
+        }];
+        let removed = invalidate_union(&old, &[], &[], usize::MAX).unwrap();
+        assert!(matches!(removed.as_slice(), [id] if *id == b));
+        let limited = invalidate_union(&old, &[], &[a], 1);
+        assert!(limited.is_ok() == (a == b));
+        kani::cover!(limited.is_err(), "distinct provider exhausts the budget");
+        kani::cover!(limited.is_ok(), "a self-loop fits in one slot");
     }
 
     /// One removed edge, one candidate edge, a changed provider and
@@ -460,6 +489,95 @@ mod proofs {
             !carry && invalidated[0] == input.id,
             "invalidated question reopened"
         );
+    }
+}
+
+#[cfg(test)]
+mod conformance {
+    use super::*;
+
+    fn up_to_two<T: Copy>(domain: &[T]) -> Vec<Vec<T>> {
+        let mut lists = vec![vec![]];
+        for &a in domain {
+            lists.push(vec![a]);
+            lists.extend(domain.iter().map(|&b| vec![a, b]));
+        }
+        lists
+    }
+
+    #[test]
+    fn scan_agrees_with_ordered_byte_ownership() {
+        let mut domain = Vec::new();
+        for lo in 0..=3 {
+            for hi in 0..=3 {
+                for unit in 0..=1 {
+                    domain.push(Segment { lo, hi, unit });
+                }
+            }
+        }
+        for rows in up_to_two(&domain) {
+            for len in 0..=3 {
+                let expected = rows.iter().all(|s| s.lo < s.hi)
+                    && rows.iter().flat_map(|s| s.lo..s.hi).eq(0..len);
+                assert_eq!(
+                    scan_exact_cover(len, &rows).is_ok(),
+                    expected,
+                    "{len} {rows:?}"
+                );
+            }
+        }
+    }
+
+    // Pairwise quantifiers from Partition.admitGroupedUnits, independent
+    // of the production sort, deduplication and binary searches.
+    fn grouped(
+        groups: &[(u32, u32)],
+        touches: &[SupportTouch],
+        covered: &[GroupInteraction],
+    ) -> bool {
+        touches.iter().all(|t| groups.iter().any(|g| g.0 == t.unit))
+            && groups.iter().all(|&(u, a)| {
+                groups.iter().all(|&(v, b)| {
+                    a == b
+                        || (u != v
+                            && touches.iter().filter(|t| t.unit == u).all(|t| {
+                                !touches.contains(&SupportTouch {
+                                    unit: v,
+                                    support: t.support,
+                                }) || covered.iter().any(|i| {
+                                    let pair = (i.left_group, i.right_group);
+                                    i.support == t.support && (pair == (a, b) || pair == (b, a))
+                                })
+                            }))
+                })
+            })
+    }
+
+    #[test]
+    fn groups_agree_with_pairwise_interaction_requirements() {
+        let pairs = [(0, 0), (0, 1), (1, 0), (1, 1)];
+        let touches = up_to_two(&pairs.map(|(unit, support)| SupportTouch { unit, support }));
+        let mut interactions = vec![vec![]];
+        for (left_group, right_group) in pairs {
+            for support in 0..=1 {
+                interactions.push(vec![GroupInteraction {
+                    left_group,
+                    right_group,
+                    support,
+                }]);
+            }
+        }
+        for groups in up_to_two(&pairs) {
+            for rows in &touches {
+                for covered in &interactions {
+                    assert_eq!(
+                        admit_grouped_units(&groups, rows, covered),
+                        grouped(&groups, rows, covered),
+                        "{groups:?} {rows:?} {covered:?}"
+                    );
+                }
+            }
+        }
     }
 }
 
