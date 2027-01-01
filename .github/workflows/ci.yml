@@ -30,7 +30,6 @@ defaults:
     shell: bash
 
 env:
-  # Match the checkout path used by the Workflow and CERT Cargo patches.
   PRODUCT: critx-foundation
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: core.autocrlf
@@ -226,97 +225,40 @@ jobs:
           python3 -B ci/check_trace.py | tee "$RUNNER_TEMP/examination/check-trace.txt"
           python3 -B ci/cert_gate.py case --bindings-only --repo . | tee "$RUNNER_TEMP/examination/bindings.txt"
           sha256sum -c crates/critx-wire/proofs/replay-inputs.sha256
-      - name: Resolve and record sibling commits
-        id: siblings
+      - name: Record the locked Guidelines commit
+        id: guidelines
         if: runner.os == 'Linux'
         working-directory: ${{ env.PRODUCT }}
-        env:
-          GH_TOKEN: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
-          CRITX_CERT_SHA: ${{ vars.CRITX_CERT_SHA }}
-          CRITX_WORKFLOW_SHA: ${{ vars.CRITX_WORKFLOW_SHA }}
-          CRITX_REGEN_SHA: ${{ vars.CRITX_REGEN_SHA }}
         run: |
-          python3 -B - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import re
-          from urllib.request import Request, urlopen
-
-          api = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY_OWNER']}"
-          headers = {"Accept": "application/vnd.github.sha",
-                     "Authorization": f"Bearer {os.environ['GH_TOKEN']}"}
-
-          def resolve(repo, ref):
-              request = Request(f"{api}/{repo}/commits/{ref}", headers=headers)
-              with urlopen(request, timeout=30) as response:
-                  # Read one byte past a 40-digit SHA and optional newline to detect excess data.
-                  return response.read(42).decode("ascii").removesuffix("\n")
-
-          commits = {
-              "critx-guidelines": json.loads(Path("critx-guidelines.lock").read_bytes())["commit"],
-              "ReGen": os.environ["CRITX_REGEN_SHA"] or resolve("ReGen", "tags/v2.2.0"),
-              "critx-cert": os.environ["CRITX_CERT_SHA"] or resolve("critx-cert", "tags/v0.3.0"),
-              "critx-workflow": os.environ["CRITX_WORKFLOW_SHA"] or resolve("critx-workflow", "tags/v0.2.0"),
-          }
-          for repo, sha in commits.items():
-              if not re.fullmatch(r"[0-9a-f]{40}", sha):
-                  raise SystemExit(f"Expected a commit SHA for {repo}")
-          results = Path(os.environ["RUNNER_TEMP"]) / "examination"
-          (results / "sibling-commits.json").write_text(json.dumps(commits, indent=2) + "\n")
-          (results / "regen-commit.txt").write_text(commits["ReGen"] + "\n")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              for repo, sha in commits.items():
-                  print(f"{repo}={sha}", file=output)
-          PY
+          sha=$(jq -ers 'select(length == 1) | .[0].commit | select(test("^[0-9a-f]{40}\\z"))' critx-guidelines.lock)
+          echo "$sha" > "$RUNNER_TEMP/examination/guidelines-commit.txt"
+          echo "commit=$sha" >> "$GITHUB_OUTPUT"
       - name: Check out Guidelines for profile and policy checks
         if: runner.os == 'Linux'
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           repository: ${{ github.repository_owner }}/critx-guidelines
-          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
-          ref: ${{ steps.siblings.outputs.critx-guidelines }}
+          ref: ${{ steps.guidelines.outputs.commit }}
           path: critx-guidelines
           persist-credentials: false
-      - name: Check out ReGen for requirement import
-        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: ${{ github.repository_owner }}/ReGen
-          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
-          ref: ${{ steps.siblings.outputs.ReGen }}
-          path: ReGen
-          persist-credentials: false
-      - name: Check out CERT for offline examination
-        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: ${{ github.repository_owner }}/critx-cert
-          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
-          ref: ${{ steps.siblings.outputs.critx-cert }}
-          path: critx-cert
-          persist-credentials: false
-      - name: Check out Workflow for the Guidelines check
+      - name: Install published examination tools
         if: runner.os == 'Linux'
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          repository: ${{ github.repository_owner }}/critx-workflow
-          token: ${{ secrets.CRITX_SIBLING_READ_TOKEN || github.token }}
-          ref: ${{ steps.siblings.outputs.critx-workflow }}
-          path: critx-workflow
-          persist-credentials: false
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          # rustup-init has no default toolchain outside the checkout.
+          RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)
+          export RUSTUP_TOOLCHAIN
+          cd "$RUNNER_TEMP"
+          cargo install --locked --root "$RUNNER_TEMP/tools" critx-workflow --version 0.2.0 --bin critx-workflow
+          cargo install --locked --root "$RUNNER_TEMP/tools" regen-cli --version 2.2.0 --bin regen
+          cargo install --locked --root "$RUNNER_TEMP/tools" critx-cert --version 0.3.0 --features cli --bin critx-cert
+          sha256sum tools/bin/{critx-workflow,regen,critx-cert} > examination/tools.sha256
       - name: Check the Guidelines lock and library and guide lint settings
         if: runner.os == 'Linux'
         working-directory: ${{ env.PRODUCT }}
         run: |
           rm -f "$GITHUB_WORKSPACE/.cargo/config.toml"
-          config=()
-          if [[ -f ../critx-workflow/ci/cargo-siblings.toml ]]; then
-            config=(--config ../critx-workflow/ci/cargo-siblings.toml)
-          fi
-          cargo "${config[@]}" build --locked --manifest-path ../critx-workflow/Cargo.toml \
-            --bin critx-workflow --target-dir "$RUNNER_TEMP/tools-target"
-          "$RUNNER_TEMP/tools-target/debug/critx-workflow" guidelines update --from ../critx-guidelines --check
+          "$RUNNER_TEMP/tools/bin/critx-workflow" guidelines update --from ../critx-guidelines --check
           # The guide is a separate binary workspace. Apply the checked binary-only adjustments.
           python3 -B - <<'PY'
           import tomllib
@@ -332,22 +274,72 @@ jobs:
           if guide["lints"] not in (baseline, binary):
               raise SystemExit("guide/Cargo.toml differs from the checked binary-only lint settings")
           PY
-      - name: Examine test populations, requirement import, and assurance case with CERT
-        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+      - name: Check published consumers against this Foundation checkout
+        if: runner.os == 'Linux'
         working-directory: ${{ env.PRODUCT }}
         run: |
           results="$RUNNER_TEMP/examination"
-          cargo build --locked --manifest-path ../ReGen/crates/regen-cli/Cargo.toml --bin regen --target-dir "$RUNNER_TEMP/tools-target"
-          cargo --config ../critx-cert/ci/cargo-siblings.toml build --locked --manifest-path ../critx-cert/Cargo.toml \
-            --features cli --bin critx-cert --target-dir "$RUNNER_TEMP/tools-target"
-          regen_bin="$RUNNER_TEMP/tools-target/debug/regen"
-          cert_bin="$RUNNER_TEMP/tools-target/debug/critx-cert"
-          sha256sum "$regen_bin" "$cert_bin" "$RUNNER_TEMP/tools-target/debug/critx-workflow" > "$results/tools.sha256"
+          python3 -B - <<'PY'
+          import gzip
+          import hashlib
+          import io
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import tarfile
+          from urllib.request import urlopen
+
+          def download(url, limit):
+              with urlopen(url, timeout=60) as response:
+                  data = response.read(limit + 1)
+              if len(data) > limit:
+                  raise SystemExit(f"{url} exceeds {limit} bytes")
+              return data
+
+          consumers = Path(os.environ["RUNNER_TEMP"]) / "consumers"
+          for name, version in (("critx-cert", "0.3.0"), ("critx-workflow", "0.2.0")):
+              package = f"{name}-{version}"
+              index = download(f"https://index.crates.io/cr/it/{name}", 4 << 20)
+              checksum, = (entry["cksum"] for entry in map(json.loads, index.splitlines())
+                           if entry["name"] == name and entry["vers"] == version)
+              data = download(f"https://static.crates.io/crates/{name}/{package}.crate", 16 << 20)
+              if hashlib.sha256(data).hexdigest() != checksum:
+                  raise SystemExit(f"Checksum mismatch for {package}")
+
+              with gzip.GzipFile(fileobj=io.BytesIO(data)) as compressed:
+                  tar = compressed.read((64 << 20) + 1)
+              if len(tar) > 64 << 20:
+                  raise SystemExit(f"{package} exceeds 64 MiB uncompressed")
+              with tarfile.open(fileobj=io.BytesIO(tar), mode="r:") as archive:
+                  for count, member in enumerate(archive, 1):
+                      path = Path(member.name)
+                      if count > 8192 or len(path.parts) > 32:
+                          raise SystemExit(f"{package} exceeds 8192 entries or 32 path components")
+                      if (not member.isfile() or member.sparse is not None or
+                              path.parts[:1] != (package,) or ".." in path.parts):
+                          raise SystemExit(f"Unexpected archive member in {package}")
+                      archive.extract(member, consumers, filter="data")
+              root = consumers / name
+              (consumers / package).rename(root)
+
+              # Path packages have no registry source or checksum. Keep every locked version.
+              lock = root / "Cargo.lock"
+              patched, count = re.subn(
+                  r'(?m)^(name = "critx-(?:wire|protocol)"\nversion = "0\.4\.0"\n)'
+                  r'source = "registry\+https://github\.com/rust-lang/crates\.io-index"\n'
+                  r'checksum = "[0-9a-f]{64}"\n', r'\1', lock.read_text())
+              if count != 2:
+                  raise SystemExit(f"Expected two locked Foundation packages in {package}")
+              lock.write_text(patched)
+          PY
+          patches=(--config "patch.crates-io.critx-wire.path=\"$PWD/crates/critx-wire\""
+                   --config "patch.crates-io.critx-protocol.path=\"$PWD/crates/critx-protocol\"")
           for consumer in critx-cert critx-workflow; do
-            cargo --config "../$consumer/ci/cargo-siblings.toml" fetch --locked \
-              --manifest-path "../$consumer/Cargo.toml"
-            cargo --config "../$consumer/ci/cargo-siblings.toml" metadata --locked --offline \
-              --manifest-path "../$consumer/Cargo.toml" --format-version 1 --filter-platform "$TARGET" |
+            manifest="$RUNNER_TEMP/consumers/$consumer/Cargo.toml"
+            cargo fetch --locked "${patches[@]}" --manifest-path "$manifest"
+            cargo metadata --locked --offline "${patches[@]}" --manifest-path "$manifest" \
+              --format-version 1 --filter-platform "$TARGET" |
               jq -e --arg root "$PWD" '
                 [.packages[] | select(.name == "critx-wire" or .name == "critx-protocol")] |
                 sort_by(.name) | select(map(.name) == ["critx-protocol", "critx-wire"]) |
@@ -355,6 +347,13 @@ jobs:
                   .manifest_path == ($root + "/crates/" + .name + "/Cargo.toml"))) |
                 map({id, version, manifest_path})' > "$results/$consumer-foundation.json"
           done
+      - name: Examine test populations, requirement import, and assurance case with CERT
+        if: ${{ success() && !cancelled() && runner.os == 'Linux' }}
+        working-directory: ${{ env.PRODUCT }}
+        run: |
+          results="$RUNNER_TEMP/examination"
+          regen_bin="$RUNNER_TEMP/tools/bin/regen"
+          cert_bin="$RUNNER_TEMP/tools/bin/critx-cert"
           for flag in --no-default-features --all-features; do
             python3 -B ci/cert_gate.py junit --cert "$cert_bin" --format json \
               --discovery "$RUNNER_TEMP/nextest-list$flag.json" \
