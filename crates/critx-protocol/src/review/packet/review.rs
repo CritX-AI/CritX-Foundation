@@ -1,9 +1,10 @@
 //! Review-set reduction for a bound packet. No reader is selected by payload bytes.
 use super::entries;
 use crate::review::{
-    Actor, ActorKind, Anchor, ArtifactSet, Code, Coverage, Error, Judgement, Limits, RecordRef,
-    Requirement, Requirements, Review, Target, Verdict, Waiver, WaiverClass,
-    check::check_published_remaining, closed_remarks, decode_remaining, reduction as kernel,
+    Action, Actor, ActorKind, Anchor, ArtifactSet, Code, Coverage, Error, Judgement, Limits,
+    RecordRef, Requirement, Requirements, Resolution, Review, Target, Verdict, Waiver, WaiverClass,
+    check::{check_published_remaining, closed_remarks_where},
+    decode_remaining, reduction as kernel,
 };
 use critx_wire::{
     kernel::{
@@ -665,15 +666,22 @@ impl PacketIndex<'_> {
         Ok(())
     }
 
-    fn head_target(&self, anchor: &Anchor) -> Option<HeadTarget> {
-        let name = self.paths.get(anchor.document.as_str())?;
+    fn head_revision(
+        &self,
+        path: &str,
+        revision: &crate::review::Bytes,
+    ) -> Option<(&str, usize, u32)> {
+        let &name = self.paths.get(path)?;
         let &(index, holder) = self.members.get(name)?;
         let o = self.packet.occurrences.get(index)?;
-        if o.bytes != Some(anchor.revision.byte_len)
-            || o.sha256.as_ref() != Some(&anchor.revision.sha256.to_artifact_digest())
-        {
-            return None;
-        }
+        (o.bytes == Some(revision.byte_len)
+            && o.sha256.as_ref() == Some(&revision.sha256.to_artifact_digest()))
+        .then_some((name, index, holder))
+    }
+
+    fn head_target(&self, anchor: &Anchor) -> Option<HeadTarget> {
+        let (name, index, holder) =
+            self.head_revision(anchor.document.as_str(), &anchor.revision)?;
         let element = match &anchor.target {
             Target::Element { id, .. } if id != name => self
                 .members
@@ -683,6 +691,49 @@ impl PacketIndex<'_> {
             _ => None,
         };
         Some(HeadTarget { holder, element })
+    }
+
+    fn closed_at_head<'r>(
+        &self,
+        inputs: &ReviewInputs<'_>,
+        actors: &BTreeMap<&str, &Actor>,
+        r: &Review,
+        coverage: &Coverage<'r>,
+    ) -> BTreeSet<&'r str> {
+        // A witnessed edit binds the review's subject, which may differ from
+        // the packet revision. The document path identifies the occurrence.
+        let landed: BTreeSet<_> = r
+            .edits
+            .iter()
+            .filter(|e| self.head_revision(e.document.as_str(), &e.after).is_some())
+            .map(|e| e.id.as_str())
+            .collect();
+        // Follow explicit endorsements only. A packet has no policy for
+        // inferring that independently authored remarks concern the same issue.
+        closed_remarks_where(
+            coverage,
+            |_, _| false,
+            |d| {
+                actors.get(d.actor.as_str()).is_some_and(|actor| {
+                    actor.kind == ActorKind::Person
+                        && inputs
+                            .pins
+                            .is_some_and(|p| p.holds(&actor.user, PrincipalClass::Person))
+                }) && match &d.action {
+                    Action::Apply { edit, .. }
+                    | Action::Resolve {
+                        support: Resolution::Edit(edit),
+                        ..
+                    } => landed.contains(edit.as_str()),
+                    Action::Reject { .. }
+                    | Action::Resolve {
+                        support: Resolution::Disposition(_),
+                        ..
+                    } => true,
+                    Action::Accept | Action::Defer { .. } => false,
+                }
+            },
+        )
     }
 
     #[expect(
@@ -779,9 +830,7 @@ impl PacketIndex<'_> {
                 .filter(|p| p.holds(&actor.user, class))
                 .map(|_| (actor, class))
         };
-        // Use checked resolutions only. A packet has no policy for inferring
-        // that two independently authored remarks concern the same issue.
-        let closed = closed_remarks(&c, |_, _| false);
+        let closed = self.closed_at_head(inputs, &actors, r, &c);
         for remark in &r.remarks {
             if !closed.contains(remark.id.as_str())
                 && !c.orphaned_remarks.contains_key(remark.id.as_str())
@@ -1264,8 +1313,12 @@ mod tests {
         ElementFinding,
         ElementSpan,
         OpenRemark,
+        RejectedRemark(ActorKind, &'static str),
+        EditedRemark,
         CleanSpan,
     }
+
+    const FIXED: &str = "second\n# Details\nfixed\n";
 
     #[derive(Default, Clone, Copy, PartialEq, Eq)]
     enum Coupling {
@@ -1313,6 +1366,25 @@ mod tests {
         }
     }
 
+    fn remark_disposition(
+        second: Second,
+        actors: &mut Vec<serde_json::Value>,
+    ) -> serde_json::Value {
+        let actor = if let Second::RejectedRemark(kind, user) = second {
+            actors.push(json!({"id":"closer","kind":kind,"user":user}));
+            "closer"
+        } else {
+            "person"
+        };
+        let action = if second == Second::EditedRemark {
+            json!({"resolve":{"reason":"Fixed.","support":{"edit":"fix"}}})
+        } else {
+            // Reject findings to isolate their judgement from the open-remark veto.
+            json!({"reject":{"reason":"The exception applies."}})
+        };
+        json!({"id":"decision","actor":actor,"remark":"issue","action":action})
+    }
+
     fn group_review(
         originals: &[crate::review::Bytes],
         inventory: &[u8],
@@ -1324,6 +1396,9 @@ mod tests {
         let mut judgements = Vec::new();
         let mut remarks = Vec::new();
         let mut dispositions = Vec::new();
+        let mut actors = vec![json!({"id":"person","kind":"person","user":"reviewer"})];
+        let mut baselines = Vec::new();
+        let mut edits = Vec::new();
         for (i, revision) in originals
             .iter()
             .take(if second == Second::Omitted { 1 } else { 2 })
@@ -1359,7 +1434,16 @@ mod tests {
                 ),
             };
             let anchor = json!({"document":path,"revision":revision,"target":target});
-            subjects.push(json!({"path":path, "original":revision}));
+            if i == 1 && second == Second::EditedRemark {
+                let after = crate::review::Bytes::of(Key::parse("fixed.txt")?, FIXED.as_bytes());
+                baselines.push(json!({"path":path,"original":revision}));
+                subjects.push(json!({"path":path,"original":after}));
+                edits.push(json!({"id":"fix","actor":"person","document":path,
+                    "before":revision,"after":after,
+                    "replacements":[{"target":target,"replacement":FIXED}]}));
+            } else {
+                subjects.push(json!({"path":path, "original":revision}));
+            }
             units.push(
                 json!({"id":unit,"subject":path,"anchor":anchor,"item_sha256":digest,
                 "criterion":"behavior","consequential":true}),
@@ -1375,9 +1459,10 @@ mod tests {
                 if second == Second::OpenRemark {
                     continue;
                 }
-                // Isolate the current finding from the separate open-remark veto.
-                dispositions.push(json!({"id":"decision","actor":"person","remark":"issue",
-                    "action":{"reject":{"reason":"The exception applies."}}}));
+                dispositions.push(remark_disposition(second, &mut actors));
+                if matches!(second, Second::RejectedRemark(..) | Second::EditedRemark) {
+                    continue;
+                }
                 ("finding", vec!["issue"])
             };
             judgements.push(json!({"origin":"run","unit":unit,"revision":revision,
@@ -1393,11 +1478,11 @@ mod tests {
             "profile":{"key":"profile.json","format":"critx.profile/1","byte_len":2,"sha256":sha256_hex(b"{}")},
             "scope":{"subjects":paths,"criteria":["behavior"]},"subjects":subjects,
             "units":units,"observations":observations,"judgements":judgements,"remarks":remarks,
-            "actors":[{"id":"person","kind":"person","user":"reviewer"}],
+            "actors":actors,
             "origins":[{"id":"run","actor":"person","run_id":"run","source":{
                 "key":"source.json","format":critx_wire::INVENTORY_FORMAT,"byte_len":inventory.len(),"sha256":sha256_hex(inventory)
             }}],
-            "baselines":[],"evidence":[],"waivers":[],"comments":[],"proposals":[],"dispositions":dispositions,"edits":[]
+            "baselines":baselines,"evidence":[],"waivers":[],"comments":[],"proposals":[],"dispositions":dispositions,"edits":edits
         }))?)
     }
 
@@ -1477,6 +1562,12 @@ mod tests {
             files.push(SealedArtifact { key, bytes });
         }
         let inventory = critx_wire::inventory_bytes(&originals, &limits)?;
+        if case.second == Second::EditedRemark {
+            files.push(SealedArtifact {
+                key: "fixed.txt",
+                bytes: FIXED.as_bytes(),
+            });
+        }
         let review = group_review(&originals, &inventory, case.second)?;
         let mut selected = occurrence("review", "review", "delivery", "review.json", &review);
         selected
@@ -1625,6 +1716,36 @@ mod tests {
             assert!(!review.complete);
             assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn head_remark_rejection_requires_a_pinned_person() -> TestResult<()> {
+        for (kind, user, complete) in [
+            (ActorKind::Person, "reviewer", true),
+            (ActorKind::Person, "unpinned", false),
+            (ActorKind::Agent, "reviewer", false),
+        ] {
+            let (review, covered) = grouped_packet(GroupCase {
+                second: Second::RejectedRemark(kind, user),
+                ..GroupCase::default()
+            })?;
+            assert!(review.advisory.is_empty());
+            assert_eq!(review.complete, complete, "{kind:?} {user}");
+            assert_eq!(covered.contains_key("c"), complete);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn head_remark_stays_open_until_the_witnessed_edit_lands() -> TestResult<()> {
+        let (review, covered) = grouped_packet(GroupCase {
+            second: Second::EditedRemark,
+            ..GroupCase::default()
+        })?;
+        assert!(review.advisory.is_empty());
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
         Ok(())
     }
 
