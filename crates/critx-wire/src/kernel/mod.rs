@@ -21,6 +21,7 @@ pub mod extension;
 pub mod incremental;
 pub mod keys;
 pub mod lexical;
+pub mod morphism;
 pub mod outcome;
 pub mod relation;
 pub mod vocabulary;
