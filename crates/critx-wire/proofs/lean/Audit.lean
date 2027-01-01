@@ -153,3 +153,10 @@ import WireRevision
 #print axioms WireRevision.Vocabulary.element_change_keeps_the_frame
 #print axioms WireRevision.Vocabulary.element_change_keeps_the_others
 #print axioms WireRevision.Vocabulary.frame_change_keeps_the_elements
+#print axioms WireRevision.Partition.accepted_scan_exact
+#print axioms WireRevision.Partition.no_unaccounted_change
+#print axioms WireRevision.Partition.grouped_units_disjoint_without_interactions
+#print axioms WireRevision.Partition.removed_dependency_invalidates
+#print axioms WireRevision.Partition.carried_question_sound
+#print axioms WireRevision.Morphism.range_morphism_sound
+#print axioms WireRevision.Morphism.nearest_breaks_floor_age_gate
