@@ -205,14 +205,14 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: ${{ env.PRODUCT }}
         run: |
-          cargo install --locked --version 0.22.0 cargo-deny
+          cargo install --locked --version "=0.22.0" cargo-deny
           cargo deny --locked check advisories bans licenses sources
       - name: Parser fuzz tests
         if: runner.os == 'Linux'
         working-directory: ${{ env.PRODUCT }}
         run: |
           rustup toolchain install nightly-2026-11-15 --profile minimal
-          cargo install --locked --version 0.13.1 cargo-fuzz
+          cargo install --locked --version "=0.13.1" cargo-fuzz
           bash fuzz/run.sh all 60 "$RUNNER_TEMP/fuzz-results"
       - name: Check fuzz scheduling, requirement tags and proof inputs
         id: trace
@@ -249,9 +249,9 @@ jobs:
           RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)
           export RUSTUP_TOOLCHAIN
           cd "$RUNNER_TEMP"
-          cargo install --locked --root "$RUNNER_TEMP/tools" critx-workflow --version 0.2.0 --bin critx-workflow
-          cargo install --locked --root "$RUNNER_TEMP/tools" regen-cli --version 2.2.0 --bin regen
-          cargo install --locked --root "$RUNNER_TEMP/tools" critx-cert --version 0.3.0 --features cli --bin critx-cert
+          cargo install --locked --root "$RUNNER_TEMP/tools" critx-workflow --version "=0.2.0" --bin critx-workflow
+          cargo install --locked --root "$RUNNER_TEMP/tools" regen-cli --version "=2.2.0" --bin regen
+          cargo install --locked --root "$RUNNER_TEMP/tools" critx-cert --version "=0.3.0" --features cli --bin critx-cert
           sha256sum tools/bin/{critx-workflow,regen,critx-cert} > examination/tools.sha256
       - name: Check the Guidelines lock and library and guide lint settings
         if: runner.os == 'Linux'
