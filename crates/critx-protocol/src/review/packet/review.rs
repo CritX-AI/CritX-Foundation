@@ -292,15 +292,9 @@ fn reduce(
         prior_profile.as_ref(),
     )?;
     let mut credit = Credit::default();
-    let mut unit_groups = Vec::new();
-    let (items, members) = review_items(
-        head,
-        &packet,
-        &table,
-        plan,
-        &mut credit.facts,
-        &mut unit_groups,
-    )?;
+    let mut groups = ReviewGroups::new();
+    let (items, members) =
+        review_items(head, &packet, &table, plan, &mut credit.facts, &mut groups)?;
     let paths: BTreeMap<_, _> = packet
         .occurrences
         .iter()
@@ -321,11 +315,11 @@ fn reduce(
         touched,
     };
     if plan.experimental.units {
-        index.check_groups(&unit_groups)?;
+        index.check_groups()?;
     }
     index.read_reviews(inputs, set, limits, &mut credit, covered.as_deref_mut())?;
     if plan.experimental.units {
-        index.cover_groups(&unit_groups, &mut credit, covered.as_deref_mut())?;
+        index.cover_groups(&groups, &mut credit, covered.as_deref_mut())?;
     }
     index.check_evidence(&mut credit.facts);
     index.finish(base.map(|(r, _)| r), credit, covered)
@@ -405,6 +399,7 @@ fn impact(
     table.impact(&ids).map_err(|_overflow| limit())
 }
 type Members<'a> = BTreeMap<&'a str, (usize, u32)>;
+type ReviewGroups<'a> = BTreeMap<(u32, &'a str), Vec<u32>>;
 #[expect(
     clippy::indexing_slicing,
     reason = "J-INTERFACE: The table supplies both item IDs and the rank vector."
@@ -415,12 +410,11 @@ fn review_items<'a>(
     table: &packet::Table<'_>,
     plan: &Plan,
     facts: &mut FactsView,
-    unit_groups: &mut Vec<(u32, u32)>,
+    groups: &mut ReviewGroups<'a>,
 ) -> Result<(Vec<kernel::Item>, Members<'a>), Error> {
     let limit = || Error::new(Code::Limit, Some(head.key.clone()), "/relations");
     let ranks = table.ranks(|r| matches!(r, RelationName::DerivesFrom | RelationName::Verifies));
     let mut items = Vec::new();
-    let mut groups = BTreeMap::new();
     let mut members = BTreeMap::new();
     for (i, o) in packet.occurrences.iter().enumerate() {
         for (name, (kind_name, kind, role)) in std::iter::once((
@@ -445,9 +439,7 @@ fn review_items<'a>(
                 .map_err(|_overflow| limit())?
                 .unwrap_or(UNCLASSIFIED);
             if plan.experimental.units {
-                // A group's first member supplies a distinct table number.
-                let group = *groups.entry((class, role)).or_insert(id);
-                unit_groups.push((id, group));
+                groups.entry((class, role)).or_default().push(id);
             }
             items.push(kernel::Item {
                 id,
@@ -874,17 +866,33 @@ impl PacketIndex<'_> {
         Ok(adj)
     }
 
-    fn check_groups(&self, unit_groups: &[(u32, u32)]) -> Result<(), Error> {
+    fn check_groups(&self) -> Result<(), Error> {
+        // Check each item as its own group. Sharing a class and role never
+        // permits two representatives to depend on the same support.
+        let independent: Vec<_> = self.items.iter().map(|item| (item.id, item.id)).collect();
         let mut touches = Vec::new();
-        // Traverse impact and support separately. Record a touch even on a
-        // repeated visit. A shared node either joins two groups (refusal)
-        // or its remaining paths have already been recorded for this group.
-        // Each direction therefore needs at most one expansion per node.
+        // Record repeated visits before pruning. On a shared node the second
+        // unit already conflicts, so each direction expands each node once.
         for reverse in [false, true] {
-            let adj = self.adjacency(reverse)?;
+            let mut adj = self.adjacency(reverse)?;
+            // Containment is mutual support for grouping only. The packet
+            // bounds these extra edges by two per declared element.
+            for o in &self.packet.occurrences {
+                let holder = self.table.id(&o.id).ok_or_else(|| self.invalid())?;
+                for e in &o.elements {
+                    let element = self.table.id(&e.id).ok_or_else(|| self.invalid())?;
+                    for (from, to) in [(holder, element), (element, holder)] {
+                        usize::try_from(from)
+                            .ok()
+                            .and_then(|i| adj.get_mut(i))
+                            .ok_or_else(|| self.invalid())?
+                            .push(to);
+                    }
+                }
+            }
             let mut expanded = vec![false; adj.len()];
             let mut stack = Vec::new();
-            for &(unit, _) in unit_groups {
+            for &(unit, _) in &independent {
                 stack.push(unit);
                 while let Some(support) = stack.pop() {
                     touches.push(SupportTouch { unit, support });
@@ -897,7 +905,7 @@ impl PacketIndex<'_> {
                 }
             }
         }
-        if !admit_grouped_units(unit_groups, &touches, &[]) {
+        if !admit_grouped_units(&independent, &touches, &[]) {
             let key = self
                 .packet
                 .plan
@@ -916,44 +924,50 @@ impl PacketIndex<'_> {
 
     fn cover_groups(
         &self,
-        unit_groups: &[(u32, u32)],
+        groups: &ReviewGroups<'_>,
         credit: &mut Credit,
         mut covered: Option<&mut Covered>,
     ) -> Result<(), Error> {
-        let mut blocked = BTreeSet::new();
-        let mut representatives = BTreeMap::new();
+        use kernel::Plan as _;
+        let view = PlanView { plan: self.plan };
         let clean = &mut credit.facts.reviewed_ok;
-        // Freeze the first direct, touched witness in packet order only
-        // after every selected review has contributed its findings.
-        for &(unit, group) in unit_groups {
-            if credit.concerns.contains(&unit) {
-                blocked.insert(group);
+        for (&(class, _), units) in groups {
+            if view.floor(class) || units.iter().any(|id| credit.concerns.contains(id)) {
+                continue;
             }
-            if clean.contains(&unit) && self.touched.binary_search(&unit).is_ok() {
-                representatives.entry(group).or_insert(unit);
-            }
-        }
-        for &(unit, group) in unit_groups {
-            let Some(&representative) = representatives.get(&group) else {
+            // Groups partition the population by class and role. Count direct
+            // clean reviews before adding any siblings to this family's group.
+            let direct = units.iter().copied().filter(|id| clean.contains(id));
+            let Some(representative) = direct
+                .clone()
+                .find(|id| self.touched.binary_search(id).is_ok())
+            else {
                 continue;
             };
-            if blocked.contains(&group) || clean.contains(&unit) {
+            if let Some(&family) = credit.facts.family.get(&representative)
+                && direct.count() < view.sample_min(family).max(1)
+            {
                 continue;
             }
-            let name = self.table.name(unit).ok_or_else(|| self.invalid())?;
-            let &(holder, _) = self.members.get(name).ok_or_else(|| self.invalid())?;
-            if !valid(self.examined, holder) {
-                continue;
+            for &unit in units {
+                if clean.contains(&unit) {
+                    continue;
+                }
+                let name = self.table.name(unit).ok_or_else(|| self.invalid())?;
+                let &(holder, _) = self.members.get(name).ok_or_else(|| self.invalid())?;
+                if !valid(self.examined, holder) {
+                    continue;
+                }
+                if let Some(rows) = covered.as_deref_mut() {
+                    let witness = self
+                        .table
+                        .name(representative)
+                        .and_then(|source| rows.get(source))
+                        .ok_or_else(|| self.invalid())?;
+                    rows.insert(name.to_owned(), witness.clone());
+                }
+                clean.insert(unit);
             }
-            if let Some(rows) = covered.as_deref_mut() {
-                let witness = self
-                    .table
-                    .name(representative)
-                    .and_then(|source| rows.get(source))
-                    .ok_or_else(|| self.invalid())?;
-                rows.insert(name.to_owned(), witness.clone());
-            }
-            clean.insert(unit);
         }
         Ok(())
     }
@@ -1151,10 +1165,64 @@ mod tests {
 
     type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
 
+    #[derive(Default, Clone, Copy, PartialEq, Eq)]
+    enum Second {
+        #[default]
+        Omitted,
+        Clean,
+        Finding,
+    }
+
+    #[derive(Default, Clone, Copy, PartialEq, Eq)]
+    enum Coupling {
+        #[default]
+        None,
+        Dependency,
+        Shared,
+        CrossRole,
+        Element,
+    }
+
+    #[derive(Default, Clone, Copy)]
+    struct GroupCase {
+        coupling: Coupling,
+        second: Second,
+        floor: bool,
+        sample_min: Option<u32>,
+    }
+
+    fn group_plan(case: GroupCase) -> TestResult<Vec<u8>> {
+        let sampled: Vec<_> = case
+            .sample_min
+            .into_iter()
+            .map(|min| json!({"family":"implementation","min":min}))
+            .collect();
+        Ok(serde_json::to_vec(&json!({
+            "format":packet::PLAN_FORMAT,"id":"plan","work_id":"work",
+            "classes":[{"class":"sources","kinds":["source"],"reviewed":true,"floor":case.floor,"admits":[]},
+                {"class":"other","kinds":["policy","review","record"],"reviewed":false}],
+            "rules":[],"disclosure":{"default":"public","minimum":[]},
+            "experimental":{"sampled":sampled,"units":true}
+        }))?)
+    }
+
+    fn relations(coupling: Coupling) -> serde_json::Value {
+        match coupling {
+            Coupling::Dependency => json!([
+                {"id":"b-a","carrier":"b","source":"b","relation":"depends_on","target":"a"}
+            ]),
+            Coupling::Shared | Coupling::CrossRole => json!([
+                {"id":"a-common","carrier":"a","source":"a","relation":"depends_on","target":"common"},
+                {"id":"c-common","carrier":"c","source":"c","relation":"depends_on","target":"common"}
+            ]),
+            Coupling::None | Coupling::Element => json!([]),
+        }
+    }
+
     fn group_review(
         originals: &[crate::review::Bytes],
         inventory: &[u8],
-        finding: bool,
+        second: Second,
     ) -> TestResult<Vec<u8>> {
         let mut subjects = Vec::new();
         let mut units = Vec::new();
@@ -1163,7 +1231,7 @@ mod tests {
         let mut remarks = Vec::new();
         for (i, revision) in originals
             .iter()
-            .take(if finding { 2 } else { 1 })
+            .take(if second == Second::Omitted { 1 } else { 2 })
             .enumerate()
         {
             let path = &revision.key;
@@ -1178,7 +1246,7 @@ mod tests {
             );
             observations.push(json!({"actor":"person","unit":unit,"revision":revision,
                 "view":"source","observed":"examined"}));
-            let (verdict, cites) = if i == 0 {
+            let (verdict, cites) = if i == 0 || second == Second::Clean {
                 ("clean", vec![])
             } else {
                 remarks.push(json!({"id":"issue","origin":"run","kind":"finding","severity":"blocking",
@@ -1206,10 +1274,10 @@ mod tests {
         }))?)
     }
 
-    fn grouped_packet(shared: bool, finding: bool) -> TestResult<(PacketReview, Covered)> {
+    fn grouped_packet(case: GroupCase) -> TestResult<(PacketReview, Covered)> {
         let limits = Limits::default();
         let sources = [
-            ("a", "a.txt", b"first".as_slice()),
+            ("a", "a.txt", br#"{"part":1}"#.as_slice()),
             ("b", "b.txt", b"second"),
             ("c", "c.txt", b"third"),
         ];
@@ -1223,30 +1291,34 @@ mod tests {
             })
         };
         for (name, key, bytes) in sources {
-            let role = if shared && name == "c" {
+            let role = if case.coupling == Coupling::CrossRole && name == "c" {
                 "interface"
             } else {
                 "implementation"
             };
             originals.push(crate::review::Bytes::of(Key::parse(key)?, bytes));
-            occurrences.push(occurrence(name, "source", role, key, bytes));
+            let mut source = occurrence(name, "source", role, key, bytes);
+            if case.coupling == Coupling::Element && name == "a" {
+                let (digests, frame) =
+                    packet::element_digests(&serde_json::from_slice(bytes)?, &[("part", "/part")])
+                        .map_err(|i| format!("invalid fixture element {i}"))?;
+                let sha = digests.first().ok_or("missing fixture element")?;
+                source["elements"] = json!([{"id":"part", "pointer":"/part",
+                                              "role":"interface", "sha256":sha}]);
+                source["frame_sha256"] = json!(frame);
+            }
+            occurrences.push(source);
             files.push(SealedArtifact { key, bytes });
         }
         let inventory = critx_wire::inventory_bytes(&originals, &limits)?;
-        let review = group_review(&originals, &inventory, finding)?;
+        let review = group_review(&originals, &inventory, case.second)?;
         let mut selected = occurrence("review", "review", "delivery", "review.json", &review);
         selected
             .as_object_mut()
             .ok_or("review object")?
             .insert("format".into(), json!(crate::review::FORMAT));
         occurrences.push(selected);
-        let plan = serde_json::to_vec(&json!({
-            "format":packet::PLAN_FORMAT,"id":"plan","work_id":"work",
-            "classes":[{"class":"sources","kinds":["source"],"reviewed":true,"floor":true,"admits":[]},
-                {"class":"other","kinds":["policy","review","record"],"reviewed":false}],
-            "rules":[],"disclosure":{"default":"public","minimum":[]},
-            "experimental":{"sampled":[],"units":true}
-        }))?;
+        let plan = group_plan(case)?;
         occurrences.push(occurrence(
             "plan",
             "policy",
@@ -1261,17 +1333,9 @@ mod tests {
             "common.txt",
             b"common",
         ));
-        let relations = if shared {
-            json!([
-                {"id":"a-common","carrier":"a","source":"a","relation":"depends_on","target":"common"},
-                {"id":"c-common","carrier":"c","source":"c","relation":"depends_on","target":"common"}
-            ])
-        } else {
-            json!([])
-        };
         let packet = serde_json::to_vec(&json!({
             "format":packet::PACKET_FORMAT,"id":"grouped","plan":"plan","roots":["a","b","c"],
-            "occurrences":occurrences,"relations":relations
+            "occurrences":occurrences,"relations":relations(case.coupling)
         }))?;
         let head = RecordRef {
             key: Key::parse("packet.json")?,
@@ -1310,7 +1374,7 @@ mod tests {
 
     #[test]
     fn disjoint_group_keeps_the_representative_review() -> TestResult<()> {
-        let (review, covered) = grouped_packet(false, false)?;
+        let (review, covered) = grouped_packet(GroupCase::default())?;
         assert!(review.advisory.is_empty());
         assert!(review.complete);
         assert!(review.waived.is_empty());
@@ -1324,20 +1388,64 @@ mod tests {
     }
 
     #[test]
-    fn different_roles_sharing_unreviewed_support_refuse() -> TestResult<()> {
-        let error = grouped_packet(true, false)
+    fn coupled_items_refuse_within_and_across_roles() -> TestResult<()> {
+        for coupling in [
+            Coupling::Dependency,
+            Coupling::Shared,
+            Coupling::CrossRole,
+            Coupling::Element,
+        ] {
+            let error = grouped_packet(GroupCase {
+                coupling,
+                ..GroupCase::default()
+            })
             .err()
             .ok_or("accepted shared support")?;
-        let refusal = error.downcast_ref::<Error>().ok_or("missing refusal")?;
-        assert_eq!(refusal.code, Code::InvalidRelationship);
-        assert_eq!(refusal.key.as_ref().map(Key::as_str), Some("plan.json"));
-        assert_eq!(refusal.pointer, "/experimental/units");
+            let refusal = error.downcast_ref::<Error>().ok_or("missing refusal")?;
+            assert_eq!(refusal.code, Code::InvalidRelationship);
+            assert_eq!(refusal.key.as_ref().map(Key::as_str), Some("plan.json"));
+            assert_eq!(refusal.pointer, "/experimental/units");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn floor_requires_each_siblings_own_review() -> TestResult<()> {
+        let (review, covered) = grouped_packet(GroupCase {
+            floor: true,
+            ..GroupCase::default()
+        })?;
+        assert!(review.advisory.is_empty());
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        Ok(())
+    }
+
+    #[test]
+    fn sampled_group_requires_distinct_direct_clean_reviews() -> TestResult<()> {
+        let run = |second| {
+            grouped_packet(GroupCase {
+                second,
+                sample_min: Some(2),
+                ..GroupCase::default()
+            })
+        };
+        let (review, covered) = run(Second::Omitted)?;
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        let (review, covered) = run(Second::Clean)?;
+        assert!(review.complete);
+        assert_eq!(covered.get("b").ok_or("missing direct review")?.unit, "u1");
+        assert_eq!(covered.get("c"), covered.get("a"));
         Ok(())
     }
 
     #[test]
     fn finding_blocks_coverage_even_for_an_unjudged_sibling() -> TestResult<()> {
-        let (review, covered) = grouped_packet(false, true)?;
+        let (review, covered) = grouped_packet(GroupCase {
+            second: Second::Finding,
+            ..GroupCase::default()
+        })?;
         assert!(review.advisory.is_empty());
         assert!(!review.complete);
         assert!(covered.contains_key("a"));
