@@ -76,7 +76,24 @@ Kani verified 12/12 Protocol harnesses and satisfied 40/40 covers. [`crates/crit
 
 Separate scenario tests cover flat [inventories](wire.md) under FND-01, [review](review.md) under FND-04 and [lifecycle decisions](lifecycle.md) under FND-05. The `inventory` fuzzer checks round trips, and the `lifecycle` fuzzer exercises record validation.
 
-The [assurance case](file-assurance-case.md) links Wire agreement to `G13` through `Sn22`. The Protocol receipt (`Sn58`) supports replay admission (`G22`) and decision rules (`G26`). The Wire replay receipt (`Sn59`) supports node charging (`G4`) and custody (`G13`). Composition links identify the property each check supplies to the next. Expand a unit’s evidence to inspect its sources, bounds and recorded results.
+The [assurance case](file-assurance-case.md) links Wire agreement to `G13` through `Sn22`. The Protocol receipt (`Sn58`) supports replay admission (`G22`) and decision rules (`G26`). The Wire replay receipt (`Sn59`) supports node charging (`G4`) and custody (`G13`).
+
+### Kani receipts by unit
+
+A satisfied cover establishes that at least one input in the harness domain reaches the specified condition. Each row counts the harnesses and covers in the cited receipt.
+
+| Unit | Receipt | Verified harnesses | Satisfied covers |
+| --- | --- | ---: | ---: |
+| `FM-PROT-01` Authority and replay | [Protocol](file-protocol-kani-results.md) | 3/3 | 8/8 |
+| `FM-PROT-02` Environment and outcomes | [Protocol](file-protocol-kani-results.md) | 1/1 | 3/3 |
+| `FM-PROT-03` Scaling and channel limits | [Protocol](file-protocol-kani-results.md) | 4/4 | 10/10 |
+| `FM-PROT-04` Timing, spans and graph impact | [Protocol](file-protocol-kani-results.md) | 4/4 | 19/19 |
+| `FM-WIRE-02` Node budget | [Wire replay](file-kani-replay-covers.md) | 1/1 | 3/3 |
+| `FM-WIRE-03` Custody | [Wire replay](file-kani-replay-covers.md) | 3/3 | 10/10 |
+
+### Source inventory and frozen Kani results
+
+The tables below list current harnesses and draw Kani selections, cover counts and verdicts exclusively from the [frozen Wire table](file-kani-tsv.md). Its 158 selections exclude Protocol, so Protocol rows show `Unreported`. The zero cover counts for `FM-WIRE-02` and `FM-WIRE-03` predate the replay witnesses. Composition links identify the property each check supplies to the next.
 
 ```regen-include
 formalizations
