@@ -675,6 +675,34 @@ mod tests {
     }
 
     #[test]
+    fn horizon_witness_round_trips_as_unsigned_nanoseconds() -> Test {
+        let gate = |max_timestamp_ns| ContractKernelSpec::QuantizedAgeGate {
+            max_timestamp_ns,
+            scale_ns_per_unit: 1,
+            quantization: critx_wire::kernel::morphism::Quantization::Floor,
+            max_age_units: 0,
+            refusal_mask: 0,
+            latches_fault: false,
+        };
+        let violation = check_morphism(&gate(u64::MAX), &gate(u64::MAX - 1))
+            .err()
+            .ok_or("accepted a narrower horizon")?;
+        let encoded = serde_json::to_value(violation)?;
+        assert_eq!(
+            encoded,
+            json!({
+                "violation": "timestamp_horizon_narrowed",
+                "witness_timestamp_ns": u64::MAX,
+            })
+        );
+        assert_eq!(
+            serde_json::from_value::<MorphismViolation>(encoded)?,
+            violation
+        );
+        Ok(())
+    }
+
+    #[test]
     fn question_identity_follows_the_proposition_and_policy() -> Test {
         let mut proposal = ReductionProposal::decode(ORIGINAL, &Limits::default())?;
         let q = proposal

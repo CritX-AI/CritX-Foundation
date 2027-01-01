@@ -39,9 +39,11 @@ pub enum ContractKernelSpec {
 pub enum MorphismViolation {
     KindMismatch,
     InvalidParameters,
-    /// For an age gate the witness carries the timestamp's unsigned bits.
     InputDomainNarrowed {
         witness_input: i64,
+    },
+    TimestampHorizonNarrowed {
+        witness_timestamp_ns: u64,
     },
     OutputGuaranteeWeakened {
         witness_output: i64,
@@ -173,7 +175,7 @@ pub fn check_morphism(
     use ContractKernelSpec::{QuantizedAgeGate, Range};
     use MorphismViolation::{
         AgeCeilingWeakened, InputDomainNarrowed, KindMismatch, MissingFaultLatch,
-        OutputGuaranteeWeakened, ScaleMismatch, UnexpectedRefusalCodes,
+        OutputGuaranteeWeakened, ScaleMismatch, TimestampHorizonNarrowed, UnexpectedRefusalCodes,
     };
     let (allowed, latch) = expected_by_consumer.guarantees()?;
     let (refusals, latches) = supplied_by_provider.guarantees()?;
@@ -225,8 +227,8 @@ pub fn check_morphism(
                 let first = horizon
                     .checked_add(1)
                     .ok_or(MorphismViolation::InvalidParameters)?;
-                return Err(InputDomainNarrowed {
-                    witness_input: first.cast_signed(),
+                return Err(TimestampHorizonNarrowed {
+                    witness_timestamp_ns: first,
                 });
             }
             if unit != scale {
