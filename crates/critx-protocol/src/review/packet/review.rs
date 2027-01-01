@@ -1444,9 +1444,13 @@ mod tests {
             } else {
                 "interface"
             };
-            source["elements"] = json!([{"id":"part", "pointer":"/part",
-                "kind":"source", "role":part_role, "sha256":sha}]);
-            source["frame_sha256"] = json!(frame);
+            let object = source.as_object_mut().ok_or("missing source object")?;
+            object.insert(
+                "elements".into(),
+                json!([{"id":"part", "pointer":"/part",
+                "kind":"source", "role":part_role, "sha256":sha}]),
+            );
+            object.insert("frame_sha256".into(), json!(frame));
         }
         Ok(source)
     }
