@@ -843,15 +843,8 @@ svg {
   }
 }
 
-.page-tools,
-.record-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
 .page-tools {
+  display: flex;
   margin-bottom: 1.25rem;
   font-size: 0.875rem;
 
@@ -861,29 +854,6 @@ svg {
     align-items: center;
     min-height: var(--target-min);
     font-weight: 500;
-  }
-
-  .icon-btn {
-    font-size: inherit;
-    color: var(--context-ink);
-
-    &:hover {
-      color: var(--link-hover);
-      background: var(--raised);
-    }
-  }
-}
-
-.record-tools .download {
-  border-color: var(--cobalt);
-  background: var(--cobalt);
-  color: var(--on-bright);
-  font-weight: 600;
-
-  &:hover {
-    border-color: var(--cobalt-hover);
-    background: var(--cobalt-hover);
-    color: var(--on-bright);
   }
 }
 
@@ -1835,14 +1805,8 @@ pre .tk-prompt {
 }
 
 @media (max-width: 30rem) {
-  .page-tools,
-  .record-tools {
+  .page-tools {
     font-size: 0.8125rem;
-  }
-
-  .page-tools .icon-btn {
-    gap: 0.375rem;
-    padding-inline: 0.5rem;
   }
 }
 

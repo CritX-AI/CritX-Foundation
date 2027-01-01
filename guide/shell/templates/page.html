@@ -20,20 +20,6 @@
   </svg>
   {{ label }}
 {% endmacro section %}
-{% macro tool_icon(key) %}
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    {%- if key == "download" %}
-      <path d="M10 2v10m-4-4 4 4 4-4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/>
-    {%- elif key == "path" %}
-      <circle cx="4" cy="4" r="2"/>
-      <circle cx="16" cy="16" r="2"/>
-      <path d="M6 4h8a3 3 0 0 1 0 6H6a3 3 0 0 0 0 6h8"/>
-    {%- elif key == "catalog" %}
-      <rect x="3" y="2.5" width="14" height="15" rx="1.5"/>
-      <path d="M6.5 6.5h.25m2.75 0h4m-7 3.5h.25m2.75 0h4m-7 3.5h.25m2.75 0h4"/>
-    {%- endif %}
-  </svg>
-{% endmacro tool_icon %}
 {%- set core = ["home", "assurance-driven-design"] -%}
 {%- set mechanisms = ["compare", "wire", "limits", "lifecycle", "review", "proof"] -%}
 {%- set records = ["verification-strategy", "assurance", "catalog"] -%}
@@ -222,20 +208,8 @@
     {% endif %}
 
     <main id="content" class="guide-main" tabindex="-1">
+      {% if page.data.assurance is defined and page.data.assurance | length > 0 %}
       <nav class="page-tools" aria-label="Page tools">
-        {% if page.data.source_url is defined and page.data.source_url %}
-        <a class="icon-btn" href="{{ page.data.source_url }}">{{ self::tool_icon(key="download") }}Source file</a>
-        {% endif %}
-        {% if page.data.source is defined and page.data.source %}
-        <a class="icon-btn" href="#regen-documentation-source-path">{{ self::tool_icon(key="path") }}Source path</a>
-        {% endif %}
-        {% if artifact %}
-        <span class="record-tools">
-          <a class="icon-btn" href="{{ site_root }}catalog/index.html">{{ self::tool_icon(key="catalog") }}All files</a>
-          <a class="icon-btn download" href="{{ site_root }}assets/source/originals/{{ translation_id }}.txt" download>{{ self::tool_icon(key="download") }}Download original</a>
-        </span>
-        {% endif %}
-        {% if page.data.assurance is defined and page.data.assurance | length > 0 %}
         <details class="doc-assurance-menu">
           <summary>Assurance</summary>
           <div class="doc-assurance-links">
@@ -245,8 +219,8 @@
             {% endfor %}
           </div>
         </details>
-        {% endif %}
       </nav>
+      {% endif %}
 
       <article class="guide-article" data-chapter="{{ translation_id }}">
         {{ page.data.body | safe }}
