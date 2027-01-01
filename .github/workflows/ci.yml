@@ -66,7 +66,16 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           echo "Server = https://archive.archlinux.org/repos/2026/11/08/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist
-          pacman -Sy --noconfirm --needed git jq clang compiler-rt python
+          for attempt in {1..6}; do
+            if pacman -Sy --disable-download-timeout --noconfirm --needed git jq clang compiler-rt python; then
+              break
+            fi
+            if (( attempt == 6 )); then
+              echo '::error::Failed to install Arch checkout tools after 6 attempts.'
+              exit 1
+            fi
+            sleep 15
+          done
           libc=$(getconf GNU_LIBC_VERSION)
           echo "::notice::$(uname -m) $libc"
           [[ $(uname -m) == x86_64 && $libc == 'glibc 2.44' ]] || { echo '::error::Expected x86_64 with glibc 2.44.'; exit 1; }
