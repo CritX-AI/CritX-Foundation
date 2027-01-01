@@ -259,15 +259,13 @@
     </main>
 
     <footer class="guide-footer">
-      {% set lic = navigation | filter(attribute="id", value="footer-notice-license") | first %}
-      {% set shn = navigation | filter(attribute="id", value="footer-notice-shell") | first %}
-      <p>CritX Foundation uses the <a href="{{ lic.path }}">Sustainable Use License 1.0</a>. Reading shell code uses the MIT License; CritX R1 browser icons follow the shell notice.</p>
-      <div class="footer-links">
-        <a href="{{ site_root }}index.html">Guide home</a>
-        <a href="{{ site_root }}agents/all.txt">Text inventory</a>
-        {% if page.data.source_url is defined and page.data.source_url %}<a href="{{ page.data.source_url }}">Source Markdown</a>{% endif %}
-        <a href="{{ shn.path }}"{% if translation_id == "footer-notice-shell" %} aria-current="page"{% endif %}>Shell notice</a>
-      </div>
+      <span>© 2027 Jan Toennemann</span>
+      <nav class="guide-footer-links" aria-label="License and notices">
+        {% set lic = navigation | filter(attribute="id", value="footer-notice-license") | first %}
+        {% set shn = navigation | filter(attribute="id", value="footer-notice-shell") | first %}
+        <a href="{{ lic.path }}"{% if lic.id == translation_id %} aria-current="page"{% endif %}>License (SUL-1.0)</a>
+        <a href="{{ shn.path }}"{% if shn.id == translation_id %} aria-current="page"{% endif %}>Notices</a>
+      </nav>
     </footer>
   </div>
 </body>
