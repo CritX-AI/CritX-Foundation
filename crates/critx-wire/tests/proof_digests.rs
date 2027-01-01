@@ -3,7 +3,7 @@ use critx_wire::{JsonLimits, Sha256Hex, parse_bounded_json, sha256_hex};
 use serde::Deserialize;
 use std::{collections::BTreeMap, error::Error, fs, path::Path};
 
-const REPLAY_SHA256: &str = "30a640a7c68e5ad1de5819ff8a0613a1e5ad4278ec2742d98c1e32249dc12ba6";
+const REPLAY_SHA256: &str = "86703d1b36a1af6a95f21cbe2d9a1342f9f485c7aabb5ab565c3551c8dfbd492";
 const BOUNDED: &str = "crates/critx-wire/src/bounded.rs";
 const CUSTODY: &str = "crates/critx-wire/src/kernel/custody.rs";
 

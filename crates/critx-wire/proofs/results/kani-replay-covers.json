@@ -18,7 +18,7 @@
     "swap_mib": 0
   },
   "workspace": "crates/critx-wire/proofs/primitives/wire-root",
-  "replay_inputs_sha256": "30a640a7c68e5ad1de5819ff8a0613a1e5ad4278ec2742d98c1e32249dc12ba6",
+  "replay_inputs_sha256": "86703d1b36a1af6a95f21cbe2d9a1342f9f485c7aabb5ab565c3551c8dfbd492",
   "inputs": {
     "crates/critx-wire/src/bounded.rs": "595bdc352baf0221b6d61ada9f562d90f7697b11514cd21a3cecd8c86e384111",
     "crates/critx-wire/src/kernel/custody.rs": "ebf9b991193111c8ffb16cd554e3519055fa928f7efbd6cacf051c38e0b41045"
