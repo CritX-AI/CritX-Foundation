@@ -254,8 +254,10 @@ fn field(name: &str) -> bool {
 }
 
 impl ProposalOwnerQuestion {
-    /// Bind the domain proposition and policy across changes to delivery
-    /// evidence. Check evidence freshness separately before carrying a review.
+    /// Check statement-level continuity across deliveries. The digest binds
+    /// the question ID, stated proposition, behavior, guarantee, risk, goals
+    /// and policy digest. Check the original bytes and contracts separately
+    /// with [`objective_obligation_sha256`] before carrying a review.
     ///
     /// # Errors
     /// The canonical question exceeds the proposal budget or cannot be encoded.
@@ -272,6 +274,39 @@ impl ProposalOwnerQuestion {
         check_size(&identity, MAX_REDUCTION_PROPOSAL_BYTES, BYTE_LIMIT)?;
         Ok(sha256_hex(&canonical_json_bytes(&identity)?))
     }
+}
+
+/// Bind an independently selected obligation to its goals, original bytes,
+/// directional contract pairs and policy digest. Goals sort by case and goal,
+/// originals by (key, byte length, digest). Contract pairs retain caller order.
+/// Proposal wording and proposal-local identifiers do not enter this digest.
+///
+/// # Errors
+/// The input exceeds the proposal byte budget or cannot be encoded.
+pub fn objective_obligation_sha256(
+    goals: &[QualifiedGoalRef],
+    bound_originals: &[Bytes],
+    contracts: &[(ContractKernelSpec, ContractKernelSpec)],
+    policy_lock: &Bytes,
+) -> P<Sha256Hex> {
+    const DOMAIN: &str = "critx.objective-obligation/1";
+    let policy = &policy_lock.sha256;
+    // Charge the full bindings before allocating the shorter tuple projection.
+    check_size(
+        &(DOMAIN, goals, bound_originals, contracts, policy),
+        MAX_REDUCTION_PROPOSAL_BYTES,
+        BYTE_LIMIT,
+    )?;
+    let mut goals: Vec<_> = goals.iter().collect();
+    goals.sort_unstable();
+    let mut originals: Vec<_> = bound_originals
+        .iter()
+        .map(|b| (&b.key, b.byte_len, &b.sha256))
+        .collect();
+    originals.sort_unstable();
+    Ok(sha256_hex(&canonical_json_bytes(&(
+        DOMAIN, goals, originals, contracts, policy,
+    ))?))
 }
 
 impl ReductionProposal {
@@ -723,6 +758,66 @@ mod tests {
         q.proposition = original;
         lock.sha256 = sha256_hex(b"other policy");
         assert_ne!(q.question_sha256(lock)?, digest);
+        Ok(())
+    }
+
+    #[test]
+    fn objective_identity_follows_the_bound_obligation() -> Test {
+        let mut proposal = ReductionProposal::decode(ORIGINAL, &Limits::default())?;
+        let mut originals = proposal.all_bindings()?;
+        let q = proposal
+            .owner_questions
+            .first_mut()
+            .ok_or("missing question")?;
+        let import = proposal.morphisms.first_mut().ok_or("missing import")?;
+        let mut policy = proposal.guidelines_lock;
+        let digest = |q: &ProposalOwnerQuestion,
+                      originals: &[Bytes],
+                      import: &ProposalContractMorphism,
+                      policy: &Bytes| {
+            objective_obligation_sha256(
+                &q.goals,
+                originals,
+                &[(import.expected, import.supplied)],
+                policy,
+            )
+        };
+        let initial = digest(q, &originals, import, &policy)?;
+        q.id.push('2');
+        q.proposition.push('!');
+        q.residual_risk.push('!');
+        import.id.push('2');
+        q.goals.reverse();
+        originals.reverse();
+        assert_eq!(digest(q, &originals, import, &policy)?, initial);
+        for i in 0..originals.len() {
+            let mut changed = originals.clone();
+            changed.get_mut(i).ok_or("missing original")?.sha256 = sha256_hex(b"changed");
+            assert_ne!(digest(q, &changed, import, &policy)?, initial);
+        }
+        let mut changed = originals.clone();
+        changed.first_mut().ok_or("missing original")?.byte_len += 1;
+        assert_ne!(digest(q, &changed, import, &policy)?, initial);
+        let mut changed = originals.clone();
+        changed.first_mut().ok_or("missing original")?.key = Key::parse("other")?;
+        assert_ne!(digest(q, &changed, import, &policy)?, initial);
+        let mut changed = import.clone();
+        let ContractKernelSpec::QuantizedAgeGate { max_age_units, .. } = &mut changed.supplied
+        else {
+            return Err("missing age gate".into());
+        };
+        *max_age_units += 1;
+        assert_ne!(digest(q, &originals, &changed, &policy)?, initial);
+        let mut changed = q.clone();
+        changed
+            .goals
+            .first_mut()
+            .ok_or("missing goal")?
+            .goal_id
+            .push('2');
+        assert_ne!(digest(&changed, &originals, import, &policy)?, initial);
+        policy.sha256 = sha256_hex(b"other policy");
+        assert_ne!(digest(q, &originals, import, &policy)?, initial);
         Ok(())
     }
 
