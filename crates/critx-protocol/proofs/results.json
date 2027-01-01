@@ -29,7 +29,7 @@
     "crates/critx-protocol/src/equivalence.rs": "57118923a9c50199cef727261a45f29b0e19546a38c61858e89dd6034853e12c",
     "crates/critx-protocol/src/evidence.rs": "4497993beaf29c0f8c2c7b1a448f358cc18a00b6184756216b7b5fbf0e01905f",
     "crates/critx-protocol/src/formal.rs": "a11f50278c0fda63e0cdc1eea9218dd4afa3d4ac3fcc9349068ed2cc835d3237",
-    "crates/critx-protocol/src/lib.rs": "cc9e6e218624535bb14c7dc2dc3b0c58fc1c629fbae246a296bab244e70b2681",
+    "crates/critx-protocol/src/lib.rs": "b7b367ff60d8393ce3117ffa79d224264527be8aca7d76012c8a0ca9f736330f",
     "crates/critx-protocol/src/measurement.rs": "5cddf79d5f0ae61942677ff115a78820b0f767fc2bbe07e4de2b35e011a1cecc",
     "crates/critx-protocol/src/repo_graph.rs": "4c4749cda033fd8834be19aa4210915f6cacf657418300fdf40b5ce2e45812a9",
     "crates/critx-protocol/src/repo_graph/resolve.rs": "e57a0041b13a137e05f4678b97e4cb5a34a868dfdcc1e5b33f07abe08c22b691",
@@ -41,7 +41,7 @@
       "harness": "formal::proofs::no_self_authorization",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.061030924,
+      "seconds": 0.05761346,
       "unwind": 4,
       "covers_satisfied": 3,
       "covers_total": 3
@@ -50,7 +50,7 @@
       "harness": "formal::proofs::environment_order_and_failure_priority",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.13868071,
+      "seconds": 0.13516417,
       "unwind": 1,
       "covers_satisfied": 3,
       "covers_total": 3
@@ -59,7 +59,7 @@
       "harness": "formal::proofs::decimal_scales",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.44744352,
+      "seconds": 0.5157591,
       "unwind": 11,
       "covers_satisfied": 2,
       "covers_total": 2
@@ -68,7 +68,7 @@
       "harness": "formal::proofs::integer_scaling_step",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 1.7434576,
+      "seconds": 1.8216406,
       "unwind": 2,
       "covers_satisfied": 3,
       "covers_total": 3
@@ -77,7 +77,7 @@
       "harness": "formal::proofs::integer_scaling_composition",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 8.392542,
+      "seconds": 8.888561,
       "unwind": 11,
       "covers_satisfied": 2,
       "covers_total": 2
@@ -86,7 +86,7 @@
       "harness": "formal::proofs::inclusive_channel_limits",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.13582334,
+      "seconds": 0.12349146,
       "unwind": 1,
       "covers_satisfied": 3,
       "covers_total": 3
@@ -95,7 +95,7 @@
       "harness": "formal::proofs::parity_and_timing",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.7028388,
+      "seconds": 0.59029007,
       "unwind": 1,
       "covers_satisfied": 7,
       "covers_total": 7
@@ -104,7 +104,7 @@
       "harness": "formal::span_admission",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.33817294,
+      "seconds": 0.2980336,
       "unwind": 1,
       "covers_satisfied": 4,
       "covers_total": 4
@@ -113,7 +113,7 @@
       "harness": "formal::annotation_precedence_and_count",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.11997312,
+      "seconds": 0.1046691,
       "unwind": 1,
       "covers_satisfied": 4,
       "covers_total": 4
@@ -122,7 +122,7 @@
       "harness": "formal::graph_closure_and_authority",
       "source": "crates/critx-protocol/src/formal.rs",
       "result": "verified",
-      "seconds": 0.09450687,
+      "seconds": 0.08472843,
       "unwind": 1,
       "covers_satisfied": 4,
       "covers_total": 4
@@ -131,7 +131,7 @@
       "harness": "verification::proofs::pass_requires_every_observation",
       "source": "crates/critx-protocol/src/verification.rs",
       "result": "verified",
-      "seconds": 0.057674687,
+      "seconds": 0.05018557,
       "unwind": 1,
       "covers_satisfied": 3,
       "covers_total": 3
@@ -140,7 +140,7 @@
       "harness": "verification::proofs::missing_unwinding_or_axiom_check_blocks_pass",
       "source": "crates/critx-protocol/src/verification.rs",
       "result": "verified",
-      "seconds": 0.032472093,
+      "seconds": 0.032571796,
       "unwind": 1,
       "covers_satisfied": 2,
       "covers_total": 2
