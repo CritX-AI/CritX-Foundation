@@ -23,6 +23,7 @@ pub mod keys;
 pub mod lexical;
 pub mod morphism;
 pub mod outcome;
+pub mod partition;
 pub mod relation;
 pub mod vocabulary;
 
