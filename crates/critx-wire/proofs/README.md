@@ -8,13 +8,17 @@ Lean checked [153 named theorems and 82 examples](results/lean.tsv). Rust agreed
 
 ## Source bindings
 
-The [frozen manifest](results/inputs.sha256) identifies the inputs to the recorded Wire Kani and Lean proof runs. The Kani and job tables give its SHA-256 in `inputs_sha256` (`ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff`). Each Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs.
+The [frozen manifest](results/inputs.sha256) identifies the inputs to the 158 Wire Kani selections and the Lean proof run. The Kani and job tables give its SHA-256 in `inputs_sha256` (`ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff`). Each frozen Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs.
 
-The [agreement table](results/agreement.tsv) identifies [`replay-inputs.sha256`](replay-inputs.sha256) in `inputs_sha256` and the generated comparison stream in `stream_sha256`. The replay covers the Lean 4.33.0 build and Rust comparison.
+The frozen Wire Kani run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof.
 
-The frozen Wire Kani run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof. The `kani::cover!` witnesses added to [`custody.rs`](../src/kernel/custody.rs) and [`bounded.rs`](../src/bounded.rs) in the replay inputs have no recorded Kani receipt in 0.4.0.
+The [agreement table](results/agreement.tsv) identifies [`replay-inputs.sha256`](replay-inputs.sha256) in `inputs_sha256` and the generated comparison stream in `stream_sha256`. These inputs identify the Lean 4.33.0 rebuild and Rust comparison.
 
-The manifests list the same paths. These 21 files differ by SHA-256.
+On the replay inputs, Kani 0.68.0 verified 4/4 harnesses in [`wire-root`](primitives/wire-root/Cargo.toml) and satisfied 13/13 covers. [`results/kani-replay-covers.json`](results/kani-replay-covers.json) records 3 witnesses for one node-budget transition in [`bounded.rs`](../src/bounded.rs) and 10 for admission, profile narrowing and baseline ceilings in [`custody.rs`](../src/kernel/custody.rs). The [digest test](../tests/proof_digests.rs) checks the replay manifest, both source digests and each harness's witness descriptions.
+
+The [Protocol receipt](../../critx-protocol/proofs/results.json) binds its own inputs. Kani verified 12/12 decision and replay harnesses and satisfied 40/40 covers.
+
+The two Wire manifests list the same paths. These 21 files differ by SHA-256.
 
 | Directory | Changed files |
 | --- | --- |
