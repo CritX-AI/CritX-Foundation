@@ -1,0 +1,691 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "critx.reduction-proposal/1",
+  "$comment": "The reader also checks byte budgets, duplicate keys, lexical integers, strict order, reference consistency, exact interval cover and support interactions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "revision",
+    "policy_version",
+    "guidelines_lock",
+    "candidate_assurance_set",
+    "repositories",
+    "occurrences",
+    "segments",
+    "events",
+    "units",
+    "interactions",
+    "witnesses",
+    "morphisms",
+    "owner_questions",
+    "authority_boundary"
+  ],
+  "properties": {
+    "format": {
+      "const": "critx.reduction-proposal/1"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "revision": {
+      "$ref": "#/$defs/u64",
+      "minimum": 1
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^(?!0\\.)(?!1\\.[012]\\.)(?!1\\.3\\.0-)[1-9][0-9]*\\.(?:0|[1-9][0-9]*)\\.(?:0|[1-9][0-9]*)(?:-(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\\+[0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*)?$",
+      "maxLength": 4096
+    },
+    "guidelines_lock": {
+      "$ref": "#/$defs/bytes"
+    },
+    "base_assurance_set": {
+      "$ref": "#/$defs/record",
+      "properties": {
+        "format": {
+          "const": "critx.assurance-set/1"
+        }
+      }
+    },
+    "candidate_assurance_set": {
+      "$ref": "#/$defs/record",
+      "properties": {
+        "format": {
+          "const": "critx.assurance-set/1"
+        }
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/repository"
+      }
+    },
+    "occurrences": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/occurrence"
+      }
+    },
+    "segments": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/segment"
+      }
+    },
+    "events": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "units": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/unit"
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/interaction"
+      }
+    },
+    "witnesses": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/witness"
+      }
+    },
+    "morphisms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/morphism"
+      }
+    },
+    "owner_questions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    },
+    "producer_summary": {
+      "$ref": "#/$defs/text"
+    },
+    "authority_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "domain_acceptance",
+        "release_authorized"
+      ],
+      "properties": {
+        "domain_acceptance": {
+          "const": false
+        },
+        "release_authorized": {
+          "const": false
+        }
+      }
+    }
+  },
+  "$defs": {
+    "u64": {
+      "maximum": 18446744073709551615,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "key": {
+      "pattern": "^(?![A-Za-z]:)(?!.*(?:^|/)\\.{1,2}(?:/|$))[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128}(?:/[^/\\\\\\u0000-\\u001f\\u007f-\\u009f]{1,128})*$",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64
+    },
+    "bytes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "byte_len",
+        "sha256"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "byte_len": {
+          "$ref": "#/$defs/u64"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "byte_len",
+        "sha256",
+        "format"
+      ],
+      "properties": {
+        "key": {
+          "$ref": "#/$defs/key"
+        },
+        "byte_len": {
+          "$ref": "#/$defs/u64"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "format": {
+          "minLength": 1,
+          "pattern": "^(?!.*[\\s\\u0000-\\u001f\\u007f-\\u009f])(?:critx\\.(?:native-test\\.lab-enrollment/1|[a-z][a-z0-9]*(?:-[a-z0-9]+)*/[1-9][0-9]*)|(?!critx\\.).+)$",
+          "type": "string",
+          "maxLength": 4096
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^(?!\\s)(?!.*\\s$)[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "i64": {
+      "type": "integer",
+      "minimum": -9223372036854775808,
+      "maximum": 9223372036854775807
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repo_id",
+        "base_inventory",
+        "candidate_inventory"
+      ],
+      "properties": {
+        "repo_id": {
+          "$ref": "#/$defs/id"
+        },
+        "base_inventory": {
+          "$ref": "#/$defs/record",
+          "properties": {
+            "format": {
+              "const": "critx.inventory/1"
+            }
+          }
+        },
+        "candidate_inventory": {
+          "$ref": "#/$defs/record",
+          "properties": {
+            "format": {
+              "const": "critx.inventory/1"
+            }
+          }
+        },
+        "base_repo_graph": {
+          "$ref": "#/$defs/record",
+          "properties": {
+            "format": {
+              "const": "critx.repo-graph/2"
+            }
+          }
+        },
+        "candidate_repo_graph": {
+          "$ref": "#/$defs/record",
+          "properties": {
+            "format": {
+              "const": "critx.repo-graph/2"
+            }
+          }
+        },
+        "candidate_overlay": {
+          "$ref": "#/$defs/record",
+          "properties": {
+            "format": {
+              "const": "critx.repo-graph-overlay/1"
+            }
+          }
+        },
+        "add_bundle": {
+          "$ref": "#/$defs/record",
+          "properties": {
+            "format": {
+              "const": "critx.add-bundle/2"
+            }
+          }
+        }
+      }
+    },
+    "occurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "repo_id",
+        "side",
+        "original"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "repo_id": {
+          "$ref": "#/$defs/id"
+        },
+        "side": {
+          "enum": [
+            "base",
+            "candidate"
+          ]
+        },
+        "original": {
+          "$ref": "#/$defs/bytes"
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occurrence_id",
+        "lo",
+        "hi",
+        "unit_id"
+      ],
+      "properties": {
+        "occurrence_id": {
+          "$ref": "#/$defs/id"
+        },
+        "lo": {
+          "$ref": "#/$defs/u64"
+        },
+        "hi": {
+          "$ref": "#/$defs/u64",
+          "minimum": 1
+        },
+        "unit_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "repo_id",
+        "kind",
+        "subject",
+        "unit_id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "repo_id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "file_added",
+            "file_removed",
+            "empty_file_added",
+            "empty_file_removed",
+            "graph_edge_added",
+            "graph_edge_removed",
+            "goal_changed",
+            "away_goal_changed"
+          ]
+        },
+        "subject": {
+          "$ref": "#/$defs/key"
+        },
+        "detail": {
+          "$ref": "#/$defs/text"
+        },
+        "unit_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "group_id",
+        "stratum",
+        "summary",
+        "touches"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "stratum": {
+          "enum": [
+            "exact_copy",
+            "generated",
+            "representation",
+            "internal_behavior",
+            "dependency",
+            "contract",
+            "requirement",
+            "assurance"
+          ]
+        },
+        "summary": {
+          "$ref": "#/$defs/text"
+        },
+        "touches": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "interaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "left_group_id",
+        "right_group_id",
+        "shared_support",
+        "question_id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "left_group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "right_group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "shared_support": {
+          "$ref": "#/$defs/text"
+        },
+        "question_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "witness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "unit_id",
+        "facet",
+        "rule",
+        "inputs",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "unit_id": {
+          "$ref": "#/$defs/id"
+        },
+        "facet": {
+          "$ref": "#/$defs/text"
+        },
+        "rule": {
+          "enum": [
+            "exact_carry",
+            "regen_preservation",
+            "instrumentation_equivalence",
+            "target_measurement",
+            "dependency_policy",
+            "internal_refinement"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/bytes"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        },
+        "note": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "goal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "goal_id"
+      ],
+      "properties": {
+        "case_id": {
+          "$ref": "#/$defs/id"
+        },
+        "goal_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "contract": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "min_input",
+            "max_input",
+            "min_output",
+            "max_output",
+            "refusal_mask",
+            "latches_fault"
+          ],
+          "properties": {
+            "kind": {
+              "const": "range"
+            },
+            "min_input": {
+              "$ref": "#/$defs/i64"
+            },
+            "max_input": {
+              "$ref": "#/$defs/i64"
+            },
+            "min_output": {
+              "$ref": "#/$defs/i64"
+            },
+            "max_output": {
+              "$ref": "#/$defs/i64"
+            },
+            "refusal_mask": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "latches_fault": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "max_timestamp_ns",
+            "scale_ns_per_unit",
+            "quantization",
+            "max_age_units",
+            "refusal_mask",
+            "latches_fault"
+          ],
+          "properties": {
+            "kind": {
+              "const": "quantized_age_gate"
+            },
+            "max_timestamp_ns": {
+              "$ref": "#/$defs/u64"
+            },
+            "scale_ns_per_unit": {
+              "$ref": "#/$defs/u64",
+              "minimum": 1
+            },
+            "quantization": {
+              "enum": [
+                "floor",
+                "nearest",
+                "ceil"
+              ]
+            },
+            "max_age_units": {
+              "$ref": "#/$defs/u64"
+            },
+            "refusal_mask": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "latches_fault": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "morphism": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "consumer",
+        "provider",
+        "expected",
+        "supplied",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "consumer": {
+          "$ref": "#/$defs/goal"
+        },
+        "provider": {
+          "$ref": "#/$defs/goal"
+        },
+        "expected": {
+          "$ref": "#/$defs/contract"
+        },
+        "supplied": {
+          "$ref": "#/$defs/contract"
+        },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "proposition",
+        "changed_behavior",
+        "required_guarantee",
+        "counterexample",
+        "residual_risk",
+        "goals",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "proposition": {
+          "$ref": "#/$defs/text"
+        },
+        "changed_behavior": {
+          "$ref": "#/$defs/text"
+        },
+        "required_guarantee": {
+          "$ref": "#/$defs/text"
+        },
+        "counterexample": {
+          "$ref": "#/$defs/text"
+        },
+        "residual_risk": {
+          "$ref": "#/$defs/text"
+        },
+        "goals": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/goal"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/bytes"
+          }
+        },
+        "prior_question_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

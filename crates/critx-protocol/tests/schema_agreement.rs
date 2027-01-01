@@ -8,6 +8,7 @@ use critx_protocol::{
     contracts,
     equivalence::{INSTRUMENTATION_EQUIVALENCE_FORMAT, InstrumentationEquivalence},
     measurement::{TARGET_MEASUREMENT_FORMAT, TargetMeasurement},
+    reduction_proposal::ReductionProposal,
     repo_brief::RepoBrief,
     repo_graph::{GraphOverlay, RepoGraph},
     verification::VerificationRecipe,
@@ -34,6 +35,7 @@ fn accepts(format: &Format, input: &[u8]) -> bool {
         "critx-native/2" => {
             ProofReceipt::decode_native(input, &l, w::ReleaseBinding::Independent, &[]).is_ok()
         }
+        ReductionProposal::FORMAT => ReductionProposal::decode(input, &l).is_ok(),
         AddBundle::FORMAT => AddBundle::decode(input, &l).is_ok(),
         RepoGraph::FORMAT => RepoGraph::decode(input, &l).is_ok(),
         GraphOverlay::FORMAT => GraphOverlay::decode(input, &l).is_ok(),
@@ -77,6 +79,11 @@ fn missing_native_header_field_has_no_byte_location() -> Result<(), Box<dyn std:
 }
 
 const SCHEMA_FIXTURES: &[(&str, &[u8], &str)] = &[
+    (
+        ReductionProposal::FORMAT,
+        fixture!("reduction-proposal"),
+        "/units/0/stratum",
+    ),
     (AddBundle::FORMAT, fixture!("add-bundle"), "/gates/0/status"),
     (RepoGraph::FORMAT, fixture!("repo-graph"), "/nodes/0/kind"),
     (
@@ -183,7 +190,7 @@ fn sampled_schema_boundaries_and_decoder_only_rules() -> Result<(), Box<dyn std:
         .map(|f| (f.id.to_owned(), f.schema_sha256.clone()))
         .collect();
     assert_eq!(registered, digests);
-    assert_eq!(registered.len(), 30);
+    assert_eq!(registered.len(), 31);
     assert_eq!(critx_protocol::formats().count(), registered.len());
     assert_eq!(
         registered.len(),
@@ -279,6 +286,14 @@ fn check_string_tokens(
         "critx-native/2" => &["/format"],
         ProofReceipt::FORMAT => &["/disposition"],
         AddBundle::FORMAT => &["/gates/0/status"],
+        ReductionProposal::FORMAT => &[
+            "/occurrences/0/side",
+            "/units/0/stratum",
+            "/events/0/kind",
+            "/witnesses/0/rule",
+            "/morphisms/0/expected/kind",
+            "/morphisms/0/supplied/quantization",
+        ],
         RepoGraph::FORMAT => {
             control["complete"] = json!(false);
             control["unresolved"] = json!([{"source_id":"module","reason":"dynamic"}]);
@@ -583,6 +598,7 @@ fn wire_profile_reservations_and_protocol_registration_are_distinct() {
         if matches!(
             id,
             AddBundle::FORMAT
+                | ReductionProposal::FORMAT
                 | RepoGraph::FORMAT
                 | GraphOverlay::FORMAT
                 | RepoBrief::FORMAT
