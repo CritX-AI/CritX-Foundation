@@ -65,11 +65,11 @@
         },
         {
           "path": "crates/critx-protocol/tests/proof_digests.rs",
-          "sha256": "sha256:9f241cf9d14f75877789666b9f2dcc4c3db11953e5a9c0670f859f465ccbef75"
+          "sha256": "sha256:d9051dfe481bdc3127bb021f6a8b51d5972f285cd2734e49efdab382c16600c8"
         },
         {
           "path": "crates/critx-wire/tests/proof_digests.rs",
-          "sha256": "sha256:b6a896fd60140fb1ee09957330bfdfb68c4ed3807c446af7bc40148a8c6b43fe"
+          "sha256": "sha256:d7f09364a50480beedebfccb1c5d00d74cf9c8a0d9f488207b69932c5997ab21"
         }
       ]
     },

@@ -13,11 +13,11 @@ struct Receipt {
     workspace: String,
     replay_inputs_sha256: Sha256Hex,
     inputs: BTreeMap<String, Sha256Hex>,
-    harnesses: [Harness; 4],
+    harnesses: [HarnessResult; 4],
 }
 
 #[derive(Deserialize)]
-struct Harness {
+struct HarnessResult {
     harness: String,
     source: String,
     result: String,

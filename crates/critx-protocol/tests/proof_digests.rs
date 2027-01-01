@@ -28,11 +28,11 @@ const INPUTS: &[&str] = &[
 struct Receipt {
     verifier: String,
     inputs: BTreeMap<String, Sha256Hex>,
-    harnesses: [Harness; 12],
+    harnesses: [HarnessResult; 12],
 }
 
 #[derive(Deserialize)]
-struct Harness {
+struct HarnessResult {
     harness: String,
     source: String,
     result: String,
