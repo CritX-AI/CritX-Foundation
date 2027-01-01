@@ -159,4 +159,5 @@ import WireRevision
 #print axioms WireRevision.Partition.removed_dependency_invalidates
 #print axioms WireRevision.Partition.carried_question_sound
 #print axioms WireRevision.Morphism.range_morphism_sound
+#print axioms WireRevision.Morphism.quantized_age_morphism_sound
 #print axioms WireRevision.Morphism.nearest_breaks_floor_age_gate
