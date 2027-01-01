@@ -1,6 +1,6 @@
 # Foundation assurance case
 
-Revision 21 of [assurance-case.json](file-assurance-case.md) links 58 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
+Revision 22 of [assurance-case.json](file-assurance-case.md) links 58 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
 
 ## Scope and authority boundaries
 
