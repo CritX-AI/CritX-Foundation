@@ -61,6 +61,9 @@ impl FileRecord {
     }
 
     pub fn name(&self) -> &str {
+        if self.path.ends_with("/tests/proof_digests.rs") {
+            return self.path.trim_start_matches("crates/");
+        }
         // Distinguish the kernel, packet and proof crates' mod.rs and lib.rs pages.
         if self.group == FORMAL && self.path.ends_with(".rs") {
             return self
@@ -304,6 +307,13 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
                         .to_ascii_lowercase()
                 }
                 (CASE, "src/lib.rs") => "protocol-lib-rs".to_owned(),
+                (CASE, "proofs/results.json") => "protocol-kani-results".to_owned(),
+                (CASE, "tests/proof_digests.rs") => {
+                    format!(
+                        "{}-proof-digests-rs",
+                        dir.trim_start_matches("crates/critx-")
+                    )
+                }
                 (CASE, "lean/Conformance.lean") => "conformance-lean".to_owned(),
                 (CASE, "agreement/src/main.rs") => "agreement-rs".to_owned(),
                 (CASE, file) if file.ends_with(".sha256") => format!("{stem}-sha256"),
@@ -391,11 +401,16 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
         "",
         "assurance-case.json crates/critx-wire/src/artifacts.rs crates/critx-wire/src/inventory.rs crates/critx-protocol/src/codec.rs crates/critx-wire/src/native.rs crates/critx-wire/src/bounded.rs crates/critx-wire/schemas/trust-pins.schema.json crates/critx-protocol/tests/check_contracts.rs crates/critx-protocol/src/checks/records.rs fixtures/consumer/src/lib.rs crates/critx-protocol/tests/review.rs crates/critx-protocol/tests/lifecycle.rs crates/critx-protocol/tests/review_route.rs crates/critx-wire/proofs/results/kani-wire-ascii-proved.json crates/critx-wire/proofs/results/agreement.tsv docs/requirements.md ci/check_trace.py",
     )?;
-    group(CASE, "crates/critx-wire", "src/json.rs")?;
+    group(
+        CASE,
+        "crates/critx-wire",
+        "src/json.rs tests/proof_digests.rs",
+    )?;
     group(
         CASE,
         "crates/critx-wire/proofs",
-        "results/inputs.sha256 replay-inputs.sha256 lean/Conformance.lean agreement/src/main.rs",
+        "results/inputs.sha256 replay-inputs.sha256 results/kani-replay-covers.json \
+         lean/Conformance.lean agreement/src/main.rs",
     )?;
     group(
         CASE,
@@ -405,7 +420,7 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
          schemas/repo-graph.schema.json schemas/repo-graph-overlay.schema.json schemas/repo-brief.schema.json \
          tests/repository.rs tests/repository_bounds.rs \
          src/verification.rs schemas/verification-recipe.schema.json tests/verification_recipe.rs \
-         src/evidence.rs src/formal.rs tests/formal_agreement.rs \
+         src/evidence.rs src/formal.rs proofs/results.json tests/proof_digests.rs tests/formal_agreement.rs \
          src/lib.rs src/contracts.rs src/validate.rs tests/schema_agreement.rs tests/golden/schemas.json \
          schemas/policy.schema.json schemas/test-discovery.schema.json \
          schemas/assurance-case.schema.json schemas/assurance-set.schema.json schemas/examination.schema.json \

@@ -1,6 +1,6 @@
 # Foundation assurance case
 
-Revision 20 of [assurance-case.json](file-assurance-case.md) links 56 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
+Revision 21 of [assurance-case.json](file-assurance-case.md) links 58 solutions to design, test and proof records. Each evidence path resolves to an original with the recorded SHA-256 digest. Use [All files](catalog.md) to inspect the originals and their citations.
 
 ## Scope and authority boundaries
 
@@ -8,7 +8,7 @@ Workflow and CERT share readers. The examiner independently selects the inventor
 
 The Wire Kani receipt (`Sn21`) covers ASCII references through 257 bytes with the label `"field"` on the [frozen inputs](file-inputs-sha256.md). The [agreement results](file-agreement.md) (`Sn22`) cover the [replay inputs](file-replay-inputs-sha256.md). The [Rust driver](file-agreement-rs.md) checks each kind's count and the SHA-256 of all 1,982,450 rows from the [Lean generator](file-conformance-lean.md). For closure results it compares the checked count, table indices and IDs, or the refusal class. Two occurrences with the same ID occupy different indices.
 
-The case binds the Protocol harnesses and finite tables as design evidence. Target qualification, domain acceptance and publication remain separate decisions (`C3`).
+The case binds two Kani receipts as observed execution. The [Protocol receipt](file-protocol-kani-results.md) (`Sn58`) covers the decision and replay harnesses. The [Wire replay receipt](file-kani-replay-covers.md) (`Sn59`) covers node charging and custody on the replay inputs. The Protocol finite tables remain design evidence. Target qualification, domain acceptance and publication remain separate decisions (`C3`).
 
 ## Identify the governing schema
 

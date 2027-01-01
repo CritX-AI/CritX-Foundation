@@ -55,7 +55,7 @@ $$
 | --- | --- |
 | Lean 4.33.0 | Proofs establish properties under the model hypotheses. The [Lean table](file-lean-tsv.md) lists 153 named theorems with their axioms and 82 examples. |
 | Differential conformance | The [Rust driver](file-agreement-rs.md) matched the [Lean generator](file-conformance-lean.md) on [1,982,450 cases across 30 kinds](file-agreement.md), including refusals. It checks each count and the digest of the ordered stream. |
-| Kani 0.68.0 | Bit-exact model checking covers arithmetic, decisions and unwinding within harness bounds. The [158 Wire selections](file-kani-tsv.md) use 96 harnesses, including 62 shared by [`kani`](file-wire-kani.md) and the full `wire-root` graph. Protocol defines 12 decision harnesses. |
+| Kani 0.68.0 | Bit-exact model checking covers arithmetic, decisions and unwinding within harness bounds. The [158 frozen Wire selections](file-kani-tsv.md) use 96 harnesses, including 62 shared by [`kani`](file-wire-kani.md) and the full `wire-root` graph. Separate runs check four Wire harnesses on the replay inputs and all 12 Protocol harnesses. |
 | Finite tables and reader tests | Four [Protocol tables](file-formal-agreement-rs.md) compare decisions with independent expectations over every selected combination. Packet regressions under `nextest` check adapters. Five `cargo-fuzz` targets exercise readers and round trips. |
 
 Let $D$ be the comparison domain, $L$ the Lean rule and $P$ a property of the compared result. When both rules use the same representation, agreement transfers that property to the Rust result for each compared input. The comparison establishes no equality outside $D$.
@@ -66,7 +66,9 @@ $$
 
 Kernel closure only covers the edges the adapter supplied. If a reader omits a dependency, the kernel can accept a closed set that omits its target. Packet tests exercise missing reachable bodies, withheld regions and manifest accounting at that boundary.
 
-The [frozen inputs](file-inputs-sha256.md) identify the recorded Wire proofs. Only 25 primitive selections report satisfied covers, 72 in total. The [replay inputs](file-replay-inputs-sha256.md) bind the agreement run and include later custody and node-budget witnesses without recorded Kani results. The [Protocol sources](proof.md) describe the checks. Execution evidence comes from Kani and test receipts for the selected revision.
+The [frozen inputs](file-inputs-sha256.md) identify the Wire Kani and Lean proof tables. In the frozen Kani run, 25 primitive selections report 72 satisfied covers. The [replay inputs](file-replay-inputs-sha256.md) bind the Rust–Lean comparison and four Kani reruns in `wire-root`. Kani verified 4/4 harnesses and satisfied 13/13 covers on those inputs. [`crates/critx-wire/proofs/results/kani-replay-covers.json`](file-kani-replay-covers.md) records 3 node-budget witnesses and 10 custody witnesses.
+
+Kani verified 12/12 Protocol harnesses and satisfied 40/40 covers. [`crates/critx-protocol/proofs/results.json`](file-protocol-kani-results.md) binds the decision and replay sources to each verdict and unwind bound. The [proof guide](proof.md) describes the quantified inputs. The [Protocol](file-protocol-proof-digests-rs.md) and [Wire](file-wire-proof-digests-rs.md) digest tests compare the recorded inputs, harness names and cover counts with the checkout.
 
 ## Formalization units
 
@@ -74,7 +76,7 @@ The [frozen inputs](file-inputs-sha256.md) identify the recorded Wire proofs. On
 
 Separate scenario tests cover flat [inventories](wire.md) under FND-01, [review](review.md) under FND-04 and [lifecycle decisions](lifecycle.md) under FND-05. The `inventory` fuzzer checks round trips, and the `lifecycle` fuzzer exercises record validation.
 
-The [assurance case](file-assurance-case.md) links Wire agreement to `G13` through `Sn22` and Protocol decisions to `G26` through the harness and table sources. Composition links identify the property each check supplies to the next. Expand a unit’s evidence to inspect its sources, bounds and recorded results.
+The [assurance case](file-assurance-case.md) links Wire agreement to `G13` through `Sn22`. The Protocol receipt (`Sn58`) supports replay admission (`G22`) and decision rules (`G26`). The Wire replay receipt (`Sn59`) supports node charging (`G4`) and custody (`G13`). Composition links identify the property each check supplies to the next. Expand a unit’s evidence to inspect its sources, bounds and recorded results.
 
 ```regen-include
 formalizations

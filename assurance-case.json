@@ -6,8 +6,8 @@
     "subject": "Original bindings, bounded decoders, shared schemas, repository evidence and lifecycle decisions in critx-wire and critx-protocol",
     "root_goal": "G1",
     "revision": {
-      "number": 20,
-      "predecessor_sha256": "sha256:4a877abad64ab812bd716d6ee2b911a5faba040d8f40f582117d627ea46763dd"
+      "number": 21,
+      "predecessor_sha256": "sha256:847b9055e4787ccc4ce920c209871be9c579a7bd17ca79bdeff2b3fefd8bab16"
     },
     "modules": []
   },
@@ -42,7 +42,7 @@
     {
       "id": "C3",
       "kind": "context",
-      "statement": "The Wire Kani receipt covers the inputs in the frozen results/inputs.sha256. Lean–Rust agreement covers the enumerated inputs and compared outputs under replay-inputs.sha256. Protocol evidence describes 12 Kani harnesses with 40 cover sites and 4 finite comparisons. Protocol execution and downstream qualification require separate evidence. Target qualification, domain acceptance and AoU-5 publication are separate decisions.",
+      "statement": "The frozen Wire Kani and Lean runs use results/inputs.sha256. The four Wire Kani reruns and the Rust–Lean comparison use replay-inputs.sha256. Agreement covers the enumerated inputs and compared outputs. The digest tests check the Protocol Kani run and the four Wire reruns against their respective inputs. The four Protocol finite tables remain design evidence. Target qualification, domain acceptance and AoU-5 publication remain separate decisions.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false,
@@ -62,6 +62,14 @@
         {
           "path": "crates/critx-wire/proofs/agreement/src/main.rs",
           "sha256": "sha256:1c5a1db8dda41c624e58ae0b6f645b849c388f6830eda1038e21900bc0ac73ef"
+        },
+        {
+          "path": "crates/critx-protocol/tests/proof_digests.rs",
+          "sha256": "sha256:9f241cf9d14f75877789666b9f2dcc4c3db11953e5a9c0670f859f465ccbef75"
+        },
+        {
+          "path": "crates/critx-wire/tests/proof_digests.rs",
+          "sha256": "sha256:b6a896fd60140fb1ee09957330bfdfb68c4ed3807c446af7bc40148a8c6b43fe"
         }
       ]
     },
@@ -667,7 +675,7 @@
       "id": "G13",
       "kind": "goal",
       "claim_kind": "design_goal",
-      "statement": "Kani checked ASCII reference validation through 257 bytes with label \"field\". Rust matched Lean on the pinned comparison stream. Closure results preserve the checked count and each table index and ID, or the refusal class.",
+      "statement": "Kani checked ASCII reference validation through 257 bytes with label \"field\" on the frozen inputs. On the replay inputs, Kani checked one node-budget transition and custody for zero to eight artifacts. Rust matched Lean on the pinned comparison stream. Closure results preserve the checked count and each table index and ID, or the refusal class.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
@@ -1159,6 +1167,38 @@
       "undeveloped": false,
       "uninstantiated": false,
       "defeated": true
+    },
+    {
+      "id": "Sn58",
+      "kind": "solution",
+      "statement": "Kani 0.68.0 verified 12/12 Protocol harnesses and satisfied 40/40 covers. The ten decision harnesses account for 35 covers. The two replay harnesses account for five, including a missing unwinding check and a missing axiom check.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-protocol/proofs/results.json",
+        "sha256": "sha256:46c95ae3788680b86cae7c175c3dd9f5aa01426655d6d07212b8a19a30dc159c",
+        "kind": "formal",
+        "dimension": "observed_execution",
+        "class": "technical_check",
+        "property": "Authority, measurement, timing, repository and replay decisions satisfy the assertions over the supplied observations and recorded unwind bounds."
+      }
+    },
+    {
+      "id": "Sn59",
+      "kind": "solution",
+      "statement": "Kani 0.68.0 verified 4/4 wire-root harnesses on replay-inputs.sha256 and satisfied 13/13 covers. Three witnesses exercise node charging and refusal. Ten exercise custody admission, overflow, profile narrowing and the baseline ceilings.",
+      "status": "supported",
+      "undeveloped": false,
+      "uninstantiated": false,
+      "evidence": {
+        "path": "crates/critx-wire/proofs/results/kani-replay-covers.json",
+        "sha256": "sha256:d3d756131c3b6e122788a24605687d5b4a20c37768b535a18d2b5230f5806058",
+        "kind": "formal",
+        "dimension": "observed_execution",
+        "class": "technical_check",
+        "property": "One node transition charges only an admitted node. Custody checks all four ceilings for zero to eight artifacts and a request can only narrow the operator profile."
+      }
     }
   ],
   "links": [
@@ -1797,6 +1837,30 @@
       "kind": "supported_by",
       "from": "G4",
       "to": "Sn37"
+    },
+    {
+      "id": "L-108",
+      "kind": "supported_by",
+      "from": "G22",
+      "to": "Sn58"
+    },
+    {
+      "id": "L-109",
+      "kind": "supported_by",
+      "from": "G26",
+      "to": "Sn58"
+    },
+    {
+      "id": "L-110",
+      "kind": "supported_by",
+      "from": "G4",
+      "to": "Sn59"
+    },
+    {
+      "id": "L-111",
+      "kind": "supported_by",
+      "from": "G13",
+      "to": "Sn59"
     }
   ],
   "authority_boundary": {
