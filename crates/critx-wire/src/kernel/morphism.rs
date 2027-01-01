@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
 #[serde(rename_all = "snake_case")]
 pub enum Quantization {
     Floor,
@@ -265,6 +266,75 @@ pub fn check_morphism(
 mod proofs {
     use super::*;
 
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn timestamp_conversion_checks_rounding() {
+        use Quantization::{Ceil, Floor, Nearest};
+
+        // Check the refusal boundary at full width for every scale.
+        let (ns, scale): (u64, u64) = kani::any();
+        let floor = convert_timestamp(ns, scale, Floor);
+        let nearest = convert_timestamp(ns, scale, Nearest);
+        let ceil = convert_timestamp(ns, scale, Ceil);
+        assert!(floor.is_some() == (scale != 0));
+        assert!(nearest.is_some() == (scale != 0 && ns <= u64::MAX - scale / 2));
+        assert!(ceil.is_some() == (scale != 0 && ns <= u64::MAX - (scale - 1)));
+        // Compare all defined endpoints at the scales in the gate proof.
+        if scale <= 4 {
+            if let (Some(a), Some(b)) = (floor, nearest) {
+                assert!(a <= b);
+            }
+            if let (Some(b), Some(c)) = (nearest, ceil) {
+                assert!(b <= c);
+            }
+        }
+        kani::cover!(scale == 0 && floor.is_none(), "zero scale refused");
+        kani::cover!(nearest.is_some() && ceil.is_none(), "only ceil overflows");
+    }
+
+    /// Symbolic timestamp pair and both contracts, including separate scales,
+    /// horizons, ceiling limits, rounding, refusal masks and fault latches.
+    #[kani::proof]
+    #[kani::unwind(3)]
+    fn quantized_age_morphism_is_sound() {
+        let (max_ns, horizon, cap, cur) = kani::any::<(u8, u8, u8, u8)>();
+        kani::assume(cap <= cur && cur <= max_ns && max_ns <= 16 && horizon <= 16);
+        let (scale, unit, age, limit) = kani::any::<(u8, u8, u8, u8)>();
+        kani::assume(scale >= 1 && scale <= 4 && unit >= 1 && unit <= 4);
+        kani::assume(age <= 3 && limit <= 3);
+        let (allowed, refused, latch, latches) = kani::any::<(u32, u32, bool, bool)>();
+        let (required, supplied) = kani::any::<(Quantization, Quantization)>();
+        let gate = |h: u8, s: u8, q, a: u8, mask, fault| ContractKernelSpec::QuantizedAgeGate {
+            max_timestamp_ns: h.into(),
+            scale_ns_per_unit: s.into(),
+            quantization: q,
+            max_age_units: a.into(),
+            refusal_mask: mask,
+            latches_fault: fault,
+        };
+        let consumer = gate(max_ns, scale, required, age, allowed, latch);
+        let provider = gate(horizon, unit, supplied, limit, refused, latches);
+        if check_morphism(&consumer, &provider).is_ok() {
+            assert!(max_ns <= horizon && scale == unit && limit <= age);
+            assert!(refused & !allowed == 0 && (!latch || latches));
+            let elapsed = |s: u8, q| {
+                let tick = |t: u8| convert_timestamp(t.into(), s.into(), q).unwrap();
+                tick(cur) - tick(cap)
+            };
+            if elapsed(unit, supplied) <= u64::from(limit) {
+                assert!(elapsed(scale, required) <= u64::from(age));
+                kani::cover!(
+                    limit < age && required != supplied && cap < cur,
+                    "stricter provider"
+                );
+                kani::cover!(
+                    limit == age && required != supplied && cap < cur,
+                    "equal ceilings"
+                );
+            }
+        }
+    }
+
     /// Arbitrary signed intervals, refusal bits and latch obligations.
     #[kani::proof]
     #[kani::unwind(3)]
@@ -323,6 +393,127 @@ mod proofs {
             })
         ));
         kani::cover!(mismatch.is_err(), "nearest admits an excessive floor age");
+    }
+}
+
+#[cfg(test)]
+mod conformance {
+    use super::*;
+    use Quantization::{Ceil, Floor, Nearest};
+
+    // Enumerate accepted pairs using quotient and remainder. This avoids
+    // both the bias formula and the kernel's constructed counterexample.
+    fn gate(horizon: u64, scale: u64, mode: Quantization, limit: u64) -> ContractKernelSpec {
+        ContractKernelSpec::QuantizedAgeGate {
+            max_timestamp_ns: horizon,
+            scale_ns_per_unit: scale,
+            quantization: mode,
+            max_age_units: limit,
+            refusal_mask: 0,
+            latches_fault: false,
+        }
+    }
+
+    fn accepts(gate: ContractKernelSpec, cap: u64, cur: u64) -> bool {
+        let ContractKernelSpec::QuantizedAgeGate {
+            scale_ns_per_unit: scale,
+            quantization,
+            max_age_units,
+            ..
+        } = gate
+        else {
+            return false;
+        };
+        let tick = |n: u64| {
+            let remainder = n % scale;
+            n / scale
+                + u64::from(match quantization {
+                    Floor => false,
+                    Nearest => remainder * 2 >= scale,
+                    Ceil => remainder != 0,
+                })
+        };
+        tick(cur) - tick(cap) <= max_age_units
+    }
+
+    #[test]
+    fn age_gates_agree_with_exhaustive_timestamp_pairs() {
+        let mut gates = Vec::new();
+        for horizon in 0..=6 {
+            for scale in 0..=4 {
+                for mode in [Floor, Nearest, Ceil] {
+                    for limit in 0..=3 {
+                        gates.push((horizon, scale, limit, gate(horizon, scale, mode, limit)));
+                    }
+                }
+            }
+        }
+        for &(max_ns, scale, age, consumer) in &gates {
+            for &(horizon, unit, limit, provider) in &gates {
+                let expected = scale != 0
+                    && scale == unit
+                    && max_ns <= horizon
+                    && limit <= age
+                    && (0..=max_ns).all(|cur| {
+                        (0..=cur)
+                            .all(|cap| !accepts(provider, cap, cur) || accepts(consumer, cap, cur))
+                    });
+                assert_eq!(
+                    check_morphism(&consumer, &provider).is_ok(),
+                    expected,
+                    "{consumer:?} {provider:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn ranges_agree_with_finite_input_and_output_sets() {
+        let mut ranges = Vec::new();
+        for lo in -1..=1 {
+            for hi in -1..=1 {
+                ranges.push((lo, hi));
+            }
+        }
+        let mut contracts = Vec::new();
+        for &(min_input, max_input) in &ranges {
+            for &(min_output, max_output) in &ranges {
+                for refusal_mask in 0..=1 {
+                    for latches_fault in [false, true] {
+                        let spec = ContractKernelSpec::Range {
+                            min_input,
+                            max_input,
+                            min_output,
+                            max_output,
+                            refusal_mask,
+                            latches_fault,
+                        };
+                        contracts.push((
+                            spec,
+                            min_input..=max_input,
+                            min_output..=max_output,
+                            refusal_mask,
+                            latches_fault,
+                        ));
+                    }
+                }
+            }
+        }
+        for (consumer, calls, required, mask, latch) in &contracts {
+            for (provider, domain, outputs, refused, latches) in &contracts {
+                let expected = !calls.is_empty()
+                    && !outputs.is_empty()
+                    && calls.clone().all(|n| domain.contains(&n))
+                    && outputs.clone().all(|n| required.contains(&n))
+                    && refused & mask == *refused
+                    && (!latch || *latches);
+                assert_eq!(
+                    check_morphism(consumer, provider).is_ok(),
+                    expected,
+                    "{consumer:?} {provider:?}"
+                );
+            }
+        }
     }
 }
 
