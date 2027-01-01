@@ -1,9 +1,9 @@
 //! Review-set reduction for a bound packet. No reader is selected by payload bytes.
 use super::entries;
 use crate::review::{
-    Actor, ActorKind, ArtifactSet, Code, Coverage, Error, Judgement, Limits, RecordRef,
+    Actor, ActorKind, Anchor, ArtifactSet, Code, Coverage, Error, Judgement, Limits, RecordRef,
     Requirement, Requirements, Review, Target, Verdict, Waiver, WaiverClass,
-    check::check_published_remaining, decode_remaining, reduction as kernel,
+    check::check_published_remaining, closed_remarks, decode_remaining, reduction as kernel,
 };
 use critx_wire::{
     kernel::{
@@ -35,6 +35,26 @@ impl CoveringReview {
             &self.unit,
             &self.user,
         )
+    }
+
+    fn record(rows: &mut Covered, item: &str, binding: &RecordRef, j: &Judgement, actor: &Actor) {
+        let order = (
+            &binding.key,
+            &binding.sha256,
+            j.unit.as_str(),
+            actor.user.as_str(),
+        );
+        if rows.get(item).is_none_or(|old| order < old.order()) {
+            rows.insert(
+                item.into(),
+                Self {
+                    review: binding.clone(),
+                    user: actor.user.clone(),
+                    unit: j.unit.clone(),
+                    revision: j.revision.clone(),
+                },
+            );
+        }
     }
 }
 /// The exact selected review and the statement used to leave this item out.
@@ -247,10 +267,17 @@ struct Credit {
     facts: FactsView,
     sources: BTreeMap<(u32, u8), WaiverSource>,
     concerns: BTreeSet<u32>,
+    flagged_files: BTreeSet<u32>,
     advisory: BTreeSet<String>,
+}
+#[derive(Clone, Copy)]
+struct HeadTarget {
+    holder: u32,
+    element: Option<u32>,
 }
 struct ReviewUnits<'a> {
     req: Requirements,
+    head_targets: BTreeMap<&'a str, HeadTarget>,
     targets: BTreeMap<&'a str, u32>,
     waiver_targets: BTreeMap<&'a str, u32>,
 }
@@ -462,6 +489,15 @@ fn review_items<'a>(
     Ok((items, members))
 }
 impl Credit {
+    fn flag(&mut self, target: HeadTarget) {
+        self.concerns.insert(target.holder);
+        if let Some(id) = target.element {
+            self.concerns.insert(id);
+        } else {
+            self.flagged_files.insert(target.holder);
+        }
+    }
+
     fn record_waivers(
         &mut self,
         inputs: &ReviewInputs<'_>,
@@ -599,9 +635,27 @@ impl PacketIndex<'_> {
                 covered.as_deref_mut(),
             )?;
         }
+        self.apply_concerns(credit)
+    }
+
+    fn apply_concerns(&self, credit: &mut Credit) -> Result<(), Error> {
         let Credit {
             facts, concerns, ..
         } = credit;
+        // Packet elements have JSON pointers and canonical digests, but no
+        // source byte ranges. Without an explicit element target, every
+        // element of a flagged file can overlap. Expand each holder once.
+        for o in &self.packet.occurrences {
+            if !o.elements.is_empty()
+                && credit
+                    .flagged_files
+                    .contains(&self.table.id(&o.id).ok_or_else(|| self.invalid())?)
+            {
+                for e in &o.elements {
+                    concerns.insert(self.table.id(&e.id).ok_or_else(|| self.invalid())?);
+                }
+            }
+        }
         facts.justified.retain(|(id, _)| !concerns.contains(id));
         for id in concerns.iter() {
             facts.reviewed_ok.remove(id);
@@ -610,15 +664,44 @@ impl PacketIndex<'_> {
 
         Ok(())
     }
+
+    fn head_target(&self, anchor: &Anchor) -> Option<HeadTarget> {
+        let name = self.paths.get(anchor.document.as_str())?;
+        let &(index, holder) = self.members.get(name)?;
+        let o = self.packet.occurrences.get(index)?;
+        if o.bytes != Some(anchor.revision.byte_len)
+            || o.sha256.as_ref() != Some(&anchor.revision.sha256.to_artifact_digest())
+        {
+            return None;
+        }
+        let element = match &anchor.target {
+            Target::Element { id, .. } if id != name => self
+                .members
+                .get(id.as_str())
+                .filter(|(i, _)| *i == index)
+                .map(|&(_, id)| id),
+            _ => None,
+        };
+        Some(HeadTarget { holder, element })
+    }
+
     #[expect(
         clippy::indexing_slicing,
         reason = "J-INTERFACE: The member index and classification use IDs from this packet."
     )]
     fn review_units<'r>(&self, r: &'r Review, name: &str) -> ReviewUnits<'r> {
         let mut req = Requirements::default();
+        let mut head_targets = BTreeMap::new();
         let mut targets = BTreeMap::new();
         let mut waiver_targets = BTreeMap::new();
         for u in &r.units {
+            // Verify a head fragment against its own bytes. Only exact item
+            // digests below can earn direct credit or justify a waiver.
+            let head = self.head_target(&u.anchor);
+            if let Some(target) = head {
+                head_targets.insert(u.id.as_str(), target);
+                req.units.push(Requirement::from(u.clone()));
+            }
             let item = if let Target::Element { id, .. } = &u.anchor.target {
                 id.as_str()
             } else if let Some(&name) = self.paths.get(u.subject.as_str()) {
@@ -649,7 +732,7 @@ impl PacketIndex<'_> {
             };
             let current = matches(self.packet);
             let credit = previous.map_or(current, matches);
-            if credit || current {
+            if credit && head.is_none() {
                 req.units.push(Requirement::from(u.clone()));
             }
             if credit {
@@ -662,6 +745,7 @@ impl PacketIndex<'_> {
 
         ReviewUnits {
             req,
+            head_targets,
             targets,
             waiver_targets,
         }
@@ -679,48 +763,60 @@ impl PacketIndex<'_> {
         credit: &mut Credit,
         mut covered: Option<&mut Covered>,
     ) -> Result<(), Error> {
-        let (
-            r,
-            c,
-            ReviewUnits {
-                targets,
-                waiver_targets,
-                ..
-            },
-        ) = review;
+        let (r, c, units) = review;
         let plan = self.plan;
         let actors: BTreeMap<_, _> = r.actors.iter().map(|a| (a.id.as_str(), a)).collect();
         let origins: BTreeMap<_, _> = r.origins.iter().map(|o| (o.id.as_str(), o)).collect();
-        credit.record_waivers(inputs, name, binding, &actors, &waiver_targets, c.waived);
-        let Credit {
-            facts,
-            sources,
-            concerns,
-            advisory,
-        } = credit;
-        for ((unit, origin), j) in c.current {
+        let pinned = |origin: &str| {
             let actor = actors[origins[origin].actor.as_str()];
             let class = if actor.kind == ActorKind::Person {
                 PrincipalClass::Person
             } else {
                 PrincipalClass::Tool
             };
-            if !inputs.pins.is_some_and(|p| p.holds(&actor.user, class)) {
-                advisory.insert(name.to_owned());
-                continue;
-            }
-            if j.verdict == Verdict::Finding
-                && let Some(&id) = waiver_targets.get(unit)
+            inputs
+                .pins
+                .filter(|p| p.holds(&actor.user, class))
+                .map(|_| (actor, class))
+        };
+        // Use checked resolutions only. A packet has no policy for inferring
+        // that two independently authored remarks concern the same issue.
+        let closed = closed_remarks(&c, |_, _| false);
+        for remark in &r.remarks {
+            if !closed.contains(remark.id.as_str())
+                && !c.orphaned_remarks.contains_key(remark.id.as_str())
+                && pinned(&remark.origin).is_some()
+                && let Some(target) = self.head_target(&remark.anchor)
             {
-                concerns.insert(id);
+                credit.flag(target);
             }
-            if !plan.review.classes.contains(&class) {
-                advisory.insert(name.to_owned());
-                continue;
-            }
-            let Some(&id) = targets.get(unit) else {
+        }
+        credit.record_waivers(
+            inputs,
+            name,
+            binding,
+            &actors,
+            &units.waiver_targets,
+            c.waived,
+        );
+        for ((unit, origin), j) in c.current {
+            let Some((actor, class)) = pinned(origin) else {
+                credit.advisory.insert(name.to_owned());
                 continue;
             };
+            if j.verdict == Verdict::Finding
+                && let Some(&target) = units.head_targets.get(unit)
+            {
+                credit.flag(target);
+            }
+            if !plan.review.classes.contains(&class) {
+                credit.advisory.insert(name.to_owned());
+                continue;
+            }
+            let Some(&id) = units.targets.get(unit) else {
+                continue;
+            };
+            let facts = &mut credit.facts;
             let clean = j.verdict == Verdict::Clean;
             let counts = plan.review.counts(
                 if clean {
@@ -733,7 +829,8 @@ impl PacketIndex<'_> {
             if self.classification[name] == Change::Unchanged {
                 if counts {
                     facts.credit.insert(id);
-                    sources
+                    credit
+                        .sources
                         .entry((id, kernel::CARRIED))
                         .or_insert_with(|| WaiverSource {
                             review: binding.clone(),
@@ -747,21 +844,10 @@ impl PacketIndex<'_> {
                     facts.reviewed_ok.insert(id);
                     if let Some(rows) = covered.as_deref_mut() {
                         let item = self.table.name(id).ok_or_else(|| self.invalid())?;
-                        let order = (&binding.key, &binding.sha256, unit, actor.user.as_str());
-                        if rows.get(item).is_none_or(|old| order < old.order()) {
-                            rows.insert(
-                                item.into(),
-                                CoveringReview {
-                                    review: binding.clone(),
-                                    user: actor.user.clone(),
-                                    unit: unit.into(),
-                                    revision: j.revision.clone(),
-                                },
-                            );
-                        }
+                        CoveringReview::record(rows, item, binding, j, actor);
                     }
                 } else {
-                    concerns.insert(id);
+                    credit.concerns.insert(id);
                 }
             }
         }
@@ -1038,6 +1124,7 @@ impl PacketIndex<'_> {
             mut sources,
             concerns,
             advisory,
+            ..
         } = credit;
         let head = self.head;
         let plan = self.plan;
@@ -1171,6 +1258,13 @@ mod tests {
         Omitted,
         Clean,
         Finding,
+        SpanFinding,
+        QuoteFinding,
+        SectionFinding,
+        ElementFinding,
+        ElementSpan,
+        OpenRemark,
+        CleanSpan,
     }
 
     #[derive(Default, Clone, Copy, PartialEq, Eq)]
@@ -1229,6 +1323,7 @@ mod tests {
         let mut observations = Vec::new();
         let mut judgements = Vec::new();
         let mut remarks = Vec::new();
+        let mut dispositions = Vec::new();
         for (i, revision) in originals
             .iter()
             .take(if second == Second::Omitted { 1 } else { 2 })
@@ -1236,25 +1331,57 @@ mod tests {
         {
             let path = &revision.key;
             let unit = format!("u{i}");
-            let anchor = json!({"document":path,"revision":revision,"target":{
-                "kind":"span","span":{"start":0,"end":revision.byte_len}
-            }});
+            let (target, digest) = match (i, second) {
+                (1, Second::SpanFinding | Second::CleanSpan | Second::OpenRemark) => (
+                    json!({"kind":"span","span":{"start":0,"end":6}}),
+                    sha256_hex(b"second"),
+                ),
+                (1, Second::QuoteFinding) => (
+                    json!({"kind":"quote","quote":"second"}),
+                    sha256_hex(b"second"),
+                ),
+                (1, Second::SectionFinding) => (
+                    json!({"kind":"section","heading":"Details"}),
+                    sha256_hex(b"# Details\nfault\n"),
+                ),
+                (1, Second::ElementFinding) => (
+                    json!({"kind":"element","id":"part","span":{"start":8,"end":9},
+                        "sha256":sha256_hex(b"2")}),
+                    sha256_hex(b"2"),
+                ),
+                (1, Second::ElementSpan) => (
+                    json!({"kind":"span","span":{"start":8,"end":9}}),
+                    sha256_hex(b"2"),
+                ),
+                _ => (
+                    json!({"kind":"span","span":{"start":0,"end":revision.byte_len}}),
+                    revision.sha256.clone(),
+                ),
+            };
+            let anchor = json!({"document":path,"revision":revision,"target":target});
             subjects.push(json!({"path":path, "original":revision}));
             units.push(
-                json!({"id":unit,"subject":path,"anchor":anchor,"item_sha256":revision.sha256,
+                json!({"id":unit,"subject":path,"anchor":anchor,"item_sha256":digest,
                 "criterion":"behavior","consequential":true}),
             );
             observations.push(json!({"actor":"person","unit":unit,"revision":revision,
                 "view":"source","observed":"examined"}));
-            let (verdict, cites) = if i == 0 || second == Second::Clean {
+            let (verdict, cites) = if i == 0 || matches!(second, Second::Clean | Second::CleanSpan)
+            {
                 ("clean", vec![])
             } else {
                 remarks.push(json!({"id":"issue","origin":"run","kind":"finding","severity":"blocking",
                     "unit":unit,"text":"The second source violates the contract.","anchor":anchor,"evidence":[]}));
+                if second == Second::OpenRemark {
+                    continue;
+                }
+                // Isolate the current finding from the separate open-remark veto.
+                dispositions.push(json!({"id":"decision","actor":"person","remark":"issue",
+                    "action":{"reject":{"reason":"The exception applies."}}}));
                 ("finding", vec!["issue"])
             };
             judgements.push(json!({"origin":"run","unit":unit,"revision":revision,
-                "item_sha256":revision.sha256,"verdict":verdict,"remarks":cites}));
+                "item_sha256":digest,"verdict":verdict,"remarks":cites}));
         }
         let paths: Vec<_> = originals
             .iter()
@@ -1270,44 +1397,79 @@ mod tests {
             "origins":[{"id":"run","actor":"person","run_id":"run","source":{
                 "key":"source.json","format":critx_wire::INVENTORY_FORMAT,"byte_len":inventory.len(),"sha256":sha256_hex(inventory)
             }}],
-            "baselines":[],"evidence":[],"waivers":[],"comments":[],"proposals":[],"dispositions":[],"edits":[]
+            "baselines":[],"evidence":[],"waivers":[],"comments":[],"proposals":[],"dispositions":dispositions,"edits":[]
         }))?)
+    }
+
+    fn occurrence(
+        name: &str,
+        kind: &str,
+        role: &str,
+        path: &str,
+        body: &[u8],
+    ) -> serde_json::Value {
+        json!({
+            "id":name,"kind":kind,"role":role,"path":path,"bytes":body.len(),"sha256":sha256_digest(body),
+            "disclosure":"public","reader":{"reader_id":"declared","names":[]}
+        })
+    }
+
+    fn group_source(
+        name: &str,
+        key: &str,
+        bytes: &[u8],
+        case: GroupCase,
+        element: bool,
+    ) -> TestResult<serde_json::Value> {
+        let role = if case.coupling == Coupling::CrossRole && name == "c" {
+            "interface"
+        } else {
+            "implementation"
+        };
+        let holder = element && name == "b";
+        let mut source = occurrence(
+            name,
+            if holder { "record" } else { "source" },
+            role,
+            key,
+            bytes,
+        );
+        if holder || (case.coupling == Coupling::Element && name == "a") {
+            let (digests, frame) =
+                packet::element_digests(&serde_json::from_slice(bytes)?, &[("part", "/part")])
+                    .map_err(|i| format!("invalid fixture element {i}"))?;
+            let sha = digests.first().ok_or("missing fixture element")?;
+            let part_role = if holder {
+                "implementation"
+            } else {
+                "interface"
+            };
+            source["elements"] = json!([{"id":"part", "pointer":"/part",
+                "kind":"source", "role":part_role, "sha256":sha}]);
+            source["frame_sha256"] = json!(frame);
+        }
+        Ok(source)
     }
 
     fn grouped_packet(case: GroupCase) -> TestResult<(PacketReview, Covered)> {
         let limits = Limits::default();
+        let element = matches!(case.second, Second::ElementFinding | Second::ElementSpan);
+        let second: &[u8] = if element {
+            br#"{"part":2}"#
+        } else {
+            b"second\n# Details\nfault\n"
+        };
         let sources = [
             ("a", "a.txt", br#"{"part":1}"#.as_slice()),
-            ("b", "b.txt", b"second"),
+            ("b", "b.txt", second),
             ("c", "c.txt", b"third"),
         ];
         let mut originals = Vec::new();
         let mut files = Vec::new();
         let mut occurrences = Vec::new();
-        let occurrence = |name: &str, kind: &str, role: &str, path: &str, body: &[u8]| {
-            json!({
-                "id":name,"kind":kind,"role":role,"path":path,"bytes":body.len(),"sha256":sha256_digest(body),
-                "disclosure":"public","reader":{"reader_id":"declared","names":[]}
-            })
-        };
         for (name, key, bytes) in sources {
-            let role = if case.coupling == Coupling::CrossRole && name == "c" {
-                "interface"
-            } else {
-                "implementation"
-            };
             originals.push(crate::review::Bytes::of(Key::parse(key)?, bytes));
-            let mut source = occurrence(name, "source", role, key, bytes);
-            if case.coupling == Coupling::Element && name == "a" {
-                let (digests, frame) =
-                    packet::element_digests(&serde_json::from_slice(bytes)?, &[("part", "/part")])
-                        .map_err(|i| format!("invalid fixture element {i}"))?;
-                let sha = digests.first().ok_or("missing fixture element")?;
-                source["elements"] = json!([{"id":"part", "pointer":"/part",
-                                              "role":"interface", "sha256":sha}]);
-                source["frame_sha256"] = json!(frame);
-            }
-            occurrences.push(source);
+            occurrences.push(group_source(name, key, bytes, case, element)?);
             files.push(SealedArtifact { key, bytes });
         }
         let inventory = critx_wire::inventory_bytes(&originals, &limits)?;
@@ -1441,16 +1603,37 @@ mod tests {
     }
 
     #[test]
-    fn finding_blocks_coverage_even_for_an_unjudged_sibling() -> TestResult<()> {
+    fn current_findings_and_open_remarks_block_the_whole_group() -> TestResult<()> {
+        for second in [
+            Second::Finding,
+            Second::SpanFinding,
+            Second::QuoteFinding,
+            Second::SectionFinding,
+            Second::ElementFinding,
+            Second::ElementSpan,
+            Second::OpenRemark,
+        ] {
+            let (review, covered) = grouped_packet(GroupCase {
+                second,
+                ..GroupCase::default()
+            })?;
+            assert!(review.advisory.is_empty());
+            assert!(!review.complete);
+            assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn clean_fragment_cannot_supply_a_direct_sample() -> TestResult<()> {
         let (review, covered) = grouped_packet(GroupCase {
-            second: Second::Finding,
+            second: Second::CleanSpan,
+            sample_min: Some(2),
             ..GroupCase::default()
         })?;
         assert!(review.advisory.is_empty());
         assert!(!review.complete);
-        assert!(covered.contains_key("a"));
-        assert!(!covered.contains_key("b"));
-        assert!(!covered.contains_key("c"));
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
         Ok(())
     }
 
