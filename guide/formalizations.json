@@ -118,9 +118,9 @@
     },
     {
       "id": "FM-PROT-02",
-      "title": "Measurement environment total order and outcome lattice",
+      "title": "Execution fidelity and the outcome lattice",
       "layer": "Protocol",
-      "summary": "MeasurementEnvironment orders simulation, hardware bench and embedded target by increasing credit. OutcomeClass combines observations by taking the more severe outcome. Below the required environment, a pass becomes unknown and an observed failure remains decisive.",
+      "summary": "MeasurementEnvironment orders three tiers by increasing execution fidelity. Synthetic or emulated runs precede representative integration or staging runs, followed by runs on the qualified deployment target. OutcomeClass combines observations by taking the maximum under Pass < Unknown < Fail. Below the required tier, a passing channel or timing check yields Unknown. An observed functional or budget failure remains decisive at every tier.",
       "invariants_math": [
         "\\mathrm{SilSimulation}<\\mathrm{HilBench}<\\mathrm{EmbeddedTarget}",
         "\\operatorname{combine}(x,y)=\\max(x,y), \\mathrm{Pass}<\\mathrm{Unknown}<\\mathrm{Fail}"
@@ -129,12 +129,12 @@
         {
           "to": "FM-PROT-03",
           "label": "environment floor",
-          "rationale": "A value inside the interval still needs a sufficient measurement environment to pass."
+          "rationale": "A sample within the channel limits yields Unknown when its execution tier falls below the required minimum. A value outside the limits fails at every tier."
         },
         {
           "to": "FM-PROT-04",
           "label": "failure priority",
-          "rationale": "A timing failure remains decisive below the required environment."
+          "rationale": "A functional mismatch, missed deadline or excess overhead takes precedence over missing observations and insufficient execution fidelity."
         }
       ],
       "lean_modules": [],

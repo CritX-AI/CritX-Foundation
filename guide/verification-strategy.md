@@ -76,7 +76,7 @@ Kani verified 12/12 Protocol harnesses and satisfied 40/40 covers. [`crates/crit
 
 Separate scenario tests cover flat [inventories](wire.md) under FND-01, [review](review.md) under FND-04 and [lifecycle decisions](lifecycle.md) under FND-05. The `inventory` fuzzer checks round trips, and the `lifecycle` fuzzer exercises record validation.
 
-The [assurance case](file-assurance-case.md) links Wire agreement to `G13` through `Sn22`. The Protocol receipt (`Sn58`) supports replay admission (`G22`) and decision rules (`G26`). The Wire replay receipt (`Sn59`) supports node charging (`G4`) and custody (`G13`).
+The [assurance case](file-assurance-case.md) limits Rust–Lean agreement to the pinned comparison stream. The Wire replay receipt covers node charging and custody. The Protocol receipt covers replay admission and decision rules, including the priority of observed failures over insufficient execution fidelity.
 
 ### Kani receipts by unit
 
@@ -85,7 +85,7 @@ A satisfied cover establishes that at least one input in the harness domain reac
 | Unit | Receipt | Verified harnesses | Satisfied covers |
 | --- | --- | ---: | ---: |
 | `FM-PROT-01` Authority and replay | [Protocol](file-protocol-kani-results.md) | 3/3 | 8/8 |
-| `FM-PROT-02` Environment and outcomes | [Protocol](file-protocol-kani-results.md) | 1/1 | 3/3 |
+| `FM-PROT-02` Execution fidelity and outcomes | [Protocol](file-protocol-kani-results.md) | 1/1 | 3/3 |
 | `FM-PROT-03` Scaling and channel limits | [Protocol](file-protocol-kani-results.md) | 4/4 | 10/10 |
 | `FM-PROT-04` Timing, spans and graph impact | [Protocol](file-protocol-kani-results.md) | 4/4 | 19/19 |
 | `FM-WIRE-02` Node budget | [Wire replay](file-kani-replay-covers.md) | 1/1 | 3/3 |
