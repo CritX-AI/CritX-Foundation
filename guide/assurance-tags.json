@@ -5,9 +5,9 @@
   "wire": ["G2", "G5", "G8", "G25"],
   "limits": ["G4", "G9", "G13", "G21", "G28", "G29"],
   "lifecycle": ["G10", "G19", "G21"],
-  "review": ["G19"],
+  "review": ["G19", "G25"],
   "proof": ["G5", "G22", "CG6", "G23", "CG7", "G24", "CG8", "G26", "G28"],
-  "verification-strategy": ["G4", "G10", "G13", "G20", "G21", "G22", "G23", "G24", "G26", "G28"],
+  "verification-strategy": ["G4", "G10", "G13", "G19", "G20", "G21", "G22", "G23", "G24", "G25", "G26", "G28"],
   "assurance": ["G1", "G10", "G20", "G25", "G26", "G27", "G28", "G29", "G30", "CG9"],
   "catalog": ["G2", "G8", "G19", "G25", "G28", "G30"]
 }

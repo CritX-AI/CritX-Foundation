@@ -12,6 +12,7 @@ const REVIEW: &str = "Draft review";
 const CASE: &str = "Assurance case";
 const FORMAL: &str = "Formalizations";
 const KANI_RESULTS: &str = "crates/critx-wire/proofs/results/kani.tsv";
+const PACKET_REVIEW: &str = "crates/critx-protocol/src/review/packet/review.rs";
 
 const INPUT: JsonLimits = JsonLimits {
     max_bytes: 64 * 1024,
@@ -61,7 +62,7 @@ impl FileRecord {
     }
 
     pub fn name(&self) -> &str {
-        if self.path.ends_with("/tests/proof_digests.rs") {
+        if self.path.ends_with("/tests/proof_digests.rs") || self.path == PACKET_REVIEW {
             return self.path.trim_start_matches("crates/");
         }
         // Distinguish the kernel, packet and proof crates' mod.rs and lib.rs pages.
@@ -97,7 +98,10 @@ impl FileRecord {
     }
 
     fn capture(root: &Path, group: &'static str, path: String, id: String) -> Result<Self> {
-        let limit = if path == KANI_RESULTS {
+        let limit = if matches!(
+            path.as_str(),
+            KANI_RESULTS | PACKET_REVIEW | "assurance-case.json"
+        ) {
             96 * 1024
         } else {
             INPUT.max_bytes
@@ -105,7 +109,13 @@ impl FileRecord {
         let text = read(&root.join(&path), limit)?;
         let mut links = Vec::new();
         let fields = if path.ends_with(".json") {
-            let value = parse_bounded_json(text.as_bytes(), INPUT)?;
+            let value = parse_bounded_json(
+                text.as_bytes(),
+                JsonLimits {
+                    max_bytes: limit,
+                    ..INPUT
+                },
+            )?;
             // A schema describes fields such as key and byte_len without citing a body.
             if !path.ends_with(".schema.json") {
                 collect(&value, "", &mut links)?;
@@ -306,6 +316,7 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
                         .replace('/', "-")
                         .to_ascii_lowercase()
                 }
+                (CASE, "src/review/packet/review.rs") => "packet-review-rs".to_owned(),
                 (CASE, "src/lib.rs") => "protocol-lib-rs".to_owned(),
                 (CASE, "proofs/results.json") => "protocol-kani-results".to_owned(),
                 (CASE, "tests/proof_digests.rs") => {
@@ -416,6 +427,8 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
         CASE,
         "crates/critx-protocol",
         "src/add.rs schemas/add-bundle.schema.json tests/add_bundle.rs \
+         src/review/check.rs src/review/packet/review.rs \
+         src/reduction_proposal.rs schemas/reduction-proposal.schema.json \
          src/repo_graph.rs src/repo_graph/resolve.rs src/repo_brief.rs src/span.rs \
          schemas/repo-graph.schema.json schemas/repo-graph-overlay.schema.json schemas/repo-brief.schema.json \
          tests/repository.rs tests/repository_bounds.rs \
@@ -437,14 +450,15 @@ pub(super) fn selection(root: &Path) -> Result<Vec<FileRecord>> {
         FORMAL,
         "crates/critx-wire/proofs/lean/WireRevision",
         "Citation.lean Closure.lean Custody.lean Disclosure.lean Extension.lean Incremental.lean \
-         Keys.lean Outcome.lean Relation.lean Vocabulary.lean Witness.lean WitnessPacket.lean",
+         Keys.lean Morphism.lean Outcome.lean Partition.lean Relation.lean Vocabulary.lean Witness.lean WitnessPacket.lean",
     )?;
     group(
         FORMAL,
         "crates/critx-wire/src",
         "digest.rs kernel/mod.rs kernel/citation.rs kernel/closure.rs kernel/custody.rs \
          kernel/digest.rs kernel/disclosure.rs kernel/extension.rs kernel/incremental.rs \
-         kernel/keys.rs kernel/lexical.rs kernel/outcome.rs kernel/relation.rs kernel/vocabulary.rs \
+         kernel/keys.rs kernel/lexical.rs kernel/morphism.rs kernel/outcome.rs kernel/partition.rs \
+         kernel/relation.rs kernel/vocabulary.rs \
          packet/mod.rs packet/examine.rs packet/table.rs",
     )?;
     resolve(&mut files);
