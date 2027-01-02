@@ -67,9 +67,9 @@ fn spec() -> Result<Spec> {
     assert_eq!(spec.id, "foundation-formalizations");
     assert_eq!(spec.title, "Foundation formalizations");
     assert!(spec.require_complete_coverage);
-    let expected = (1..=4)
+    let expected = (1..=5)
         .map(|i| format!("FM-PROT-{i:02}"))
-        .chain((1..=12).map(|i| format!("FM-WIRE-{i:02}")));
+        .chain((1..=14).map(|i| format!("FM-WIRE-{i:02}")));
     assert!(spec.units.iter().map(|u| u.id.as_str()).eq(expected));
     Ok(spec)
 }
@@ -148,7 +148,17 @@ fn units_link_to_selected_originals_criteria_and_case_nodes() -> Result<()> {
             );
             if wire {
                 assert!(source.path.starts_with("crates/critx-wire/"));
-                assert!(source.kani_harnesses.is_empty() && source.agreement_tests.is_empty());
+                assert!(source.kani_harnesses.is_empty());
+                if !source.agreement_tests.is_empty() {
+                    let file = files
+                        .iter()
+                        .find(|f| f.path == source.path)
+                        .ok_or("Wire source")?;
+                    let tests = functions(file, "#[test]")?;
+                    for name in &source.agreement_tests {
+                        assert!(tests.contains(name.as_str()), "{name}");
+                    }
+                }
             } else {
                 assert!(source.path.starts_with("crates/critx-protocol/"));
                 assert!(source.kani_prefixes.is_empty());
@@ -240,7 +250,7 @@ fn wire_selections_partition_the_recorded_results() -> Result<()> {
         let file = modules
             .get(&path)
             .ok_or_else(|| format!("unassigned {path}"))?;
-        used_modules.insert(source);
+        used_modules.insert(path);
         let statement = file
             .text
             .lines()
@@ -262,7 +272,15 @@ fn wire_selections_partition_the_recorded_results() -> Result<()> {
             assert!(declarations.insert(declaration), "{declaration}");
         }
     }
-    assert_eq!(used_modules.len(), modules.len());
+    // Only the modules bound to the frozen run have rows in lean.tsv.
+    let frozen = &find(&files, "file-inputs-sha256")?.text;
+    let expected = frozen
+        .lines()
+        .filter_map(|line| line.split_once("  "))
+        .filter(|(_, path)| path.contains("/WireRevision/") && path.ends_with(".lean"))
+        .map(|(_, path)| path.to_owned())
+        .collect();
+    assert_eq!(used_modules, expected);
     assert_eq!((declarations.len(), examples), (153, 82));
 
     let mut cases = 0_u64;
@@ -312,9 +330,16 @@ fn protocol_units_partition_harnesses_and_finite_tables() -> Result<()> {
         assert_eq!(names.len(), count);
         proofs.extend(names.into_iter().map(|name| (file.path.as_str(), name)));
     }
-    let tables = find(&files, "file-formal-agreement-rs")?;
-    let mut tests = functions(tables, "#[test]")?;
-    assert_eq!(tests.len(), 4);
+    let mut tests = BTreeSet::new();
+    for (id, count) in [
+        ("file-formal-agreement-rs", 4),
+        ("file-reduction-proposal-rs", 6),
+    ] {
+        let file = find(&files, id)?;
+        let names = functions(file, "#[test]")?;
+        assert_eq!(names.len(), count);
+        tests.extend(names.into_iter().map(|name| (file.path.as_str(), name)));
+    }
     for unit in spec.units.iter().filter(|u| u.layer == "Protocol") {
         let mut suites = 0;
         for source in &unit.rust_sources {
@@ -325,12 +350,19 @@ fn protocol_units_partition_harnesses_and_finite_tables() -> Result<()> {
                 );
             }
             for name in &source.agreement_tests {
-                assert_eq!(source.path, tables.path);
-                assert!(tests.remove(name.as_str()), "{name}");
+                assert!(
+                    tests.remove(&(source.path.as_str(), name.as_str())),
+                    "{name}"
+                );
                 suites += 1;
             }
         }
-        assert_eq!(suites, 1, "{}", unit.id);
+        assert_eq!(
+            suites,
+            if unit.id == "FM-PROT-05" { 6 } else { 1 },
+            "{}",
+            unit.id
+        );
     }
     assert!(
         proofs.is_empty() && tests.is_empty(),

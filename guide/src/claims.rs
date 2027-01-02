@@ -212,6 +212,11 @@ pub(super) fn disclosure(
 pub(super) fn formalizations(md: &str, claims: &Claims<'_>) -> Result<String> {
     let mut out = String::new();
     for line in md.lines() {
+        // The source inventory also includes harnesses and models without recorded verdicts.
+        if let Some(counts) = line.strip_prefix("<summary>Verified properties (") {
+            writeln!(out, "<summary>Sources and results ({counts}")?;
+            continue;
+        }
         if !line.starts_with("Protocol, ") && !line.starts_with("Wire, ") {
             writeln!(out, "{line}")?;
             continue;
