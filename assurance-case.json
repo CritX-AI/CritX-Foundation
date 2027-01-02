@@ -92,7 +92,7 @@
     {
       "id": "S1",
       "kind": "strategy",
-      "statement": "Check original identity (G8), bounded decoding and handoffs (G9), cross-view and kernel decisions (G10) and requirement traceability (G20) separately.",
+      "statement": "Check original identity, bounded decoding and handoffs, cross-view and kernel decisions, and requirement traceability separately.",
       "status": "supported",
       "undeveloped": false,
       "uninstantiated": false
