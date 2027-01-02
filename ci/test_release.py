@@ -240,11 +240,15 @@ class RegistryHandler(BaseHTTPRequestHandler):
         pass
 
     def reply(self, body, status=200):
+        payload = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(status)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Connection", "close")
+        self.close_connection = True
         if status == 429:
             self.send_header("Retry-After", self.server.retry)
         self.end_headers()
-        self.wfile.write(body if isinstance(body, bytes) else json.dumps(body).encode())
+        self.wfile.write(payload)
 
     def do_GET(self):
         for name, data in self.server.crates.items():
@@ -289,7 +293,8 @@ class RegistryTests(SealedTest):
         self.enterContext(patch.multiple(r, API=base + "/api/v1/crates", INDEX=base + "/index", STATIC=base + "/crates"))
         self.token = "secret-registry-token"
         self.enterContext(patch.dict(os.environ, **context(), CRATES_IO_TOKEN=self.token, CRATES_IO_OWNER="owner",
-                                     GH_TOKEN="github-secret"))
+                                     GH_TOKEN="github-secret", NO_PROXY="127.0.0.1,localhost",
+                                     no_proxy="127.0.0.1,localhost"))
         self.enterContext(patch.object(r, "github", return_value={"object": {"type": "commit", "sha": COMMIT}}))
         self.inv, self.archives, self.metas = r.load_sealed(self.sealed, self.dispatch)
         self.stdout = self.enterContext(redirect_stdout(io.StringIO()))
