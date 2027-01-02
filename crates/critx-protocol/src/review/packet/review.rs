@@ -1,4 +1,5 @@
 //! Review-set reduction for a bound packet. No reader is selected by payload bytes.
+//! Implements: FND-04.
 use super::entries;
 use crate::review::{
     Action, Actor, ActorKind, Anchor, ArtifactSet, Code, Coverage, Error, Judgement, Limits,

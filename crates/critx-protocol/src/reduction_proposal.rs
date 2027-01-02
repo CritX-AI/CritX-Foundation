@@ -1,6 +1,7 @@
 //! A proposed reduction over named originals. The reader checks the listed
 //! population. The examiner independently derives the inventory population,
 //! checks evidence and decides compatibility of imported contracts.
+//! Implements: FND-05.
 
 use crate::{
     P,

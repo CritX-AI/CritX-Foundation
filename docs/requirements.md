@@ -57,9 +57,9 @@ Tagged modules: `critx-wire::kernel`, `critx-wire::packet`
 
 ### `FND-04` — Byte-bound review judgments and coverage states
 
-The optional review feature checks saved judgments against independently selected review units and original bytes. For routed reviews, the caller selects the admission and receipt independently.
+The optional review feature checks saved judgments against independently selected review units and original bytes. For routed reviews, the caller selects the admission and receipt independently. Group coverage requires disjoint support and preserves the directly reviewed representative as the witness.
 
-Tagged modules: `critx-protocol::review`
+Tagged modules: `critx-wire::kernel::partition`, `critx-protocol::review`, `critx-protocol::review::check`, `critx-protocol::review::packet::review`
 
 | ID | Shall | Acceptance | Strength |
 | --- | --- | --- | --- |
@@ -69,16 +69,16 @@ Tagged modules: `critx-protocol::review`
 
 ### `FND-05` — Plan approval, delivery comparison, and release authorization
 
-Verifying delivery against an approved plan grants no release authority. A run records selected inputs and scan subjects separately from the tool receipt's reported outputs, coverage, and omissions.
+Verifying delivery against an approved plan grants no release authority. A run records selected inputs and scan subjects separately from the tool receipt's reported outputs, coverage, and omissions. The [reduction proposal](../crates/critx-protocol/src/reduction_proposal.rs) binds expected and supplied contracts. The [Wire checker](../crates/critx-wire/src/kernel/morphism.rs) evaluates compatibility in consumer-to-provider order. The registry criterion covers the schema binding and reader selection.
 
-Tagged modules: `critx-protocol::contracts`, `critx-protocol::model`, `critx-protocol::validate`
+Tagged modules: `critx-wire::kernel::morphism`, `critx-protocol::contracts`, `critx-protocol::model`, `critx-protocol::reduction_proposal`, `critx-protocol::validate`
 
 | ID | Shall | Acceptance | Strength |
 | --- | --- | --- | --- |
 | FND-05-1 | A build that requires approval shall cite an approving verdict for its own plan revision, consistent with the original critic answer. | `critx-protocol::lifecycle::revise_cannot_be_recorded_or_consumed_as_approve` accepts a matching approval and rejects approval from another revision or a verdict that contradicts a revise answer. | ![](ranks/v2.svg) `V2` |
 | FND-05-2 | A delivery decision shall bind its snapshot and compare the selected attempt's outputs to delivery without substituting delivery for the baseline. | `critx-protocol::lifecycle::judge_baseline_and_selected_attempt_against_delivery` accepts baseline `A` and delivery `B` at one key and rejects a selected output of `A` even when the snapshot contains a newer run that produced `B`. | ![](ranks/v2.svg) `V2` |
 | FND-05-3 | A release authorization shall name the candidate at the key designated by the promoted plan. | `critx-protocol::lifecycle::authorization_uses_promoted_plan_role_keys` refuses identical candidate bytes stored under another key in the same snapshot. | ![](ranks/v2.svg) `V2` |
-| FND-05-4 | Protocol shall register 30 distinct schema IDs, including the five policy, discovery, assurance and examination contracts and seven standalone evidence schemas. Each ID shall identify the exact packaged bytes by SHA-256. Registration shall preserve independent reader selection. | `critx-protocol::schema_agreement::shared_contracts_are_closed_and_preserve_optional_fields` checks IDs, ownership, optional fields, nested closure and lifecycle refusal. `critx-protocol::schema_agreement::sampled_schema_boundaries_and_decoder_only_rules` compares the complete digest map and checks closed shapes, string tokens, integer spelling and decoded keys. `critx-protocol::schema_agreement::assurance_case_examples` checks the CERT module example and, when supplied, all seven release cases. `critx-protocol::schema_agreement::assurance_case_references_depend_on_node_kind` checks the allowed combinations of `away` and `claim_kind` for each node kind. | ![](ranks/v2.svg) `V2` |
+| FND-05-4 | Protocol shall register 31 distinct schema IDs, including the five policy, discovery, assurance and examination contracts and eight standalone evidence schemas. Each ID shall identify the exact packaged bytes by SHA-256. Registration shall preserve independent reader selection. | `critx-protocol::schema_agreement::shared_contracts_are_closed_and_preserve_optional_fields` checks IDs, ownership, optional fields, nested closure and lifecycle refusal. `critx-protocol::schema_agreement::sampled_schema_boundaries_and_decoder_only_rules` compares the complete digest map and checks closed shapes, string tokens, integer spelling and decoded keys. `critx-protocol::schema_agreement::assurance_case_examples` checks the CERT module example and, when supplied, all seven release cases. `critx-protocol::schema_agreement::assurance_case_references_depend_on_node_kind` checks the allowed combinations of `away` and `claim_kind` for each node kind. | ![](ranks/v2.svg) `V2` |
 
 ### `FND-06` — Assurance-Driven Design handoffs
 

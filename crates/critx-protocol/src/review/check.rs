@@ -1,4 +1,5 @@
 //! Current judgements and edit witnesses over independently selected originals.
+//! Implements: FND-04.
 use super::{
     Action, Anchor, ArtifactSet, Bytes, Code, CommentTarget, Disposition, Edit, Error, Evidence,
     Judgement, Key, Limits, Location, Remark, Replacement, Requirements, Resolution, Review,
