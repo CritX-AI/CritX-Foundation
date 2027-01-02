@@ -262,7 +262,7 @@ mod tests {
         let nodes = fields["nodes"].as_array().ok_or("case nodes")?;
         assert!(!nodes.is_empty());
         assert_eq!(claims.len(), nodes.len());
-        let revision = &fields["case"]["revision"]["number"];
+        let revision = fields.pointer("/case/revision/number").ok_or("revision")?;
         let solutions = nodes.iter().filter(|n| n["kind"] == "solution").count();
         assert!(overview(case, &claims)?.starts_with(&format!(
             "Revision {revision} of [assurance-case.json](file-assurance-case.md) links {solutions} solutions"
