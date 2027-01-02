@@ -20,9 +20,11 @@ Two Kani receipts record execution on the sources they bind. The [Protocol recei
 
 The [registry](file-protocol-lib-rs.md) and [contracts](file-contracts-rs.md) pin the schema bytes independently of the caller's choice of reader. The [schema tests](file-schema-agreement-rs.md) check the digest inventory and reject singleton objects substituted for string tokens.
 
-The [five shared contracts](wire.md) reject undeclared record fields. [Policy parameters](file-policy-schema.md) and [examination reader options](file-examination-schema.md) allow additional names. The three repository schemas close both the records and their nested rows.
+The [shared catalog](wire.md) contains 13 contracts. The five policy, discovery, assurance and examination schemas reject undeclared record fields. [Policy parameters](file-policy-schema.md) and [examination reader options](file-examination-schema.md) allow additional names. The three repository schemas close both the records and their nested rows.
 
 The [case schema](file-assurance-case-schema.md) requires an `away` object on two node kinds. A `module` node names only `away.module`. An `away_goal` node names both `away.module` and `away.goal`. All other node kinds omit `away`. The schema requires `claim_kind` on `goal` nodes and forbids it elsewhere.
+
+The [reduction proposal schema](file-reduction-proposal-schema.md) describes the two sides of each import. The [reader](file-reduction-proposal-rs.md) preserves incompatible pairs for examination. The [contract checker](file-wire-kernel-morphism.md) tests whether the provider meets the consumer’s requirements.
 
 ## Repository evidence
 
@@ -53,6 +55,8 @@ The [decision kernel](file-formal-rs.md) reports a passing channel or timing che
 ## Synchronized requirements and cross-view verification
 
 The [lifecycle validator](file-validate-rs.md) checks baseline originals, snapshot membership and the selected output against delivery. The [lifecycle tests](file-lifecycle-rs.md) also check the promoted plan's candidate key. The [review tests](file-review-rs.md) distinguish `MissingUnit`, `NeverJudged`, `Stale` and `Waived` and detect edits outside a quotation. The [route tests](file-review-route-rs.md) bind each witness to its run, admission and receipt. Another run by the same reviewer cannot supply that witness.
+
+For [representative review](review.md), the packet checker requires disjoint support. The witness retains the directly reviewed unit and revision. A current finding or open remark can block coverage for the entire group.
 
 The [trace checker](file-check-trace-py.md) compares [requirement groups](file-requirements.md) with implementing modules and individual criteria with tagged verification functions. Reviewers assess whether the functions establish each shall clause.
 

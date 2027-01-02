@@ -46,9 +46,9 @@ For a native record, select the expected kind, schema digest, release binding an
 
 ## Select the schema and reader
 
-Use [`critx_protocol::formats()`](file-protocol-lib-rs.md) to look up the expected ID, schema bytes, owner and SHA-256. The registry includes 10 Wire schemas and 20 Protocol schemas. Compare the digest with the [pinned schema inventory](file-schemas.md) when a consumer requires an exact contract revision.
+Use [`critx_protocol::formats()`](file-protocol-lib-rs.md) to look up the expected ID, schema bytes, owner and SHA-256. The registry includes 10 Wire schemas and 21 Protocol schemas. Compare the digest with the [pinned schema inventory](file-schemas.md) when a consumer requires an exact contract revision.
 
-[Protocol contracts](file-contracts-rs.md) provide the same Draft 2020-12 schemas to producers and examiners. Each constant ending in `_FORMAT` has a corresponding `_SCHEMA` byte slice.
+[Protocol contracts](file-contracts-rs.md) register 13 shared schemas. Five describe policy, discovery, assurance and examination. Eight describe standalone evidence records, including the [reduction proposal](file-reduction-proposal-schema.md). Each constant ending in `_FORMAT` has a corresponding `_SCHEMA` byte slice.
 
 | Expected ID | Format constant | What to check after matching the shape |
 | --- | --- | --- |
@@ -58,9 +58,9 @@ Use [`critx_protocol::formats()`](file-protocol-lib-rs.md) to look up the expect
 | [`critx.assurance-set/1`](file-assurance-set-schema.md) | `ASSURANCE_SET_FORMAT` | Resolve each member and follow cross-case references from the root. |
 | [`critx.examination/1`](file-examination-schema.md) | `EXAMINATION_FORMAT` | Match the selected inputs and account for every required obligation. |
 
-A schema checks the parsed value. The selected reader also checks the input budget, duplicate keys and relationships. The lifecycle decoder accepts only its seven record types. Use the explicit [evidence readers](proof.md) for a bundle, recipe, measurement or paired trace declaration. Select [graph, overlay and brief readers](assurance-driven-design.md) explicitly as well. A span has no format ID. `REFERENCE_FORMATS` names contracts outside the registry.
+A schema checks the parsed value. The selected reader also checks the input budget, duplicate keys and relationships. The lifecycle decoder accepts only its seven record types. Use the explicit [evidence readers](proof.md) for a bundle, recipe, measurement or paired trace declaration. Select [graph, overlay and brief readers](assurance-driven-design.md) explicitly as well. Use [`ReductionProposal::decode`](review.md) to check a proposed division of work between review units. A span has no format ID. `REFERENCE_FORMATS` names contracts outside the registry.
 
-Wire's frozen packet profile table predates the repository, ADD, recipe, measurement, equivalence and test discovery registrations. A profile can reuse one of those names. Choose the Protocol reader from your own contract before interpreting the original.
+Wire's frozen packet profile table predates the repository, ADD, recipe, measurement, equivalence, reduction proposal and test discovery registrations. A profile can reuse one of those names. Choose the Protocol reader from your own contract before interpreting the original.
 
 ## Check every listed file
 

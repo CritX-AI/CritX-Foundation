@@ -14,7 +14,7 @@ limits
 
 Packets allow at most 1 MiB, depth 16, 1,048,576 nodes, 65,536 entries per container and 65,536 bytes per string. A caller can lower these ceilings. Numeric values must be signed 64-bit integers; a floating-point spelling is invalid even for a whole number.
 
-## Repository and ADD ceilings
+## Repository, ADD and reduction proposal ceilings
 
 Use `decode_with_budget` with one remaining node count for the examination. Each successful parse debits one tree, including its keys. Stop on any refusal. The caller can lower every JSON ceiling. Both the input and the canonical encoding must fit the byte limit. Omit absent fields and keep ordered lists distinct.
 
@@ -25,6 +25,7 @@ Use `decode_with_budget` with one remaining node count for the examination. Each
 | [Brief](file-repo-brief-rs.md) | 8,192 | 4,096 | 12 | 128 | 4,096 |
 | [Standalone span](file-span-rs.md) | 2,048 | 9 | 1 | 4 | 1,024 |
 | [ADD v2](file-add-rs.md) | 1 MiB | Caller | Caller | Caller | 4,096 |
+| [Reduction proposal](file-reduction-proposal-rs.md) | 4 MiB | Caller | Caller | Caller | 4,096 |
 
 Repository IDs allow 128 ASCII bytes. Labels allow 256 UTF-8 bytes, short brief fields 160 and long text 4,096. A key allows 1,024 bytes with 128 per component. The schemas count characters. The readers enforce byte limits too.
 

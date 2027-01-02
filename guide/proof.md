@@ -129,6 +129,8 @@ The [assurance case](assurance.md) binds the Protocol receipt as evidence that K
 
 Wire has two input manifests. The [frozen inputs](file-inputs-sha256.md) apply to the [158 Kani selections](file-kani-tsv.md). On the [replay inputs](file-replay-inputs-sha256.md), Kani verified 4/4 harnesses and satisfied 13/13 covers. The [Wire replay receipt](file-kani-replay-covers.md) records the witnesses for one node-budget transition and for custody checks over zero to eight artifacts.
 
+The replay manifest also lists the [partition](file-wire-kernel-partition.md) and [contract](file-wire-kernel-morphism.md) sources. The receipt contains no verdict for their ten harnesses. The [proposal tests](file-reduction-proposal-rs.md) check the reader separately, including preservation of an incompatible age gate.
+
 ## Compare an independent replay
 
 A trusted runner can repeat a selected step in an isolated workspace. Pass the approved argument vector directly to the pinned tool, enforce the timeout and collect each role at its `output_relpath`. Compare the result with the supplier's `recorded` original under the selected comparison policy. If a required original is missing, parity remains unestablished.

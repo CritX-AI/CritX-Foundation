@@ -166,6 +166,7 @@ Bind each record to the originals that an independent examiner needs. The examin
 | [`critx.instrumentation-equivalence/1`](proof.md) | Compare two builds against one stimulus corpus and check probe overhead separately. | Requires distinct builds and trace keys. Rejects declared probe interference and claims of established target worst-case execution time. |
 | [`critx.repo-graph/2`](file-repo-graph.md) and [`critx.repo-graph-overlay/1`](file-repo-graph-overlay.md) | Join a snapshot to its declarations. | Rejects mismatched workspaces and unresolved members or links. |
 | [`critx.repo-brief/1`](file-repo-brief.md) | Orient a reader to the snapshot and its assurance baseline. | Records missing inputs and omitted rows within 8,192 bytes. |
+| [`critx.reduction-proposal/1`](review.md) | Assign listed bytes to review units and identify shared support and imported contracts. | The examiner checks the population and compatibility independently of the proposed grouping and owner questions. |
 | [`critx.add-bundle/2`](file-add-bundle.md) | Reconcile requirement trace coverage, repository-graph freshness, resolved challenges, transformation receipts, and review status across the selected assurance gates. | Rejects passing gates when stale notes or open challenges remain, and refuses any payload that self-asserts `domain_acceptance` or `release_authorized`. |
 
 An offline examination covers the checked originals and obligations. Accountable engineers weigh those results and any open operating bounds when making [acceptance and release decisions](lifecycle.md).

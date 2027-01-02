@@ -78,6 +78,7 @@ The remainder of this guide is organized around the concrete mechanisms in `crit
 | Upfront resource bounds | [Reader limits](limits.md) | How byte, depth, node, container, and string ceilings refuse malformed or oversized untrusted inputs before allocation or panics. |
 | Cross-view lifecycles | [Trace a decision](lifecycle.md) | How plans, critic verdicts, runs, `critx.add-bundle/2` handoffs, and release authorizations stay distinct across baseline, attempt, and delivery views. |
 | Quoted human reviews | [Check a saved review](review.md) | How `critx.review/1` ties findings and waivers to exact file revisions and quoted regions so unreviewed edits cannot inherit prior sign-off. |
+| Representative review | [Review groups and proposals](review.md) | Check the support behind a representative judgment and distinguish proposed reductions from contract guarantees. |
 | Verification and target evidence | [Examine recorded results](proof.md) | Match reports to recipes, check scaled samples and compare instrumented and uninstrumented traces for the same stimuli. |
 | Verification methods | [Verification strategy and formalizations](verification-strategy.md) | Trace each kernel rule to its assumptions, source, applicable requirements and evidence. |
 | Self-applied argument | [Assurance case](assurance.md) | How the case binds reader designs, schemas, fixtures, tests and Kani results to the claims they support. |
