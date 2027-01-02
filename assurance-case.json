@@ -713,7 +713,7 @@
       "uninstantiated": false,
       "evidence": {
         "path": "crates/critx-wire/proofs/results/agreement.tsv",
-        "sha256": "sha256:8eed1143dafd7fcfb0d7778ba4c532311abfef3f8b09cd93cf4c3df2d32947ee",
+        "sha256": "sha256:b27299f0c2973d83f0ff576cd1e4d68a24983375259bffb3a95319e6f373ec42",
         "kind": "design",
         "dimension": "evidence_linked",
         "class": "design_record"
