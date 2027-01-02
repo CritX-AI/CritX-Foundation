@@ -18,25 +18,31 @@ On the replay inputs, Kani 0.68.0 verified 4/4 harnesses in [`wire-root`](primit
 
 The [Protocol receipt](../../critx-protocol/proofs/results.json) binds its own inputs. Kani verified 12/12 decision and replay harnesses and satisfied 40/40 covers.
 
-The two Wire manifests list the same paths. These 21 files differ by SHA-256.
+The frozen manifest lists 85 paths. The replay manifest retains all 85, changes the SHA-256 digest of 24 files and adds four paths for a total of 89.
 
-| Directory | Changed files |
-| --- | --- |
-| Repository root | `Cargo.lock`, `Cargo.toml`, `proof-tools.toml` |
-| `crates/critx-wire/src` | `bounded.rs`, `error.rs`, `json.rs`, `kernel/custody.rs`, `lib.rs`, `native.rs` |
-| `crates/critx-wire/proofs/agreement` | `Cargo.lock`, `Cargo.toml`, `src/main.rs` |
-| `crates/critx-wire/proofs/kani` | `Cargo.lock`, `Cargo.toml` |
-| `crates/critx-wire/proofs/lean` | `Conformance.lean` |
-| `crates/critx-wire/proofs/primitives/wire-ascii` | `Cargo.lock`, `Cargo.toml` |
-| `crates/critx-wire/proofs/primitives/wire-harness` | `Cargo.lock`, `Cargo.toml` |
-| `crates/critx-wire/proofs/primitives/wire-root` | `Cargo.lock`, `Cargo.toml` |
+| Directory | Changed files | Added files |
+| --- | --- | --- |
+| Repository root | `Cargo.lock`, `Cargo.toml`, `proof-tools.toml` | |
+| `crates/critx-wire/src` | `bounded.rs`, `error.rs`, `json.rs`, `kernel/custody.rs`, `kernel/mod.rs`, `lib.rs`, `native.rs` | `kernel/morphism.rs`, `kernel/partition.rs` |
+| `crates/critx-wire/proofs/agreement` | `Cargo.lock`, `Cargo.toml`, `src/main.rs` | |
+| `crates/critx-wire/proofs/kani` | `Cargo.lock`, `Cargo.toml` | |
+| `crates/critx-wire/proofs/lean` | `Audit.lean`, `Conformance.lean`, `WireRevision.lean` | `WireRevision/Morphism.lean`, `WireRevision/Partition.lean` |
+| `crates/critx-wire/proofs/primitives/wire-ascii` | `Cargo.lock`, `Cargo.toml` | |
+| `crates/critx-wire/proofs/primitives/wire-harness` | `Cargo.lock`, `Cargo.toml` | |
+| `crates/critx-wire/proofs/primitives/wire-root` | `Cargo.lock`, `Cargo.toml` | |
 
-CI checks the replay manifest against the checkout. From the repository root, reproduce it on standard output and list the changed paths in manifest order.
+From the repository root, check the replay digests against the checkout and list changed and added files in replay order. The comparison fails if a frozen path is missing.
 
 ```sh
-cut -c67- crates/critx-wire/proofs/results/inputs.sha256 | xargs sha256sum
-paste crates/critx-wire/proofs/results/inputs.sha256 crates/critx-wire/proofs/replay-inputs.sha256 |
-  awk '$2 != $4 { exit 1 } $1 != $3 { print $2 }'
+P=crates/critx-wire/proofs
+sha256sum --quiet -c "$P/replay-inputs.sha256" &&
+  awk '
+    NR == FNR { frozen[$2] = $1; next }
+    !($2 in frozen) { print "added", $2; next }
+    frozen[$2] != $1 { print "changed", $2 }
+    { delete frozen[$2] }
+    END { for (path in frozen) exit 1 }
+  ' "$P/results/inputs.sha256" "$P/replay-inputs.sha256"
 ```
 
 ## Reproduce from a checkout
@@ -114,7 +120,7 @@ With `P` and `RUN` set as above:
   set -e
   cd "$P/lean"
   export LEAN_PATH="$RUN/lean"
-  for m in Custody Outcome Extension Closure Citation Keys Incremental Relation Disclosure Vocabulary Witness WitnessPacket; do
+  for m in Custody Outcome Extension Closure Citation Keys Incremental Relation Disclosure Vocabulary Witness WitnessPacket Partition Morphism; do
     timeout 1800s lean -M 8192 -j 1 -Dtrace.Elab.command=true -Dtrace.profiler=true \
       -Dtrace.profiler.threshold=1000000 -DElab.async=false \
       -o "$RUN/lean/WireRevision/$m.olean" "WireRevision/$m.lean" > "$RUN/log/lean-$m.log" 2>&1
