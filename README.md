@@ -242,7 +242,7 @@ To inspect the staged inputs before rendering, use the positional form `foundati
 <details>
 <summary>Guide producer limits, exit codes, and comparison states</summary>
 
-- The [guide producer](guide/src/catalog.rs) reads only its listed originals. The UTF-8 ceiling is 96 KiB for the [Kani results](crates/critx-wire/proofs/results/kani.tsv) and 64 KiB for each other original. JSON limits are depth 24, 8,192 nodes, 512 entries per container and 4,096 bytes per decoded string. Each file may contribute at most 128 bindings with keys and field paths up to 1,024 bytes each. These authoring limits are separate from the [library defaults](crates/critx-wire/README.md#bindings-inventories-and-limits).
+- The [guide producer](guide/src/catalog.rs) reads only its listed originals. The UTF-8 ceiling is 96 KiB each for the [Kani results](crates/critx-wire/proofs/results/kani.tsv), the [assurance case](assurance-case.json) and the [packet review source](crates/critx-protocol/src/review/packet/review.rs). Each other original has a 64 KiB ceiling. JSON limits are depth 24, 8,192 nodes, 512 entries per container and 4,096 bytes per decoded string. Each file may contribute at most 128 bindings with keys and field paths up to 1,024 bytes each. These authoring limits are separate from the [library defaults](crates/critx-wire/README.md#bindings-inventories-and-limits).
 - `foundation-guide` exits `0` after writing the stage or for `--help` and `--version`, and exits `1` on misuse or failure with the affected operation on stderr.
 - The [catalog test](guide/src/catalog.rs) checks that every selected binding resolves to an original with the recorded SHA-256 digest and, where specified, byte length.
 

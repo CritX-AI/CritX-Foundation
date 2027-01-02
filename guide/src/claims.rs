@@ -258,13 +258,15 @@ mod tests {
         let tags =
             serde_json::from_str(&catalog::read(Path::new("assurance-tags.json"), 16 * 1024)?)?;
         let claims = project(case, &tags)?;
-        let nodes = case
-            .fields
-            .as_ref()
-            .and_then(|v| v["nodes"].as_array())
-            .ok_or("case nodes")?;
+        let fields = case.fields.as_ref().ok_or("case fields")?;
+        let nodes = fields["nodes"].as_array().ok_or("case nodes")?;
         assert!(!nodes.is_empty());
         assert_eq!(claims.len(), nodes.len());
+        let revision = &fields["case"]["revision"]["number"];
+        let solutions = nodes.iter().filter(|n| n["kind"] == "solution").count();
+        assert!(overview(case, &claims)?.starts_with(&format!(
+            "Revision {revision} of [assurance-case.json](file-assurance-case.md) links {solutions} solutions"
+        )));
         for node in nodes {
             let claim = claims
                 .get(node["id"].as_str().ok_or("ID")?)
@@ -284,6 +286,10 @@ mod tests {
             goal.label,
             "The FND-06 reader admits critx.add-bundle/2 within 1 MiB"
         );
+        let staged = template("{# staged claim text #}", &claims, &tags)?;
+        assert_eq!(staged.matches(r#"{% if id == "G21" %}"#).count(), 1);
+        assert!(staged.contains(goal.statement));
+        assert!(staged.contains("Defeated challenge — The ADD reader"));
         let table = disclosure(case, &files, &claims)?;
         let challenge = table
             .lines()
