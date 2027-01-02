@@ -1,0 +1,149 @@
+{
+  "platform": "x86_64-unknown-linux-gnu",
+  "host": "Linux 7.4.0-6-cachyos x86_64, glibc 2.44",
+  "verifier": "Kani 0.68.0",
+  "cbmc": "6.11.0",
+  "toolchain": "nightly-2026-08-21",
+  "rustc": "1.100.0-nightly (8925ea358 2026-08-20)",
+  "solver": "cadical",
+  "cfg": [
+    "kani"
+  ],
+  "features": [
+    "default"
+  ],
+  "guard": {
+    "memory_mib": 8192,
+    "seconds": 1800,
+    "swap_mib": 0
+  },
+  "command": "cargo --locked --offline kani -p critx-protocol --lib -j 2 --output-format=terse",
+  "inputs": {
+    "Cargo.lock": "df3e49a87aa4722a8b7626e987dc8cefba7c38a73d77407ae440f8bc756229fc",
+    "Cargo.toml": "1819441805a56d876c0e31a6388508456ab86a715d7243e528e7aadc50cbb315",
+    "proof-tools.toml": "f8fc2d62d357161ecffff32ea5a8a811987e60d27e3e838ae5be3f85420baed1",
+    "rust-toolchain.toml": "a28f5dcc5cbeb3fe45425efaf10a4bb1a46cd22b50af04328f394b39a3fd1636",
+    "crates/critx-wire/Cargo.toml": "692fa973e3fd4d8bacc6fefa0932efac4e629449610470fd33dad925cb2a901d",
+    "crates/critx-protocol/Cargo.toml": "c02e2c6ba7d2dd0584ceb64187b33dff9f40e580ff52fac0a2b75ef0af4f6383",
+    "crates/critx-protocol/src/add.rs": "a4ae2823e2fd32de6e7e4947f9c042c5ac399a085a4f8e0fd5632ebb7329c257",
+    "crates/critx-protocol/src/equivalence.rs": "57118923a9c50199cef727261a45f29b0e19546a38c61858e89dd6034853e12c",
+    "crates/critx-protocol/src/evidence.rs": "4497993beaf29c0f8c2c7b1a448f358cc18a00b6184756216b7b5fbf0e01905f",
+    "crates/critx-protocol/src/formal.rs": "a11f50278c0fda63e0cdc1eea9218dd4afa3d4ac3fcc9349068ed2cc835d3237",
+    "crates/critx-protocol/src/lib.rs": "b7b367ff60d8393ce3117ffa79d224264527be8aca7d76012c8a0ca9f736330f",
+    "crates/critx-protocol/src/measurement.rs": "5cddf79d5f0ae61942677ff115a78820b0f767fc2bbe07e4de2b35e011a1cecc",
+    "crates/critx-protocol/src/repo_graph.rs": "4c4749cda033fd8834be19aa4210915f6cacf657418300fdf40b5ce2e45812a9",
+    "crates/critx-protocol/src/repo_graph/resolve.rs": "e57a0041b13a137e05f4678b97e4cb5a34a868dfdcc1e5b33f07abe08c22b691",
+    "crates/critx-protocol/src/span.rs": "c2c887d64ab19fdfcc7733220c9601eedab62c652646f0a36cb497fe22b5d5ec",
+    "crates/critx-protocol/src/verification.rs": "d773a70ee08059a243725d9ae5ace4315d2860f107e715617b966af074132127"
+  },
+  "harnesses": [
+    {
+      "harness": "formal::proofs::no_self_authorization",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.05761346,
+      "unwind": 4,
+      "covers_satisfied": 3,
+      "covers_total": 3
+    },
+    {
+      "harness": "formal::proofs::environment_order_and_failure_priority",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.13516417,
+      "unwind": 1,
+      "covers_satisfied": 3,
+      "covers_total": 3
+    },
+    {
+      "harness": "formal::proofs::decimal_scales",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.5157591,
+      "unwind": 11,
+      "covers_satisfied": 2,
+      "covers_total": 2
+    },
+    {
+      "harness": "formal::proofs::integer_scaling_step",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 1.8216406,
+      "unwind": 2,
+      "covers_satisfied": 3,
+      "covers_total": 3
+    },
+    {
+      "harness": "formal::proofs::integer_scaling_composition",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 8.888561,
+      "unwind": 11,
+      "covers_satisfied": 2,
+      "covers_total": 2
+    },
+    {
+      "harness": "formal::proofs::inclusive_channel_limits",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.12349146,
+      "unwind": 1,
+      "covers_satisfied": 3,
+      "covers_total": 3
+    },
+    {
+      "harness": "formal::proofs::parity_and_timing",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.59029007,
+      "unwind": 1,
+      "covers_satisfied": 7,
+      "covers_total": 7
+    },
+    {
+      "harness": "formal::span_admission",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.2980336,
+      "unwind": 1,
+      "covers_satisfied": 4,
+      "covers_total": 4
+    },
+    {
+      "harness": "formal::annotation_precedence_and_count",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.1046691,
+      "unwind": 1,
+      "covers_satisfied": 4,
+      "covers_total": 4
+    },
+    {
+      "harness": "formal::graph_closure_and_authority",
+      "source": "crates/critx-protocol/src/formal.rs",
+      "result": "verified",
+      "seconds": 0.08472843,
+      "unwind": 1,
+      "covers_satisfied": 4,
+      "covers_total": 4
+    },
+    {
+      "harness": "verification::proofs::pass_requires_every_observation",
+      "source": "crates/critx-protocol/src/verification.rs",
+      "result": "verified",
+      "seconds": 0.05018557,
+      "unwind": 1,
+      "covers_satisfied": 3,
+      "covers_total": 3
+    },
+    {
+      "harness": "verification::proofs::missing_unwinding_or_axiom_check_blocks_pass",
+      "source": "crates/critx-protocol/src/verification.rs",
+      "result": "verified",
+      "seconds": 0.032571796,
+      "unwind": 1,
+      "covers_satisfied": 2,
+      "covers_total": 2
+    }
+  ]
+}

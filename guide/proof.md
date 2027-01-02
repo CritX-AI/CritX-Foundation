@@ -1,6 +1,6 @@
 # Examine verification and target evidence
 
-To assess a reported result offline, match the supplied originals to an independently selected inventory. A recipe identifies the expected work. A measurement campaign ties observations to a target or simulation. Paired traces let you check whether probes changed the recorded behavior.
+To assess a reported result offline, match the supplied originals to an independently selected inventory. A recipe identifies the expected work. A measurement campaign ties observations to the environment in which the software ran. Paired traces let you check whether probes changed the recorded behavior.
 
 ```regen-diagram
 {
@@ -66,7 +66,15 @@ For an offline CERT examination, bind the recipe and its `critx.inventory/1` ref
 
 Use [`TargetMeasurement::decode`](file-measurement-rs.md) for [`critx.target-measurement/1`](file-target-measurement-schema.md) (FND-08). Compare the artifact, stimulus and sample stream from `all_bindings()` against the selected inventory. Confirm that the target ID and clock domain describe the run under examination.
 
-Check `environment_satisfied()` before crediting a result. The declared minimum can be software-in-the-loop simulation, a hardware-in-the-loop bench or an embedded target, in ascending order. A weaker campaign still decodes, so the examiner can report the gap. If the declaration omits a minimum, apply the independently selected policy.
+Both measurement and trace comparison use `critx_protocol::MeasurementEnvironment` to order three tiers by execution fidelity (FM-PROT-02). The wire names come from cyber-physical qualification (`SIL < HIL < target`). The same order applies to systems software, cloud services, compiler runners and desktop applications.
+
+| Execution tier, lowest first | Rust variant and wire token | Examples |
+| --- | --- | --- |
+| Synthetic or emulated environment | `SilSimulation` / `"sil_simulation"` | Host simulation, mock harness, container sandbox or instruction-set emulator |
+| Representative integration bench or staging environment | `HilBench` / `"hil_bench"` | Hardware-in-the-loop rig, dedicated staging service or reference runner on a virtual machine |
+| Qualified deployment target | `EmbeddedTarget` / `"embedded_target"` | Production embedded controller, host with the target silicon and operating system or qualified production node |
+
+Establish which tier the run represents under the selected policy. Each tier satisfies its own minimum and every lower minimum. Check `environment_satisfied()` against the declared minimum before crediting a result. A weaker campaign still decodes so the examiner can report the gap. If the declaration omits a minimum, apply the independently selected policy.
 
 Read the raw CSV or JSONL using the declared sequence, timestamp and channel columns. Check sample order, clock continuity and the minimum sample count for each channel. Convert each decimal with `parse_scaled_i64`. Pass the scaled integer, observed environment and selected minimum to `ChannelBudget::sample_outcome` for the inclusive range check. The helper rejects overflow and excess precision. Keep a conversion refusal distinct from an observed value outside the budget.
 
@@ -91,7 +99,7 @@ The [comparison tests](file-instrumentation-equivalence-rs.md) vary the observat
 
 ## Interpret the decision
 
-Both readers use `critx_protocol::MeasurementEnvironment`. An embedded target satisfies all three minimums, a hardware bench satisfies the bench and simulation levels, and a simulation satisfies only its own level. Use `OutcomeClass::combine` to accumulate checks for the same obligation.
+For each obligation, `OutcomeClass::combine` takes the maximum under `Pass < Unknown < Fail`. When the policy requires deployment evidence, a passing channel or timing check in simulation or staging yields `Unknown`. An observed functional mismatch or budget violation yields `Fail` at every tier, even if another observation is missing.
 
 | Result | Decisive observation |
 | --- | --- |
@@ -105,7 +113,7 @@ A single sample or row covers only that observation. Check the population and ad
 
 The [verification strategy and formalizations](verification-strategy.md) relate each decision to its harnesses, finite tables and assurance goals.
 
-Protocol defines 12 Kani harnesses with 40 `kani::cover!` sites. [`formal.rs`](file-formal-rs.md) contains 10 harnesses with 35 sites for the decision functions. [`verification.rs`](file-verification-rs.md) contains 2 harnesses with 5 sites for replay admission, including the effect of a missing unwinding or axiom check.
+Kani 0.68.0 verified 12/12 Protocol harnesses and satisfied 40/40 covers. The [Protocol receipt](file-protocol-kani-results.md) records the source digests, unwind bounds, verification times and cover counts. The 10 decision harnesses in [`formal.rs`](file-formal-rs.md) account for 35 covers. The 2 replay harnesses in [`verification.rs`](file-verification-rs.md) account for 5, including the cases in which an unwinding or axiom check is missing.
 
 For FND-10 the bounded proofs cover the checked span range, the four annotation states and their contribution to the stale count, the graph-impact predicate and the shared two-flag authority boundary. The span check quantifies over unsigned 64-bit offsets, nonzero lengths and machine-sized source lengths. It compares the checked result to widened arithmetic. Kani takes digest equality, scan completeness and coverage equality as observations.
 
@@ -117,7 +125,11 @@ For a valid decimal scale, each factor of ten adds one trailing zero bit. The co
 
 The 4 finite-table agreement tests in [`formal_agreement.rs`](file-formal-agreement-rs.md) enumerate the authority bits, three gate statuses, 32 replay inputs, outcome pairs and environment triples. Timing combinations include absent readings, zero through three microseconds and the unsigned maximum, with every positive deadline in that set, every overhead limit, both deadline policies and an omitted budget. Channel checks include one-sided limits and the first values on either side of each signed overflow boundary.
 
-The [assurance case](assurance.md) binds these Protocol sources as design evidence. To establish execution, examine Kani receipts for proof verdicts and satisfied covers and JUnit reports for completed tests. The [reader tests](file-instrumentation-equivalence-rs.md) check the extraction of observations from supplied bytes. Wire proof results have a separate input manifest.
+The [assurance case](assurance.md) binds the Protocol receipt as evidence that Kani ran the decision and replay harnesses. The finite tables and [reader tests](file-instrumentation-equivalence-rs.md) specify checks on decisions and the extraction of observations from bytes. Use JUnit reports to establish which tests ran.
+
+Wire has two input manifests. The [frozen inputs](file-inputs-sha256.md) apply to the [158 Kani selections](file-kani-tsv.md). On the [replay inputs](file-replay-inputs-sha256.md), Kani verified 4/4 harnesses and satisfied 13/13 covers. The [Wire replay receipt](file-kani-replay-covers.md) records the witnesses for one node-budget transition and for custody checks over zero to eight artifacts.
+
+The replay manifest also lists the [partition](file-wire-kernel-partition.md) and [contract](file-wire-kernel-morphism.md) sources. The receipt contains no verdict for their ten harnesses. The [proposal tests](file-reduction-proposal-rs.md) check the reader separately, including preservation of an incompatible age gate.
 
 ## Compare an independent replay
 

@@ -20,7 +20,7 @@ STRENGTH_CELLS = {
     for strength in ("V1", "V2", "V3", "V4", "V5")
     for cell in (strength, f"`{strength}`", f"![](ranks/{strength.lower()}.svg) `{strength}`")
 }
-# These critx-wire sources stay byte-frozen for proofs/results/inputs.sha256.
+# Keep proof-bound Wire sources unchanged for the frozen and replay manifests.
 FROZEN_WIRE_SOURCES = {Path("crates/critx-wire/src/artifacts.rs"), Path("crates/critx-wire/src/inventory.rs")}
 # Unlike the two DD-04 sources, these modules have no in-file tag.
 FROZEN_WIRE_MODULES = {
@@ -31,6 +31,8 @@ FROZEN_WIRE_MODULES = {
     Path("crates/critx-wire/src/native.rs"): "FND-02",
     Path("crates/critx-wire/src/kernel/mod.rs"): "FND-03",
     Path("crates/critx-wire/src/packet/mod.rs"): "FND-03",
+    Path("crates/critx-wire/src/kernel/partition.rs"): "FND-04",
+    Path("crates/critx-wire/src/kernel/morphism.rs"): "FND-05",
 }
 PROTOCOL_PROOFS = {Path(f"crates/critx-protocol/src/{module}.rs") for module in ("formal", "verification")}
 

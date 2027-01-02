@@ -4,7 +4,7 @@
   "config": "guide-pages.json",
   "input": null,
   "template": "inventory.txt",
-  "resources": {"files": "inventory.json"},
+  "resources": {"files": "inventory.json", "claims": "claims.json"},
   "libraries": {"foundation": "shell"},
   "shell": "foundation",
   "evidence": "none",

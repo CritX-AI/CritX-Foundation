@@ -12,6 +12,7 @@
     "crates/critx-protocol/src/equivalence.rs": "file-equivalence-rs.md",
     "crates/critx-protocol/src/formal.rs": "file-formal-rs.md",
     "crates/critx-protocol/src/measurement.rs": "file-measurement-rs.md",
+    "crates/critx-protocol/src/reduction_proposal.rs": "file-reduction-proposal-rs.md",
     "crates/critx-protocol/src/repo_graph.rs": "file-repo-graph-rs.md",
     "crates/critx-protocol/src/repo_graph/resolve.rs": "file-resolve-rs.md",
     "crates/critx-protocol/src/span.rs": "file-span-rs.md",
@@ -27,7 +28,9 @@
     "crates/critx-wire/proofs/lean/WireRevision/Extension.lean": "file-lean-extension.md",
     "crates/critx-wire/proofs/lean/WireRevision/Incremental.lean": "file-lean-incremental.md",
     "crates/critx-wire/proofs/lean/WireRevision/Keys.lean": "file-lean-keys.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Morphism.lean": "file-lean-morphism.md",
     "crates/critx-wire/proofs/lean/WireRevision/Outcome.lean": "file-lean-outcome.md",
+    "crates/critx-wire/proofs/lean/WireRevision/Partition.lean": "file-lean-partition.md",
     "crates/critx-wire/proofs/lean/WireRevision/Relation.lean": "file-lean-relation.md",
     "crates/critx-wire/proofs/lean/WireRevision/Vocabulary.lean": "file-lean-vocabulary.md",
     "crates/critx-wire/proofs/lean/WireRevision/Witness.lean": "file-lean-witness.md",
@@ -53,7 +56,9 @@
     "crates/critx-wire/src/kernel/keys.rs": "file-wire-kernel-keys.md",
     "crates/critx-wire/src/kernel/lexical.rs": "file-wire-kernel-lexical.md",
     "crates/critx-wire/src/kernel/mod.rs": "file-wire-kernel-mod.md",
+    "crates/critx-wire/src/kernel/morphism.rs": "file-wire-kernel-morphism.md",
     "crates/critx-wire/src/kernel/outcome.rs": "file-wire-kernel-outcome.md",
+    "crates/critx-wire/src/kernel/partition.rs": "file-wire-kernel-partition.md",
     "crates/critx-wire/src/kernel/relation.rs": "file-wire-kernel-relation.md",
     "crates/critx-wire/src/kernel/vocabulary.rs": "file-wire-kernel-vocabulary.md",
     "crates/critx-wire/src/packet/examine.rs": "file-wire-packet-examine.md",
@@ -118,9 +123,9 @@
     },
     {
       "id": "FM-PROT-02",
-      "title": "Measurement environment total order and outcome lattice",
+      "title": "Execution fidelity and the outcome lattice",
       "layer": "Protocol",
-      "summary": "MeasurementEnvironment orders simulation, hardware bench and embedded target by increasing credit. OutcomeClass combines observations by taking the more severe outcome. Below the required environment, a pass becomes unknown and an observed failure remains decisive.",
+      "summary": "MeasurementEnvironment orders three tiers by increasing execution fidelity. Synthetic or emulated runs precede representative integration or staging runs, followed by runs on the qualified deployment target. OutcomeClass combines observations by taking the maximum under Pass < Unknown < Fail. Below the required tier, a passing channel or timing check yields Unknown. An observed functional or budget failure remains decisive at every tier.",
       "invariants_math": [
         "\\mathrm{SilSimulation}<\\mathrm{HilBench}<\\mathrm{EmbeddedTarget}",
         "\\operatorname{combine}(x,y)=\\max(x,y), \\mathrm{Pass}<\\mathrm{Unknown}<\\mathrm{Fail}"
@@ -129,12 +134,12 @@
         {
           "to": "FM-PROT-03",
           "label": "environment floor",
-          "rationale": "A value inside the interval still needs a sufficient measurement environment to pass."
+          "rationale": "A sample within the channel limits yields Unknown when its execution tier falls below the required minimum. A value outside the limits fails at every tier."
         },
         {
           "to": "FM-PROT-04",
           "label": "failure priority",
-          "rationale": "A timing failure remains decisive below the required environment."
+          "rationale": "A functional mismatch, missed deadline or excess overhead takes precedence over missing observations and insufficient execution fidelity."
         }
       ],
       "lean_modules": [],
@@ -240,6 +245,36 @@
         "FND-10-06",
         "FND-10-07",
         "FND-10-08"
+      ]
+    },
+    {
+      "id": "FM-PROT-05",
+      "title": "Reduction proposals and imported contracts",
+      "layer": "Protocol",
+      "summary": "The reader checks ownership over the listed occurrences and requires an interaction for each pair of groups sharing support. It rejects invalid contract parameters and preserves incompatible range or age pairs for examination. The objective digest binds goals, originals, ordered contract pairs and policy independently of the question wording.",
+      "invariants_math": [
+        "\\operatorname{decode}(p)=\\mathrm{Ok} \\implies \\forall b \\in \\operatorname{listedBytes}(p),\\ |\\operatorname{owners}(b)|=1",
+        "\\operatorname{objective}=H(\\mathrm{goals},\\mathrm{originals},\\mathrm{pairs},\\mathrm{policy})"
+      ],
+      "composes_with": [],
+      "lean_modules": [],
+      "rust_sources": [
+        {
+          "path": "crates/critx-protocol/src/reduction_proposal.rs",
+          "include_in_file_kani": false,
+          "agreement_tests": [
+            "proposal_binds_both_sides_and_preserves_a_failed_import",
+            "horizon_witness_round_trips_as_unsigned_nanoseconds",
+            "question_identity_follows_the_proposition_and_policy",
+            "objective_identity_follows_the_bound_obligation",
+            "missing_ownership_and_conflicting_references_refuse",
+            "original_and_shared_node_limits_apply_before_admission"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-05-4"
       ]
     },
     {
@@ -350,6 +385,11 @@
           "to": "FM-PROT-02",
           "label": "environment fields",
           "rationale": "Closed decoders admit the declared environment and any required minimum."
+        },
+        {
+          "to": "FM-WIRE-14",
+          "label": "bounded contract fields",
+          "rationale": "The proposal reader extracts both contracts from the bounded JSON tree before checking inclusion."
         }
       ],
       "lean_modules": [],
@@ -559,6 +599,11 @@
           "to": "FM-WIRE-12",
           "label": "typed edges",
           "rationale": "The witness packet checks its relation table against the declared kinds."
+        },
+        {
+          "to": "FM-WIRE-13",
+          "label": "impact paths",
+          "rationale": "Question invalidation follows influence paths in the union of the two revisions."
         }
       ],
       "lean_modules": [
@@ -765,6 +810,74 @@
       ],
       "requirements": [
         "FND-03-3"
+      ]
+    },
+    {
+      "id": "FM-WIRE-13",
+      "title": "Exact ownership, shared support and question carry",
+      "layer": "Wire",
+      "summary": "Adjacent half-open segments cover each byte exactly once. Each expected atom has one assignment to a known unit. Groups sharing support require a pairwise interaction. Invalidation follows both revisions from changes and the targets of removed edges. Carry requires fresh evidence, an unchanged question digest and no invalidation.",
+      "invariants_math": [
+        "\\forall p < n,\\ |\\{s \\mid l_s \\le p < h_s\\}|=1",
+        "\\operatorname{carry}(q) \\iff \\mathrm{fresh} \\land d_{old}=d_{new} \\land q \\notin I"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-PROT-05",
+          "label": "ownership and interactions",
+          "rationale": "The proposal reader scans segments for each occurrence and checks group pairs on each shared support."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Partition.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/partition.rs",
+          "include_in_file_kani": true,
+          "agreement_tests": [
+            "scan_agrees_with_ordered_byte_ownership",
+            "groups_agree_with_pairwise_interaction_requirements"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-04-2"
+      ]
+    },
+    {
+      "id": "FM-WIRE-14",
+      "title": "Directional ranges and quantized age gates",
+      "layer": "Wire",
+      "summary": "The provider covers the consumer input domain and confines outputs to the required range. At a common positive scale, each gate rounds capture and current timestamps separately. Within the consumer horizon, every age the provider admits must meet the consumer ceiling. Rust also checks refusal masks and fault latching.",
+      "invariants_math": [
+        "I_C \\subseteq I_P \\land O_P \\subseteq O_C",
+        "0 \\le s \\le t \\le H_C \\land Q_P(t)-Q_P(s) \\le L_P \\implies Q_C(t)-Q_C(s) \\le L_C"
+      ],
+      "composes_with": [
+        {
+          "to": "FM-PROT-05",
+          "label": "directional checks",
+          "rationale": "The reader distinguishes invalid parameters from a well-formed pair that fails inclusion."
+        }
+      ],
+      "lean_modules": [
+        "crates/critx-wire/proofs/lean/WireRevision/Morphism.lean"
+      ],
+      "rust_sources": [
+        {
+          "path": "crates/critx-wire/src/kernel/morphism.rs",
+          "include_in_file_kani": true,
+          "agreement_tests": [
+            "age_gates_agree_with_exhaustive_timestamp_pairs",
+            "ranges_agree_with_finite_input_and_output_sets"
+          ]
+        }
+      ],
+      "agreement_kinds": [],
+      "requirements": [
+        "FND-05-4"
       ]
     }
   ]

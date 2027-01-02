@@ -8,6 +8,9 @@ description = "Kani harness workspace over the kernel sources of critx-wire; com
 
 [workspace]
 
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+
 [lib]
 path = "lib.rs"
 

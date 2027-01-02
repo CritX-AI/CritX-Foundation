@@ -8,31 +8,41 @@ Lean checked [153 named theorems and 82 examples](results/lean.tsv). Rust agreed
 
 ## Source bindings
 
-The [frozen manifest](results/inputs.sha256) identifies the inputs to the recorded Wire Kani and Lean proof runs. The Kani and job tables give its SHA-256 in `inputs_sha256` (`ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff`). Each Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs.
+The [frozen manifest](results/inputs.sha256) identifies the inputs to the 158 Wire Kani selections and the Lean proof run. The Kani and job tables give its SHA-256 in `inputs_sha256` (`ceee11fb7b8e283e8b51791d5ef289cbf3934b8bb7a92e0a900e74b248b545ff`). Each frozen Kani receipt binds [jobs.tsv](results/jobs.tsv) through `effective_configuration`. The Lean receipt uses that field for [environment.txt](results/environment.txt). The environment lists the executables and wrapper by byte length and digest. `guarded-linux` indicates a memory-bounded Linux service. Bindings under `log/` identify private run outputs.
 
-The [agreement table](results/agreement.tsv) identifies [`replay-inputs.sha256`](replay-inputs.sha256) in `inputs_sha256` and the generated comparison stream in `stream_sha256`. The replay covers the Lean 4.33.0 build and Rust comparison.
+The frozen Wire Kani run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof.
 
-The frozen Wire Kani run satisfied 72 covers in 25 primitive selections, including 5 for the 257-byte `wire-ascii` reference proof. The `kani::cover!` witnesses added to [`custody.rs`](../src/kernel/custody.rs) and [`bounded.rs`](../src/bounded.rs) in the replay inputs have no recorded Kani receipt in 0.4.0.
+The [agreement table](results/agreement.tsv) identifies [`replay-inputs.sha256`](replay-inputs.sha256) in `inputs_sha256` and the generated comparison stream in `stream_sha256`. These inputs identify the Lean 4.33.0 rebuild and Rust comparison.
 
-The manifests list the same paths. These 21 files differ by SHA-256.
+On the replay inputs, Kani 0.68.0 verified 4/4 harnesses in [`wire-root`](primitives/wire-root/Cargo.toml) and satisfied 13/13 covers. [`results/kani-replay-covers.json`](results/kani-replay-covers.json) records 3 witnesses for one node-budget transition in [`bounded.rs`](../src/bounded.rs) and 10 for admission, profile narrowing and baseline ceilings in [`custody.rs`](../src/kernel/custody.rs). The [digest test](../tests/proof_digests.rs) checks the replay manifest, both source digests and each harness's witness descriptions.
 
-| Directory | Changed files |
-| --- | --- |
-| Repository root | `Cargo.lock`, `Cargo.toml`, `proof-tools.toml` |
-| `crates/critx-wire/src` | `bounded.rs`, `error.rs`, `json.rs`, `kernel/custody.rs`, `lib.rs`, `native.rs` |
-| `crates/critx-wire/proofs/agreement` | `Cargo.lock`, `Cargo.toml`, `src/main.rs` |
-| `crates/critx-wire/proofs/kani` | `Cargo.lock`, `Cargo.toml` |
-| `crates/critx-wire/proofs/lean` | `Conformance.lean` |
-| `crates/critx-wire/proofs/primitives/wire-ascii` | `Cargo.lock`, `Cargo.toml` |
-| `crates/critx-wire/proofs/primitives/wire-harness` | `Cargo.lock`, `Cargo.toml` |
-| `crates/critx-wire/proofs/primitives/wire-root` | `Cargo.lock`, `Cargo.toml` |
+The [Protocol receipt](../../critx-protocol/proofs/results.json) binds its own inputs. Kani verified 12/12 decision and replay harnesses and satisfied 40/40 covers.
 
-CI checks the replay manifest against the checkout. From the repository root, reproduce it on standard output and list the changed paths in manifest order.
+The frozen manifest lists 85 paths. The replay manifest retains all 85, changes the SHA-256 digest of 24 files and adds four paths for a total of 89.
+
+| Directory | Changed files | Added files |
+| --- | --- | --- |
+| Repository root | `Cargo.lock`, `Cargo.toml`, `proof-tools.toml` | |
+| `crates/critx-wire/src` | `bounded.rs`, `error.rs`, `json.rs`, `kernel/custody.rs`, `kernel/mod.rs`, `lib.rs`, `native.rs` | `kernel/morphism.rs`, `kernel/partition.rs` |
+| `crates/critx-wire/proofs/agreement` | `Cargo.lock`, `Cargo.toml`, `src/main.rs` | |
+| `crates/critx-wire/proofs/kani` | `Cargo.lock`, `Cargo.toml` | |
+| `crates/critx-wire/proofs/lean` | `Audit.lean`, `Conformance.lean`, `WireRevision.lean` | `WireRevision/Morphism.lean`, `WireRevision/Partition.lean` |
+| `crates/critx-wire/proofs/primitives/wire-ascii` | `Cargo.lock`, `Cargo.toml` | |
+| `crates/critx-wire/proofs/primitives/wire-harness` | `Cargo.lock`, `Cargo.toml` | |
+| `crates/critx-wire/proofs/primitives/wire-root` | `Cargo.lock`, `Cargo.toml` | |
+
+From the repository root, check the replay digests against the checkout and list changed and added files in replay order. The comparison fails if a frozen path is missing.
 
 ```sh
-cut -c67- crates/critx-wire/proofs/results/inputs.sha256 | xargs sha256sum
-paste crates/critx-wire/proofs/results/inputs.sha256 crates/critx-wire/proofs/replay-inputs.sha256 |
-  awk '$2 != $4 { exit 1 } $1 != $3 { print $2 }'
+P=crates/critx-wire/proofs
+sha256sum --quiet -c "$P/replay-inputs.sha256" &&
+  awk '
+    NR == FNR { frozen[$2] = $1; next }
+    !($2 in frozen) { print "added", $2; next }
+    frozen[$2] != $1 { print "changed", $2 }
+    { delete frozen[$2] }
+    END { for (path in frozen) exit 1 }
+  ' "$P/results/inputs.sha256" "$P/replay-inputs.sha256"
 ```
 
 ## Reproduce from a checkout
@@ -110,7 +120,7 @@ With `P` and `RUN` set as above:
   set -e
   cd "$P/lean"
   export LEAN_PATH="$RUN/lean"
-  for m in Custody Outcome Extension Closure Citation Keys Incremental Relation Disclosure Vocabulary Witness WitnessPacket; do
+  for m in Custody Outcome Extension Closure Citation Keys Incremental Relation Disclosure Vocabulary Witness WitnessPacket Partition Morphism; do
     timeout 1800s lean -M 8192 -j 1 -Dtrace.Elab.command=true -Dtrace.profiler=true \
       -Dtrace.profiler.threshold=1000000 -DElab.async=false \
       -o "$RUN/lean/WireRevision/$m.olean" "WireRevision/$m.lean" > "$RUN/log/lean-$m.log" 2>&1

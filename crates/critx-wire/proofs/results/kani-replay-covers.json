@@ -1,0 +1,89 @@
+{
+  "platform": "x86_64-unknown-linux-gnu",
+  "host": "Linux 7.4.0-6-cachyos x86_64, glibc 2.44",
+  "verifier": "Kani 0.68.0",
+  "cbmc": "6.11.0",
+  "toolchain": "nightly-2026-08-21",
+  "rustc": "1.100.0-nightly (8925ea358 2026-08-20)",
+  "solver": "cadical",
+  "cfg": [
+    "kani"
+  ],
+  "features": [
+    "default"
+  ],
+  "guard": {
+    "memory_mib": 8192,
+    "seconds": 1800,
+    "swap_mib": 0
+  },
+  "workspace": "crates/critx-wire/proofs/primitives/wire-root",
+  "replay_inputs_sha256": "86703d1b36a1af6a95f21cbe2d9a1342f9f485c7aabb5ab565c3551c8dfbd492",
+  "inputs": {
+    "crates/critx-wire/src/bounded.rs": "595bdc352baf0221b6d61ada9f562d90f7697b11514cd21a3cecd8c86e384111",
+    "crates/critx-wire/src/kernel/custody.rs": "ebf9b991193111c8ffb16cd554e3519055fa928f7efbd6cacf051c38e0b41045"
+  },
+  "harnesses": [
+    {
+      "harness": "bounded::proofs::node_admission_never_wraps_or_charges_a_rejected_node",
+      "source": "crates/critx-wire/src/bounded.rs",
+      "command": "cargo --locked --offline kani --output-format=terse -j 1 --harness bounded::proofs::node_admission_never_wraps_or_charges_a_rejected_node --exact --default-unwind 65 -Z unstable-options --harness-timeout 1700s --export-json \"$CARGO_TARGET_DIR/node_admission_never_wraps_or_charges_a_rejected_node.json\"",
+      "result": "verified",
+      "seconds": 5.494248,
+      "unwind": 65,
+      "covers_satisfied": 3,
+      "covers_total": 3,
+      "satisfied_cover_descriptions": [
+        "admission charges one node",
+        "depth ceiling",
+        "node budget exhausted"
+      ]
+    },
+    {
+      "harness": "kernel::custody::proofs::admitted_sizes_are_inside_every_ceiling",
+      "source": "crates/critx-wire/src/kernel/custody.rs",
+      "command": "cargo --locked --offline kani --output-format=terse -j 1 --harness kernel::custody::proofs::admitted_sizes_are_inside_every_ceiling --exact -Z unstable-options --harness-timeout 1700s --export-json \"$CARGO_TARGET_DIR/admitted_sizes_are_inside_every_ceiling.json\"",
+      "result": "verified",
+      "seconds": 3.485269,
+      "unwind": 10,
+      "covers_satisfied": 6,
+      "covers_total": 6,
+      "satisfied_cover_descriptions": [
+        "nonempty admission",
+        "manifest ceiling",
+        "source count ceiling",
+        "artifact ceiling",
+        "total byte ceiling",
+        "total byte overflow"
+      ]
+    },
+    {
+      "harness": "kernel::custody::proofs::a_request_never_widens_custody",
+      "source": "crates/critx-wire/src/kernel/custody.rs",
+      "command": "cargo --locked --offline kani --output-format=terse -j 1 --harness kernel::custody::proofs::a_request_never_widens_custody --exact -Z unstable-options --harness-timeout 1700s --export-json \"$CARGO_TARGET_DIR/a_request_never_widens_custody.json\"",
+      "result": "verified",
+      "seconds": 2.7449062,
+      "unwind": 10,
+      "covers_satisfied": 3,
+      "covers_total": 3,
+      "satisfied_cover_descriptions": [
+        "strict narrowing",
+        "operator ceilings unchanged",
+        "admission under the narrowed profile"
+      ]
+    },
+    {
+      "harness": "kernel::custody::proofs::baseline_profile_is_the_documented_one",
+      "source": "crates/critx-wire/src/kernel/custody.rs",
+      "command": "cargo --locked --offline kani --output-format=terse -j 1 --harness kernel::custody::proofs::baseline_profile_is_the_documented_one --exact -Z unstable-options --harness-timeout 1700s --export-json \"$CARGO_TARGET_DIR/baseline_profile_is_the_documented_one.json\"",
+      "result": "verified",
+      "seconds": 0.3135104,
+      "unwind": 10,
+      "covers_satisfied": 1,
+      "covers_total": 1,
+      "satisfied_cover_descriptions": [
+        "nonempty baseline admission"
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@ pub mod formal;
 pub use formal::{MeasurementEnvironment, OutcomeClass};
 pub mod measurement;
 mod model;
+pub mod reduction_proposal;
 pub mod repo_brief;
 pub mod repo_graph;
 #[cfg(feature = "review")]

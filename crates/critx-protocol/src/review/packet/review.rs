@@ -1,12 +1,18 @@
 //! Review-set reduction for a bound packet. No reader is selected by payload bytes.
+//! Implements: FND-04.
 use super::entries;
 use crate::review::{
-    Actor, ActorKind, ArtifactSet, Code, Coverage, Error, Judgement, Limits, RecordRef,
-    Requirement, Requirements, Review, Target, Verdict, Waiver, WaiverClass,
-    check::check_published_remaining, decode_remaining, reduction as kernel,
+    Action, Actor, ActorKind, Anchor, ArtifactSet, Code, Coverage, Error, Judgement, Limits,
+    RecordRef, Requirement, Requirements, Resolution, Review, Target, Verdict, Waiver, WaiverClass,
+    check::{check_published_remaining, closed_remarks_where},
+    decode_remaining, reduction as kernel,
 };
 use critx_wire::{
-    kernel::incremental::Change,
+    kernel::{
+        incremental::Change,
+        partition::{SupportTouch, admit_grouped_units},
+        relation::{Direction, influence_of},
+    },
     packet::{
         self, AssurancePlan as Plan, ClosureFact, Conclusion, ContentFact, Kind, Level, MAX_ITEMS,
         PrincipalClass, Readers, RelationName, ReviewBasis, TrustPins,
@@ -14,8 +20,9 @@ use critx_wire::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The current judgement that covers an item (not a waiver or carried credit).
-#[derive(Debug, PartialEq, Eq)]
+/// The current judgement that covers an item. For group coverage, the unit
+/// and revision identify the directly reviewed representative.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CoveringReview {
     pub review: RecordRef,
     pub user: String,
@@ -30,6 +37,26 @@ impl CoveringReview {
             &self.unit,
             &self.user,
         )
+    }
+
+    fn record(rows: &mut Covered, item: &str, binding: &RecordRef, j: &Judgement, actor: &Actor) {
+        let order = (
+            &binding.key,
+            &binding.sha256,
+            j.unit.as_str(),
+            actor.user.as_str(),
+        );
+        if rows.get(item).is_none_or(|old| order < old.order()) {
+            rows.insert(
+                item.into(),
+                Self {
+                    review: binding.clone(),
+                    user: actor.user.clone(),
+                    unit: j.unit.clone(),
+                    revision: j.revision.clone(),
+                },
+            );
+        }
     }
 }
 /// The exact selected review and the statement used to leave this item out.
@@ -206,7 +233,7 @@ pub fn review_set(
 }
 
 impl PacketReview {
-    /// Reduce once and also return the witness for each directly reviewed item.
+    /// Reduce once and return the direct or group witness for each covered review item.
     /// # Errors
     /// Returns the same refusals as [`review_set`].
     pub fn with_coverage(
@@ -242,10 +269,17 @@ struct Credit {
     facts: FactsView,
     sources: BTreeMap<(u32, u8), WaiverSource>,
     concerns: BTreeSet<u32>,
+    flagged_files: BTreeSet<u32>,
     advisory: BTreeSet<String>,
+}
+#[derive(Clone, Copy)]
+struct HeadTarget {
+    holder: u32,
+    element: Option<u32>,
 }
 struct ReviewUnits<'a> {
     req: Requirements,
+    head_targets: BTreeMap<&'a str, HeadTarget>,
     targets: BTreeMap<&'a str, u32>,
     waiver_targets: BTreeMap<&'a str, u32>,
 }
@@ -276,20 +310,6 @@ fn reduce(
     }
     let empty = Plan::empty();
     let plan = examined.plan.as_ref().unwrap_or(&empty);
-    if plan.experimental.units {
-        let key = packet
-            .plan
-            .as_deref()
-            .and_then(|id| packet.occurrence(id))
-            .map(|o| crate::review::Key::parse(&o.path))
-            .transpose()?;
-        return Err(Error::new(
-            Code::UnsupportedFormat,
-            key,
-            "/experimental/units",
-        ));
-    }
-
     let classification = classify(&packet, &examined, prior.as_ref())?;
     let table = packet::Table::of(&packet, profile);
     let touched = impact(
@@ -301,7 +321,9 @@ fn reduce(
         prior_profile.as_ref(),
     )?;
     let mut credit = Credit::default();
-    let (items, members) = review_items(head, &packet, &table, plan, &mut credit.facts)?;
+    let mut groups = ReviewGroups::new();
+    let (items, members) =
+        review_items(head, &packet, &table, plan, &mut credit.facts, &mut groups)?;
     let paths: BTreeMap<_, _> = packet
         .occurrences
         .iter()
@@ -321,7 +343,13 @@ fn reduce(
         items,
         touched,
     };
+    if plan.experimental.units {
+        index.check_groups()?;
+    }
     index.read_reviews(inputs, set, limits, &mut credit, covered.as_deref_mut())?;
+    if plan.experimental.units {
+        index.cover_groups(&groups, &mut credit, covered.as_deref_mut())?;
+    }
     index.check_evidence(&mut credit.facts);
     index.finish(base.map(|(r, _)| r), credit, covered)
 }
@@ -400,6 +428,7 @@ fn impact(
     table.impact(&ids).map_err(|_overflow| limit())
 }
 type Members<'a> = BTreeMap<&'a str, (usize, u32)>;
+type ReviewGroups<'a> = BTreeMap<(u32, &'a str), Vec<u32>>;
 #[expect(
     clippy::indexing_slicing,
     reason = "J-INTERFACE: The table supplies both item IDs and the rank vector."
@@ -410,11 +439,11 @@ fn review_items<'a>(
     table: &packet::Table<'_>,
     plan: &Plan,
     facts: &mut FactsView,
+    groups: &mut ReviewGroups<'a>,
 ) -> Result<(Vec<kernel::Item>, Members<'a>), Error> {
     let limit = || Error::new(Code::Limit, Some(head.key.clone()), "/relations");
     let ranks = table.ranks(|r| matches!(r, RelationName::DerivesFrom | RelationName::Verifies));
     let mut items = Vec::new();
-
     let mut members = BTreeMap::new();
     for (i, o) in packet.occurrences.iter().enumerate() {
         for (name, (kind_name, kind, role)) in std::iter::once((
@@ -432,14 +461,18 @@ fn review_items<'a>(
             if !class.reviewed {
                 continue;
             }
+            let class = class
+                .index
+                .map(u32::try_from)
+                .transpose()
+                .map_err(|_overflow| limit())?
+                .unwrap_or(UNCLASSIFIED);
+            if plan.experimental.units {
+                groups.entry((class, role)).or_default().push(id);
+            }
             items.push(kernel::Item {
                 id,
-                class: class
-                    .index
-                    .map(u32::try_from)
-                    .transpose()
-                    .map_err(|_overflow| limit())?
-                    .unwrap_or(UNCLASSIFIED),
+                class,
                 rank: ranks[id as usize],
             });
             if let Some(f) = plan
@@ -458,6 +491,15 @@ fn review_items<'a>(
     Ok((items, members))
 }
 impl Credit {
+    fn flag(&mut self, target: HeadTarget) {
+        self.concerns.insert(target.holder);
+        if let Some(id) = target.element {
+            self.concerns.insert(id);
+        } else {
+            self.flagged_files.insert(target.holder);
+        }
+    }
+
     fn record_waivers(
         &mut self,
         inputs: &ReviewInputs<'_>,
@@ -595,9 +637,27 @@ impl PacketIndex<'_> {
                 covered.as_deref_mut(),
             )?;
         }
+        self.apply_concerns(credit)
+    }
+
+    fn apply_concerns(&self, credit: &mut Credit) -> Result<(), Error> {
         let Credit {
             facts, concerns, ..
         } = credit;
+        // Packet elements have JSON pointers and canonical digests, but no
+        // source byte ranges. Without an explicit element target, every
+        // element of a flagged file can overlap. Expand each holder once.
+        for o in &self.packet.occurrences {
+            if !o.elements.is_empty()
+                && credit
+                    .flagged_files
+                    .contains(&self.table.id(&o.id).ok_or_else(|| self.invalid())?)
+            {
+                for e in &o.elements {
+                    concerns.insert(self.table.id(&e.id).ok_or_else(|| self.invalid())?);
+                }
+            }
+        }
         facts.justified.retain(|(id, _)| !concerns.contains(id));
         for id in concerns.iter() {
             facts.reviewed_ok.remove(id);
@@ -606,15 +666,94 @@ impl PacketIndex<'_> {
 
         Ok(())
     }
+
+    fn head_revision(
+        &self,
+        path: &str,
+        revision: &crate::review::Bytes,
+    ) -> Option<(&str, usize, u32)> {
+        let &name = self.paths.get(path)?;
+        let &(index, holder) = self.members.get(name)?;
+        let o = self.packet.occurrences.get(index)?;
+        (o.bytes == Some(revision.byte_len)
+            && o.sha256.as_ref() == Some(&revision.sha256.to_artifact_digest()))
+        .then_some((name, index, holder))
+    }
+
+    fn head_target(&self, anchor: &Anchor) -> Option<HeadTarget> {
+        let (name, index, holder) =
+            self.head_revision(anchor.document.as_str(), &anchor.revision)?;
+        let element = match &anchor.target {
+            Target::Element { id, .. } if id != name => self
+                .members
+                .get(id.as_str())
+                .filter(|(i, _)| *i == index)
+                .map(|&(_, id)| id),
+            _ => None,
+        };
+        Some(HeadTarget { holder, element })
+    }
+
+    fn closed_at_head<'r>(
+        &self,
+        inputs: &ReviewInputs<'_>,
+        actors: &BTreeMap<&str, &Actor>,
+        r: &Review,
+        coverage: &Coverage<'r>,
+    ) -> BTreeSet<&'r str> {
+        // A witnessed edit binds the review's subject, which may differ from
+        // the packet revision. The document path identifies the occurrence.
+        let landed: BTreeSet<_> = r
+            .edits
+            .iter()
+            .filter(|e| self.head_revision(e.document.as_str(), &e.after).is_some())
+            .map(|e| e.id.as_str())
+            .collect();
+        // Follow explicit endorsements only. A packet has no policy for
+        // inferring that independently authored remarks concern the same issue.
+        closed_remarks_where(
+            coverage,
+            |_, _| false,
+            |d| {
+                actors.get(d.actor.as_str()).is_some_and(|actor| {
+                    actor.kind == ActorKind::Person
+                        && inputs
+                            .pins
+                            .is_some_and(|p| p.holds(&actor.user, PrincipalClass::Person))
+                }) && match &d.action {
+                    Action::Apply { edit, .. }
+                    | Action::Resolve {
+                        support: Resolution::Edit(edit),
+                        ..
+                    } => landed.contains(edit.as_str()),
+                    Action::Reject { .. }
+                    | Action::Resolve {
+                        support: Resolution::Disposition(_),
+                        ..
+                    } => true,
+                    Action::Accept | Action::Defer { .. } => false,
+                }
+            },
+        )
+    }
+
     #[expect(
         clippy::indexing_slicing,
         reason = "J-INTERFACE: The member index and classification use IDs from this packet."
     )]
     fn review_units<'r>(&self, r: &'r Review, name: &str) -> ReviewUnits<'r> {
         let mut req = Requirements::default();
+        let mut head_targets = BTreeMap::new();
         let mut targets = BTreeMap::new();
         let mut waiver_targets = BTreeMap::new();
         for u in &r.units {
+            // Verify a head fragment against its own bytes. Only exact item
+            // digests below can earn direct credit or justify a waiver.
+            let head = self.head_target(&u.anchor);
+            if let Some(target) = head {
+                head_targets.insert(u.id.as_str(), target);
+                req.units.push(Requirement::from(u.clone()));
+            }
             let item = if let Target::Element { id, .. } = &u.anchor.target {
                 id.as_str()
             } else if let Some(&name) = self.paths.get(u.subject.as_str()) {
@@ -645,7 +784,7 @@ impl PacketIndex<'_> {
             };
             let current = matches(self.packet);
             let credit = previous.map_or(current, matches);
-            if credit || current {
+            if credit && head.is_none() {
                 req.units.push(Requirement::from(u.clone()));
             }
             if credit {
@@ -658,6 +797,7 @@ impl PacketIndex<'_> {
 
         ReviewUnits {
             req,
+            head_targets,
             targets,
             waiver_targets,
         }
@@ -675,48 +815,58 @@ impl PacketIndex<'_> {
         credit: &mut Credit,
         mut covered: Option<&mut Covered>,
     ) -> Result<(), Error> {
-        let (
-            r,
-            c,
-            ReviewUnits {
-                targets,
-                waiver_targets,
-                ..
-            },
-        ) = review;
+        let (r, c, units) = review;
         let plan = self.plan;
         let actors: BTreeMap<_, _> = r.actors.iter().map(|a| (a.id.as_str(), a)).collect();
         let origins: BTreeMap<_, _> = r.origins.iter().map(|o| (o.id.as_str(), o)).collect();
-        credit.record_waivers(inputs, name, binding, &actors, &waiver_targets, c.waived);
-        let Credit {
-            facts,
-            sources,
-            concerns,
-            advisory,
-        } = credit;
-        for ((unit, origin), j) in c.current {
+        let pinned = |origin: &str| {
             let actor = actors[origins[origin].actor.as_str()];
             let class = if actor.kind == ActorKind::Person {
                 PrincipalClass::Person
             } else {
                 PrincipalClass::Tool
             };
-            if !inputs.pins.is_some_and(|p| p.holds(&actor.user, class)) {
-                advisory.insert(name.to_owned());
-                continue;
-            }
-            if j.verdict == Verdict::Finding
-                && let Some(&id) = waiver_targets.get(unit)
+            inputs
+                .pins
+                .filter(|p| p.holds(&actor.user, class))
+                .map(|_| (actor, class))
+        };
+        let closed = self.closed_at_head(inputs, &actors, r, &c);
+        for remark in &r.remarks {
+            if !closed.contains(remark.id.as_str())
+                && !c.orphaned_remarks.contains_key(remark.id.as_str())
+                && pinned(&remark.origin).is_some()
+                && let Some(target) = self.head_target(&remark.anchor)
             {
-                concerns.insert(id);
+                credit.flag(target);
             }
-            if !plan.review.classes.contains(&class) {
-                advisory.insert(name.to_owned());
-                continue;
-            }
-            let Some(&id) = targets.get(unit) else {
+        }
+        credit.record_waivers(
+            inputs,
+            name,
+            binding,
+            &actors,
+            &units.waiver_targets,
+            c.waived,
+        );
+        for ((unit, origin), j) in c.current {
+            let Some((actor, class)) = pinned(origin) else {
+                credit.advisory.insert(name.to_owned());
                 continue;
             };
+            if j.verdict == Verdict::Finding
+                && let Some(&target) = units.head_targets.get(unit)
+            {
+                credit.flag(target);
+            }
+            if !plan.review.classes.contains(&class) {
+                credit.advisory.insert(name.to_owned());
+                continue;
+            }
+            let Some(&id) = units.targets.get(unit) else {
+                continue;
+            };
+            let facts = &mut credit.facts;
             let clean = j.verdict == Verdict::Clean;
             let counts = plan.review.counts(
                 if clean {
@@ -729,7 +879,8 @@ impl PacketIndex<'_> {
             if self.classification[name] == Change::Unchanged {
                 if counts {
                     facts.credit.insert(id);
-                    sources
+                    credit
+                        .sources
                         .entry((id, kernel::CARRIED))
                         .or_insert_with(|| WaiverSource {
                             review: binding.clone(),
@@ -743,21 +894,10 @@ impl PacketIndex<'_> {
                     facts.reviewed_ok.insert(id);
                     if let Some(rows) = covered.as_deref_mut() {
                         let item = self.table.name(id).ok_or_else(|| self.invalid())?;
-                        let order = (&binding.key, &binding.sha256, unit, actor.user.as_str());
-                        if rows.get(item).is_none_or(|old| order < old.order()) {
-                            rows.insert(
-                                item.into(),
-                                CoveringReview {
-                                    review: binding.clone(),
-                                    user: actor.user.clone(),
-                                    unit: unit.into(),
-                                    revision: j.revision.clone(),
-                                },
-                            );
-                        }
+                        CoveringReview::record(rows, item, binding, j, actor);
                     }
                 } else {
-                    concerns.insert(id);
+                    credit.concerns.insert(id);
                 }
             }
         }
@@ -830,39 +970,153 @@ impl PacketIndex<'_> {
             }
         }
     }
+    // Use the table's core vocabulary and the same carrier and target
+    // influence as Table::impact, including for tailored relations.
+    fn adjacency(&self, reverse: bool) -> Result<Vec<Vec<u32>>, Error> {
+        let limit = || Error::new(Code::Limit, Some(self.head.key.clone()), "/relations");
+        let mut adj = vec![Vec::new(); self.table.len().checked_add(1).ok_or_else(limit)?];
+        let mut left = packet::MAX_INFLUENCE_PAIRS;
+        for edge in self.table.edges() {
+            let relation = usize::try_from(edge.rel)
+                .ok()
+                .and_then(|i| RelationName::ALL.get(i))
+                .ok_or_else(|| self.invalid())?;
+            let direction = Direction {
+                forward: false,
+                backward: packet::relation_carries_influence(*relation),
+            };
+            for pair in influence_of(direction, edge).as_slice() {
+                left = left.checked_sub(1).ok_or_else(limit)?;
+                let (from, to) = if reverse {
+                    (pair.to, pair.from)
+                } else {
+                    (pair.from, pair.to)
+                };
+                usize::try_from(from)
+                    .ok()
+                    .and_then(|i| adj.get_mut(i))
+                    .ok_or_else(limit)?
+                    .push(to);
+            }
+        }
+        Ok(adj)
+    }
+
+    fn check_groups(&self) -> Result<(), Error> {
+        // Check each item as its own group. Sharing a class and role never
+        // permits two representatives to depend on the same support.
+        let independent: Vec<_> = self.items.iter().map(|item| (item.id, item.id)).collect();
+        let mut touches = Vec::new();
+        // Record repeated visits before pruning. On a shared node the second
+        // unit already conflicts, so each direction expands each node once.
+        for reverse in [false, true] {
+            let mut adj = self.adjacency(reverse)?;
+            // Containment is mutual support for grouping only. The packet
+            // bounds these extra edges by two per declared element.
+            for o in &self.packet.occurrences {
+                let holder = self.table.id(&o.id).ok_or_else(|| self.invalid())?;
+                for e in &o.elements {
+                    let element = self.table.id(&e.id).ok_or_else(|| self.invalid())?;
+                    for (from, to) in [(holder, element), (element, holder)] {
+                        usize::try_from(from)
+                            .ok()
+                            .and_then(|i| adj.get_mut(i))
+                            .ok_or_else(|| self.invalid())?
+                            .push(to);
+                    }
+                }
+            }
+            let mut expanded = vec![false; adj.len()];
+            let mut stack = Vec::new();
+            for &(unit, _) in &independent {
+                stack.push(unit);
+                while let Some(support) = stack.pop() {
+                    touches.push(SupportTouch { unit, support });
+                    let i = usize::try_from(support).map_err(|_overflow| self.invalid())?;
+                    let seen = expanded.get_mut(i).ok_or_else(|| self.invalid())?;
+                    if !*seen {
+                        *seen = true;
+                        stack.extend_from_slice(adj.get(i).ok_or_else(|| self.invalid())?);
+                    }
+                }
+            }
+        }
+        if !admit_grouped_units(&independent, &touches, &[]) {
+            let key = self
+                .packet
+                .plan
+                .as_deref()
+                .and_then(|id| self.packet.occurrence(id))
+                .map(|o| crate::review::Key::parse(&o.path))
+                .transpose()?;
+            return Err(Error::new(
+                Code::InvalidRelationship,
+                key,
+                "/experimental/units",
+            ));
+        }
+        Ok(())
+    }
+
+    fn cover_groups(
+        &self,
+        groups: &ReviewGroups<'_>,
+        credit: &mut Credit,
+        mut covered: Option<&mut Covered>,
+    ) -> Result<(), Error> {
+        use kernel::Plan as _;
+        let view = PlanView { plan: self.plan };
+        let clean = &mut credit.facts.reviewed_ok;
+        for (&(class, _), units) in groups {
+            if view.floor(class) || units.iter().any(|id| credit.concerns.contains(id)) {
+                continue;
+            }
+            // Groups partition the population by class and role. Count direct
+            // clean reviews before adding any siblings to this family's group.
+            let direct = units.iter().copied().filter(|id| clean.contains(id));
+            let Some(representative) = direct
+                .clone()
+                .find(|id| self.touched.binary_search(id).is_ok())
+            else {
+                continue;
+            };
+            if let Some(&family) = credit.facts.family.get(&representative)
+                && direct.count() < view.sample_min(family).max(1)
+            {
+                continue;
+            }
+            for &unit in units {
+                if clean.contains(&unit) {
+                    continue;
+                }
+                let name = self.table.name(unit).ok_or_else(|| self.invalid())?;
+                let &(holder, _) = self.members.get(name).ok_or_else(|| self.invalid())?;
+                if !valid(self.examined, holder) {
+                    continue;
+                }
+                if let Some(rows) = covered.as_deref_mut() {
+                    let witness = self
+                        .table
+                        .name(representative)
+                        .and_then(|source| rows.get(source))
+                        .ok_or_else(|| self.invalid())?;
+                    rows.insert(name.to_owned(), witness.clone());
+                }
+                clean.insert(unit);
+            }
+        }
+        Ok(())
+    }
+
     fn weighted_queue(&self, queue: Vec<String>) -> Result<Vec<String>, Error> {
         if queue.is_empty() {
             return Ok(queue);
         }
         let table = &self.table;
         let limit = || Error::new(Code::Limit, Some(self.head.key.clone()), "/relations");
-        let mut pair_count = 0usize;
-        let mut adj = vec![Vec::new(); table.len() + 1];
-        for edge in table.edges() {
-            let backward = usize::try_from(edge.rel)
-                .ok()
-                .and_then(|index| RelationName::ALL.get(index))
-                .copied()
-                .is_some_and(packet::relation_carries_influence);
-            pair_count += 1 + usize::from(backward);
-            if pair_count > packet::MAX_INFLUENCE_PAIRS {
-                return Err(limit());
-            }
-            usize::try_from(edge.carrier)
-                .ok()
-                .and_then(|idx| adj.get_mut(idx))
-                .ok_or_else(limit)?
-                .push(edge.src);
-            if backward {
-                usize::try_from(edge.dst)
-                    .ok()
-                    .and_then(|idx| adj.get_mut(idx))
-                    .ok_or_else(limit)?
-                    .push(edge.src);
-            }
-        }
+        let adj = self.adjacency(false)?;
         let mut cached = BTreeMap::<u32, usize>::new();
-        let mut seen = vec![0u64; table.len() + 1];
+        let mut seen = vec![0u64; adj.len()];
         let mut stack = Vec::new();
         let mut stamp = 0u64;
         let mut weighted = Vec::with_capacity(queue.len());
@@ -920,6 +1174,7 @@ impl PacketIndex<'_> {
             mut sources,
             concerns,
             advisory,
+            ..
         } = credit;
         let head = self.head;
         let plan = self.plan;
@@ -1044,6 +1299,469 @@ mod tests {
     use crate::review::Key;
     use critx_wire::{SealedArtifact, sha256_digest, sha256_hex};
     use serde_json::json;
+
+    type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
+
+    #[derive(Default, Clone, Copy, PartialEq, Eq)]
+    enum Second {
+        #[default]
+        Omitted,
+        Clean,
+        Finding,
+        SpanFinding,
+        QuoteFinding,
+        SectionFinding,
+        ElementFinding,
+        ElementSpan,
+        OpenRemark,
+        RejectedRemark(ActorKind, &'static str),
+        EditedRemark,
+        CleanSpan,
+    }
+
+    const FIXED: &str = "second\n# Details\nfixed\n";
+
+    #[derive(Default, Clone, Copy, PartialEq, Eq)]
+    enum Coupling {
+        #[default]
+        None,
+        Dependency,
+        Shared,
+        CrossRole,
+        Element,
+    }
+
+    #[derive(Default, Clone, Copy)]
+    struct GroupCase {
+        coupling: Coupling,
+        second: Second,
+        floor: bool,
+        sample_min: Option<u32>,
+    }
+
+    fn group_plan(case: GroupCase) -> TestResult<Vec<u8>> {
+        let sampled: Vec<_> = case
+            .sample_min
+            .into_iter()
+            .map(|min| json!({"family":"implementation","min":min}))
+            .collect();
+        Ok(serde_json::to_vec(&json!({
+            "format":packet::PLAN_FORMAT,"id":"plan","work_id":"work",
+            "classes":[{"class":"sources","kinds":["source"],"reviewed":true,"floor":case.floor,"admits":[]},
+                {"class":"other","kinds":["policy","review","record"],"reviewed":false}],
+            "rules":[],"disclosure":{"default":"public","minimum":[]},
+            "experimental":{"sampled":sampled,"units":true}
+        }))?)
+    }
+
+    fn relations(coupling: Coupling) -> serde_json::Value {
+        match coupling {
+            Coupling::Dependency => json!([
+                {"id":"b-a","carrier":"b","source":"b","relation":"depends_on","target":"a"}
+            ]),
+            Coupling::Shared | Coupling::CrossRole => json!([
+                {"id":"a-common","carrier":"a","source":"a","relation":"depends_on","target":"common"},
+                {"id":"c-common","carrier":"c","source":"c","relation":"depends_on","target":"common"}
+            ]),
+            Coupling::None | Coupling::Element => json!([]),
+        }
+    }
+
+    fn remark_disposition(
+        second: Second,
+        actors: &mut Vec<serde_json::Value>,
+    ) -> serde_json::Value {
+        let actor = if let Second::RejectedRemark(kind, user) = second {
+            actors.push(json!({"id":"closer","kind":kind,"user":user}));
+            "closer"
+        } else {
+            "person"
+        };
+        let action = if second == Second::EditedRemark {
+            json!({"resolve":{"reason":"Fixed.","support":{"edit":"fix"}}})
+        } else {
+            // Reject findings to isolate their judgement from the open-remark veto.
+            json!({"reject":{"reason":"The exception applies."}})
+        };
+        json!({"id":"decision","actor":actor,"remark":"issue","action":action})
+    }
+
+    fn group_review(
+        originals: &[crate::review::Bytes],
+        inventory: &[u8],
+        second: Second,
+    ) -> TestResult<Vec<u8>> {
+        let mut subjects = Vec::new();
+        let mut units = Vec::new();
+        let mut observations = Vec::new();
+        let mut judgements = Vec::new();
+        let mut remarks = Vec::new();
+        let mut dispositions = Vec::new();
+        let mut actors = vec![json!({"id":"person","kind":"person","user":"reviewer"})];
+        let mut baselines = Vec::new();
+        let mut edits = Vec::new();
+        for (i, revision) in originals
+            .iter()
+            .take(if second == Second::Omitted { 1 } else { 2 })
+            .enumerate()
+        {
+            let path = &revision.key;
+            let unit = format!("u{i}");
+            let (target, digest) = match (i, second) {
+                (1, Second::SpanFinding | Second::CleanSpan | Second::OpenRemark) => (
+                    json!({"kind":"span","span":{"start":0,"end":6}}),
+                    sha256_hex(b"second"),
+                ),
+                (1, Second::QuoteFinding) => (
+                    json!({"kind":"quote","quote":"second"}),
+                    sha256_hex(b"second"),
+                ),
+                (1, Second::SectionFinding) => (
+                    json!({"kind":"section","heading":"Details"}),
+                    sha256_hex(b"# Details\nfault\n"),
+                ),
+                (1, Second::ElementFinding) => (
+                    json!({"kind":"element","id":"part","span":{"start":8,"end":9},
+                        "sha256":sha256_hex(b"2")}),
+                    sha256_hex(b"2"),
+                ),
+                (1, Second::ElementSpan) => (
+                    json!({"kind":"span","span":{"start":8,"end":9}}),
+                    sha256_hex(b"2"),
+                ),
+                _ => (
+                    json!({"kind":"span","span":{"start":0,"end":revision.byte_len}}),
+                    revision.sha256.clone(),
+                ),
+            };
+            let anchor = json!({"document":path,"revision":revision,"target":target});
+            if i == 1 && second == Second::EditedRemark {
+                let after = crate::review::Bytes::of(Key::parse("fixed.txt")?, FIXED.as_bytes());
+                baselines.push(json!({"path":path,"original":revision}));
+                subjects.push(json!({"path":path,"original":after}));
+                edits.push(json!({"id":"fix","actor":"person","document":path,
+                    "before":revision,"after":after,
+                    "replacements":[{"target":target,"replacement":FIXED}]}));
+            } else {
+                subjects.push(json!({"path":path, "original":revision}));
+            }
+            units.push(
+                json!({"id":unit,"subject":path,"anchor":anchor,"item_sha256":digest,
+                "criterion":"behavior","consequential":true}),
+            );
+            observations.push(json!({"actor":"person","unit":unit,"revision":revision,
+                "view":"source","observed":"examined"}));
+            let (verdict, cites) = if i == 0 || matches!(second, Second::Clean | Second::CleanSpan)
+            {
+                ("clean", vec![])
+            } else {
+                remarks.push(json!({"id":"issue","origin":"run","kind":"finding","severity":"blocking",
+                    "unit":unit,"text":"The second source violates the contract.","anchor":anchor,"evidence":[]}));
+                if second == Second::OpenRemark {
+                    continue;
+                }
+                dispositions.push(remark_disposition(second, &mut actors));
+                if matches!(second, Second::RejectedRemark(..) | Second::EditedRemark) {
+                    continue;
+                }
+                ("finding", vec!["issue"])
+            };
+            judgements.push(json!({"origin":"run","unit":unit,"revision":revision,
+                "item_sha256":digest,"verdict":verdict,"remarks":cites}));
+        }
+        let paths: Vec<_> = originals
+            .iter()
+            .take(subjects.len())
+            .map(|r| &r.key)
+            .collect();
+        Ok(serde_json::to_vec(&json!({
+            "format":crate::review::FORMAT,"id":"review","work_id":"work","purpose":"delivered_change","revision":1,
+            "profile":{"key":"profile.json","format":"critx.profile/1","byte_len":2,"sha256":sha256_hex(b"{}")},
+            "scope":{"subjects":paths,"criteria":["behavior"]},"subjects":subjects,
+            "units":units,"observations":observations,"judgements":judgements,"remarks":remarks,
+            "actors":actors,
+            "origins":[{"id":"run","actor":"person","run_id":"run","source":{
+                "key":"source.json","format":critx_wire::INVENTORY_FORMAT,"byte_len":inventory.len(),"sha256":sha256_hex(inventory)
+            }}],
+            "baselines":baselines,"evidence":[],"waivers":[],"comments":[],"proposals":[],"dispositions":dispositions,"edits":edits
+        }))?)
+    }
+
+    fn occurrence(
+        name: &str,
+        kind: &str,
+        role: &str,
+        path: &str,
+        body: &[u8],
+    ) -> serde_json::Value {
+        json!({
+            "id":name,"kind":kind,"role":role,"path":path,"bytes":body.len(),"sha256":sha256_digest(body),
+            "disclosure":"public","reader":{"reader_id":"declared","names":[]}
+        })
+    }
+
+    fn group_source(
+        name: &str,
+        key: &str,
+        bytes: &[u8],
+        case: GroupCase,
+        element: bool,
+    ) -> TestResult<serde_json::Value> {
+        let role = if case.coupling == Coupling::CrossRole && name == "c" {
+            "interface"
+        } else {
+            "implementation"
+        };
+        let holder = element && name == "b";
+        let mut source = occurrence(
+            name,
+            if holder { "record" } else { "source" },
+            role,
+            key,
+            bytes,
+        );
+        if holder || (case.coupling == Coupling::Element && name == "a") {
+            let (digests, frame) =
+                packet::element_digests(&serde_json::from_slice(bytes)?, &[("part", "/part")])
+                    .map_err(|i| format!("invalid fixture element {i}"))?;
+            let sha = digests.first().ok_or("missing fixture element")?;
+            let part_role = if holder {
+                "implementation"
+            } else {
+                "interface"
+            };
+            let object = source.as_object_mut().ok_or("missing source object")?;
+            object.insert(
+                "elements".into(),
+                json!([{"id":"part", "pointer":"/part",
+                "kind":"source", "role":part_role, "sha256":sha}]),
+            );
+            object.insert("frame_sha256".into(), json!(frame));
+        }
+        Ok(source)
+    }
+
+    fn grouped_packet(case: GroupCase) -> TestResult<(PacketReview, Covered)> {
+        let limits = Limits::default();
+        let element = matches!(case.second, Second::ElementFinding | Second::ElementSpan);
+        let second: &[u8] = if element {
+            br#"{"part":2}"#
+        } else {
+            b"second\n# Details\nfault\n"
+        };
+        let sources = [
+            ("a", "a.txt", br#"{"part":1}"#.as_slice()),
+            ("b", "b.txt", second),
+            ("c", "c.txt", b"third"),
+        ];
+        let mut originals = Vec::new();
+        let mut files = Vec::new();
+        let mut occurrences = Vec::new();
+        for (name, key, bytes) in sources {
+            originals.push(crate::review::Bytes::of(Key::parse(key)?, bytes));
+            occurrences.push(group_source(name, key, bytes, case, element)?);
+            files.push(SealedArtifact { key, bytes });
+        }
+        let inventory = critx_wire::inventory_bytes(&originals, &limits)?;
+        if case.second == Second::EditedRemark {
+            files.push(SealedArtifact {
+                key: "fixed.txt",
+                bytes: FIXED.as_bytes(),
+            });
+        }
+        let review = group_review(&originals, &inventory, case.second)?;
+        let mut selected = occurrence("review", "review", "delivery", "review.json", &review);
+        selected
+            .as_object_mut()
+            .ok_or("review object")?
+            .insert("format".into(), json!(crate::review::FORMAT));
+        occurrences.push(selected);
+        let plan = group_plan(case)?;
+        occurrences.push(occurrence(
+            "plan",
+            "policy",
+            packet::PLAN_ROLE,
+            "plan.json",
+            &plan,
+        ));
+        occurrences.push(occurrence(
+            "common",
+            "record",
+            "support",
+            "common.txt",
+            b"common",
+        ));
+        let packet = serde_json::to_vec(&json!({
+            "format":packet::PACKET_FORMAT,"id":"grouped","plan":"plan","roots":["a","b","c"],
+            "occurrences":occurrences,"relations":relations(case.coupling)
+        }))?;
+        let head = RecordRef {
+            key: Key::parse("packet.json")?,
+            byte_len: u64::try_from(packet.len())?,
+            sha256: sha256_hex(&packet),
+            format: packet::PACKET_FORMAT.into(),
+        };
+        files.extend(
+            [
+                ("packet.json", packet.as_slice()),
+                ("source.json", &inventory),
+                ("review.json", &review),
+                ("plan.json", &plan),
+                ("common.txt", b"common"),
+            ]
+            .map(|(key, bytes)| SealedArtifact { key, bytes }),
+        );
+        let set = ArtifactSet::new(&files, limits.artifacts)?;
+        let pins = TrustPins {
+            id: "pins".into(),
+            pins: vec![packet::Pin {
+                signer: "reviewer".into(),
+                role: "reviewer".into(),
+                class: PrincipalClass::Person,
+            }],
+        };
+        let inputs = ReviewInputs {
+            pins: Some(&pins),
+            reviews: &["review"],
+            ..ReviewInputs::default()
+        };
+        Ok(PacketReview::with_coverage(
+            &head, &set, None, &inputs, &limits,
+        )?)
+    }
+
+    #[test]
+    fn disjoint_group_keeps_the_representative_review() -> TestResult<()> {
+        let (review, covered) = grouped_packet(GroupCase::default())?;
+        assert!(review.advisory.is_empty());
+        assert!(review.complete);
+        assert!(review.waived.is_empty());
+        assert_eq!(review.queue, ["a", "b", "c"]);
+        let witness = covered.get("a").ok_or("missing direct review")?;
+        assert_eq!(witness.revision.key.as_str(), "a.txt");
+        assert_eq!(witness.unit, "u0");
+        assert_eq!(covered.get("b"), Some(witness));
+        assert_eq!(covered.get("c"), Some(witness));
+        Ok(())
+    }
+
+    #[test]
+    fn coupled_items_refuse_within_and_across_roles() -> TestResult<()> {
+        for coupling in [
+            Coupling::Dependency,
+            Coupling::Shared,
+            Coupling::CrossRole,
+            Coupling::Element,
+        ] {
+            let error = grouped_packet(GroupCase {
+                coupling,
+                ..GroupCase::default()
+            })
+            .err()
+            .ok_or("accepted shared support")?;
+            let refusal = error.downcast_ref::<Error>().ok_or("missing refusal")?;
+            assert_eq!(refusal.code, Code::InvalidRelationship);
+            assert_eq!(refusal.key.as_ref().map(Key::as_str), Some("plan.json"));
+            assert_eq!(refusal.pointer, "/experimental/units");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn floor_requires_each_siblings_own_review() -> TestResult<()> {
+        let (review, covered) = grouped_packet(GroupCase {
+            floor: true,
+            ..GroupCase::default()
+        })?;
+        assert!(review.advisory.is_empty());
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        Ok(())
+    }
+
+    #[test]
+    fn sampled_group_requires_distinct_direct_clean_reviews() -> TestResult<()> {
+        let run = |second| {
+            grouped_packet(GroupCase {
+                second,
+                sample_min: Some(2),
+                ..GroupCase::default()
+            })
+        };
+        let (review, covered) = run(Second::Omitted)?;
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        let (review, covered) = run(Second::Clean)?;
+        assert!(review.complete);
+        assert_eq!(covered.get("b").ok_or("missing direct review")?.unit, "u1");
+        assert_eq!(covered.get("c"), covered.get("a"));
+        Ok(())
+    }
+
+    #[test]
+    fn current_findings_and_open_remarks_block_the_whole_group() -> TestResult<()> {
+        for second in [
+            Second::Finding,
+            Second::SpanFinding,
+            Second::QuoteFinding,
+            Second::SectionFinding,
+            Second::ElementFinding,
+            Second::ElementSpan,
+            Second::OpenRemark,
+        ] {
+            let (review, covered) = grouped_packet(GroupCase {
+                second,
+                ..GroupCase::default()
+            })?;
+            assert!(review.advisory.is_empty());
+            assert!(!review.complete);
+            assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn head_remark_rejection_requires_a_pinned_person() -> TestResult<()> {
+        for (kind, user, complete) in [
+            (ActorKind::Person, "reviewer", true),
+            (ActorKind::Person, "unpinned", false),
+            (ActorKind::Agent, "reviewer", false),
+        ] {
+            let (review, covered) = grouped_packet(GroupCase {
+                second: Second::RejectedRemark(kind, user),
+                ..GroupCase::default()
+            })?;
+            assert!(review.advisory.is_empty());
+            assert_eq!(review.complete, complete, "{kind:?} {user}");
+            assert_eq!(covered.contains_key("c"), complete);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn head_remark_stays_open_until_the_witnessed_edit_lands() -> TestResult<()> {
+        let (review, covered) = grouped_packet(GroupCase {
+            second: Second::EditedRemark,
+            ..GroupCase::default()
+        })?;
+        assert!(review.advisory.is_empty());
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        Ok(())
+    }
+
+    #[test]
+    fn clean_fragment_cannot_supply_a_direct_sample() -> TestResult<()> {
+        let (review, covered) = grouped_packet(GroupCase {
+            second: Second::CleanSpan,
+            sample_min: Some(2),
+            ..GroupCase::default()
+        })?;
+        assert!(review.advisory.is_empty());
+        assert!(!review.complete);
+        assert_eq!(covered.keys().collect::<Vec<_>>(), ["a"]);
+        Ok(())
+    }
 
     #[test]
     fn weighted_queue_matches_table_impact_and_preserves_tie_order()

@@ -4,6 +4,8 @@ Use `critx-wire` when you need to check that a file whose name stayed the same s
 
 On top of exact byte bindings, `critx-wire` reads bounded JSON and `critx-native/2` envelopes and provides inventory and packet readers under explicit size, nesting, and entry limits. Identifiers referenced in module and test doc comments are defined in the Foundation repository's `docs/requirements.md`.
 
+To verify each file in an inventory and follow a packet root, see [Inventories and packets](https://critx.ai/foundation/wire/) in the [CritX Foundation guide](https://critx.ai/foundation/).
+
 ## Requirements and versioning
 
 The crate has no optional features, exports an empty default feature set, and requires Rust 1.98 or newer. Because canonical JSON bytes depend on the serializer version, `critx-wire` requires `serde_json` 1.0.157 exactly with `float_roundtrip` and `raw_value` enabled. Adopting a newer serializer requires a new `critx-wire` release. Cargo cannot resolve a dependency that requires a later 1.0.x release (for example, `serde_json = "1.0.158"`) or pins a different 1.0.x release. With Cargo resolver 3, Cargo unifies `float_roundtrip` and `raw_value` for normal dependencies that share the same resolved `serde_json` instance, whereas build dependencies and procedural macros resolve features separately.
@@ -60,9 +62,11 @@ A packet-family or proof-receipt reader reports only fixed field names and array
 
 ## Proof coverage
 
-Kani proved the assertions in 158 selections across 96 harnesses on the inputs in [`results/inputs.sha256`](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/results/inputs.sha256). Of these harnesses, 62 check the kernel in two builds. The [Wire proof records](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md) give the bounds and methods for each selection. The receipts record 72 satisfied covers in 25 primitive selections. The [witnesses added after the input freeze](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md#source-bindings) have no Kani receipt in 0.4.0.
+Kani 0.68.0 proved the assertions in 158 selections across 96 harnesses on the frozen inputs in [`results/inputs.sha256`](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/results/inputs.sha256). Of these harnesses, 62 check the kernel in two builds. The [Wire proof records](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/README.md) give the bounds and methods for each selection. The [frozen results](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/results/kani.tsv) record 72 satisfied covers in 25 primitive selections and assertion verdicts without cover witnesses for the other 133.
 
-[`replay-inputs.sha256`](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/replay-inputs.sha256) binds the inputs to the Lean 4.33.0 build and the Rust–Lean agreement run. Lean checked 153 theorems and 82 examples about the model. Rust agreed with Lean on all 1,982,450 cases across 30 enumerated domains, including refusals.
+On the inputs in [`replay-inputs.sha256`](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/replay-inputs.sha256), Kani verified 4/4 `wire-root` selections and satisfied 13/13 covers. The [replay receipt](https://github.com/CritX-AI/CritX-Foundation/blob/main/crates/critx-wire/proofs/results/kani-replay-covers.json) records 3 witnesses for node charging and refusal in `bounded.rs` and 10 for custody admission, overflow, profile narrowing and baseline ceilings in `custody.rs`.
+
+The same replay manifest binds the Lean 4.33.0 build and the Rust–Lean agreement run. Lean checked 153 theorems and 82 examples about the model. Rust agreed with Lean on all 1,982,450 cases across 30 enumerated domains, including refusals.
 
 Kernel checks start from constructed arguments. Packet adapters, end-to-end parsing, canonical number writing and SHA-256 are outside their scope.
 

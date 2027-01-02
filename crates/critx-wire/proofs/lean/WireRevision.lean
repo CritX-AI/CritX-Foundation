@@ -10,3 +10,5 @@ import WireRevision.Disclosure
 import WireRevision.Vocabulary
 import WireRevision.Witness
 import WireRevision.WitnessPacket
+import WireRevision.Partition
+import WireRevision.Morphism

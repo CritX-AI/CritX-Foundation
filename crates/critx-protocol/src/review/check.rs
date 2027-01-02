@@ -1,4 +1,5 @@
 //! Current judgements and edit witnesses over independently selected originals.
+//! Implements: FND-04.
 use super::{
     Action, Anchor, ArtifactSet, Bytes, Code, CommentTarget, Disposition, Edit, Error, Evidence,
     Judgement, Key, Limits, Location, Remark, Replacement, Requirements, Resolution, Review,
@@ -513,13 +514,23 @@ fn check_dispositions<'r>(
     Ok(())
 }
 /// Same-issue policy is caller-owned; closure, link traversal and checked witnesses are not.
+pub fn closed_remarks<'r>(
+    c: &Coverage<'r>,
+    same_issue: impl Fn(&Remark, &Remark) -> bool,
+) -> BTreeSet<&'r str> {
+    closed_remarks_where(c, same_issue, |_| true)
+}
+
+/// Filter decisions before propagating closure. Each remark has at most one
+/// disposition and enters the closed set once, even with shared support.
 #[expect(
     clippy::indexing_slicing,
     reason = "J-INTERFACE: The private review comes from a validated coverage result with resolved remark IDs."
 )]
-pub fn closed_remarks<'r>(
+pub(super) fn closed_remarks_where<'r>(
     c: &Coverage<'r>,
     same_issue: impl Fn(&Remark, &Remark) -> bool,
+    admit: impl Fn(&Disposition) -> bool,
 ) -> BTreeSet<&'r str> {
     let Some(r) = c.review else {
         return BTreeSet::new();
@@ -535,6 +546,9 @@ pub fn closed_remarks<'r>(
         .collect();
     let mut needed = BTreeMap::new();
     for d in &r.dispositions {
+        if !admit(d) {
+            continue;
+        }
         match &d.action {
             Action::Reject { .. } => work.push(d),
             Action::Apply { .. } if c.checked_applies.contains(d.id.as_str()) => work.push(d),
