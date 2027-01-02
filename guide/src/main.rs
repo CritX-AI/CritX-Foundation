@@ -1,5 +1,6 @@
 //! Assemble a fresh, self-contained ReGen project from selected Foundation originals.
 mod catalog;
+mod claims;
 #[cfg(test)]
 mod formalization_tests;
 
@@ -443,7 +444,6 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         "shell/scripts/guide.js",
         "shell/scss/_tokens.scss",
         "shell/scss/guide.scss",
-        "shell/templates/page.html",
     ] {
         stage_io(
             fs::copy(Path::new("guide").join(path), stage.join(path)),
@@ -453,9 +453,26 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
     }
     let raw_tags = catalog::read(Path::new("guide/assurance-tags.json"), 16 * 1024)
         .map_err(|error| format!("stage: cannot read guide/assurance-tags.json: {error}"))?;
-    let tag_map: std::collections::BTreeMap<String, Vec<String>> =
+    let tag_map: claims::Tags =
         serde_json::from_value(critx_wire::parse_unique_json(raw_tags.as_bytes())?)
             .map_err(|error| format!("stage: invalid guide/assurance-tags.json: {error}"))?;
+    let case = find(files, "file-assurance-case")?;
+    let claims = claims::project(case, &tag_map)?;
+    stage_io(
+        fs::write(stage.join("claims.json"), serde_json::to_vec(&claims)?),
+        "write",
+        "claims.json",
+    )?;
+    let template = "shell/templates/page.html";
+    let source = catalog::read(&Path::new("guide").join(template), 64 * 1024)?;
+    stage_io(
+        fs::write(
+            stage.join(template),
+            claims::template(&source, &claims, &tag_map)?,
+        ),
+        "write",
+        template,
+    )?;
     let mut pages = Vec::new();
     let mut page = |id: &str, slug: &str, title: &str, md: &str| -> Result<()> {
         let source = format!("pages/{id}.md");
@@ -566,11 +583,13 @@ fn assemble(stage: &Path, regen: &Path, files: &[FileRecord]) -> Result<()> {
         ("proof", proof(files)?),
         ("limits", limits()),
         ("catalog", catalog(files)?),
-        ("formalizations", formalizations(stage, regen)?),
         (
-            "argument",
-            argument(stage, regen, find(files, "file-assurance-case")?)?,
+            "formalizations",
+            claims::formalizations(&formalizations(stage, regen)?, &claims)?,
         ),
+        ("case-overview", claims::overview(case, &claims)?),
+        ("claims", claims::disclosure(case, files, &claims)?),
+        ("argument", argument(stage, regen, case)?),
     ] {
         let source = format!("{name}.md");
         stage_io(fs::write(stage.join(&source), md), "write", &source)?;

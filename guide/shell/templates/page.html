@@ -1,5 +1,15 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MIT -->
+{% macro claim_text(id, title=false) -%}
+  {%- if shared.claims is defined -%}
+    {%- set claim = shared.claims | get(key=id) -%}
+    {%- if title -%}{{ claim.kind }} {{ id }} — {{ claim.statement }}
+    {%- else -%}{% if claim.defeated %}Defeated challenge — {% endif %}{{ claim.label }}
+    {%- endif -%}
+  {%- else -%}
+    {# staged claim text #}
+  {%- endif -%}
+{%- endmacro claim_text %}
 {% macro section(key, label) %}
   <svg class="section-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     {%- if key == "core" %}
@@ -213,10 +223,13 @@
         <details class="doc-assurance-menu">
           <summary>Assurance</summary>
           <div class="doc-assurance-links">
-            {% for claim in page.data.assurance %}
-            {% set claim_ref = claim %}{% if ":" not in claim %}{% set claim_ref = "critx-foundation:" ~ claim %}{% endif %}
-            <a class="doc-assurance-chip" data-assurance-claim="{{ claim_ref }}" href="https://critx.ai/assurance/#argument-map-node-{{ claim_ref }}">{{ claim }}</a>
+            {% for id in page.data.assurance %}
+            {% set claim_ref = "critx-foundation:" ~ id %}
+            <a class="doc-assurance-chip" data-assurance-claim="{{ claim_ref }}" href="https://critx.ai/assurance/#argument-map-node-{{ claim_ref }}" title="{{ self::claim_text(id=id, title=true) }}">{{ self::claim_text(id=id) }}</a>
             {% endfor %}
+            {% if translation_id == "assurance-driven-design" %}
+            <a class="doc-assurance-chip" data-assurance-claim="assurance:ADD" href="https://critx.ai/assurance/#argument-map-node-assurance:ADD">Assurance-driven design across CritX</a>
+            {% endif %}
           </div>
         </details>
       </nav>
